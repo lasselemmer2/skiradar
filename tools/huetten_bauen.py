@@ -54,6 +54,8 @@ def overpass(q):
                 log('  ', s.split('/')[2], round(time.time() - t0), 's')
                 if res.get('remark'):
                     log('   Hinweis:', res['remark'][:200])
+                    if 'error' in res['remark'].lower():
+                        raise RuntimeError('unvollständig: ' + res['remark'][:120])
                 return res
             except Exception as e:
                 last = e
