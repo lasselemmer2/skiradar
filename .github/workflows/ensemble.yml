@@ -1,0 +1,39 @@
+# Schnee-Wahrscheinlichkeiten (Ensembles) für alle Skiorte – zweimal täglich, läuft komplett bei GitHub.
+# Ergebnis: ensemble.json im Zweig „wetter-daten“ (die App und die Web-Version laden es von dort).
+name: Schnee-Wahrscheinlichkeiten
+on:
+  schedule:
+    - cron: '47 8 * * *'     # nach den Nachtläufen der Ensembles (ECMWF 00z ist gegen 08 UTC fertig)
+    - cron: '47 20 * * *'    # nach den Mittagsläufen
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: wetter
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensembles abrufen und auswerten
+        run: |
+          cd tools && python3 ensemble_bauen.py ../paket
+          cd .. && python3 -c "
+          import json; d=json.load(open('paket/ensemble.json'))
+          assert len(d['r'])>=100 and len(d['d'])>=5, (len(d['r']),len(d['d']))
+          print(len(d['r']),'Orte,',len(d['d']),'Tage, Läufe:',d['m'])
+          "
+      - name: In den Datei-Zweig legen (übrige Dateien bleiben)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 -b wetter-daten "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/wd || mkdir -p /tmp/wd
+          rm -rf /tmp/wd/.git && cp paket/ensemble.json /tmp/wd/
+          cd /tmp/wd
+          git init -q -b wetter-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Wetterpaket $(date -u +'%Y-%m-%d %H:%M UTC') (Ensembles)"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" wetter-daten
