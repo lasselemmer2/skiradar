@@ -20,7 +20,8 @@ ORTE = json.load(open(os.path.join(HIER, '..', 'daten', 'orte.json'), encoding='
 
 MODELS = ['icon_seamless', 'ecmwf_ifs025', 'gfs_seamless', 'meteofrance_seamless']
 VARS = ['precipitation', 'snow_depth', 'cloud_cover', 'temperature_2m', 'freezing_level_height', 'wind_gusts_10m']
-VARS2 = ['sunshine_duration', 'weather_code', 'cape']
+# + Lufttemperatur in der freien Atmosphäre: die App rechnet damit die Bergstations-Temperatur aller Modelle auf derselben echten Höhe
+VARS2 = ['sunshine_duration', 'weather_code', 'cape', 'temperature_850hPa', 'temperature_750hPa', 'temperature_700hPa', 'temperature_600hPa', 'geopotential_height_700hPa']
 PL = [925, 850, 800, 700, 600, 500]
 GL = [1000, 925, 850, 800, 700, 600, 500]
 BASE = 'https://api.open-meteo.com/v1/forecast?'
