@@ -46,7 +46,7 @@ def chunk_url(ch, models, lvl, vars_):
 
 def pl_url(ch):
     return (BASE + coords(ch) + '&hourly=' + ','.join('cloud_cover_%dhPa' % p for p in PL)
-            + ',wind_speed_10m,wind_direction_10m&forecast_days=15&timeformat=unixtime&timezone=GMT')
+            + ',wind_speed_10m,wind_direction_10m&models=' + ','.join(MODELS) + '&forecast_days=15&timeformat=unixtime&timezone=GMT')
 
 
 def grid_url(ch):
