@@ -7,6 +7,9 @@ Quellen (alle frei, ohne Schlüssel; jede Quelle für sich abgesichert – fäll
   GeoSphere Austria TAWES (Österreich)            CC BY 4.0   https://data.hub.geosphere.at
   Météo-France Stationen (franz. Alpen, täglich)  Licence Ouverte 2.0  https://meteo.data.gouv.fr
   Deutscher Wetterdienst (bayerische Alpen)       CC BY 4.0   https://opendata.dwd.de
+  GeoSphere Austria SNOWGRID (1-km-Schneeanalyse) CC BY 4.0   https://data.hub.geosphere.at
+    → für jedes Skigebiet im SNOWGRID-Gebiet ein „Rasterpunkt“ am tiefsten Liftstart und am höchsten Liftende
+      (Lage und Höhe aus der Pistendatei der App); Analyse von gestern, daher bis 90 h gültig
 
 Aufruf: python3 tools/stationen_bauen.py <ausgabeordner>
 Ergebnis: <ausgabeordner>/stationen.json
@@ -232,14 +235,51 @@ def dwd():
     return out
 
 
+PISTEN = 'https://github.com/lasselemmer2/skiradar/releases/latest/download/alpen-pisten.json.gz'
+SG = 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km'
+SG_BOX = (9.39, 46.16, 17.38, 49.17)
+
+
+def snowgrid():
+    elev = json.loads(gzip.decompress(get(PISTEN, timeout=120)))['elev']
+    pts = []
+    for n, e in elev.items():
+        if not e or len(e) < 7:
+            continue
+        for lon, lat, z, wo in ((e[3], e[4], e[0], 'Tal'), (e[5], e[6], e[1], 'Berg')):
+            if SG_BOX[0] <= lon <= SG_BOX[2] and SG_BOX[1] <= lat <= SG_BOX[3]:
+                pts.append((lon, lat, z, 'SNOWGRID %s (%s)' % (n, wo)))
+    heute = datetime.now(timezone.utc).date()
+    von = (datetime(heute.year, heute.month, heute.day, tzinfo=timezone.utc).timestamp() - 4 * 86400)
+    start = datetime.fromtimestamp(von, timezone.utc).strftime('%Y-%m-%dT00:00')
+    ende = datetime(heute.year, heute.month, heute.day, tzinfo=timezone.utc).strftime('%Y-%m-%dT00:00')
+    rows = []
+    for i in range(0, len(pts), 25):
+        ch = pts[i:i + 25]
+        u = SG + '?' + urllib.parse.urlencode([('parameters', 'snow_depth'), ('start', start), ('end', ende)] + [('lat_lon', '%.5f,%.5f' % (p[1], p[0])) for p in ch])
+        d = getj(u, timeout=120)
+        ts = [iso(t) for t in d.get('timestamps', [])]
+        for p, f in zip(ch, d.get('features', [])):
+            a = f['properties']['parameters']['snow_depth']['data']
+            k = [j for j, v in enumerate(a) if v is not None]
+            if not k:
+                continue
+            j = k[-1]
+            v = a[j] * 100
+            ch24 = (v - a[j - 1] * 100) if j >= 1 and a[j - 1] is not None else None
+            rows.append([p[0], p[1], p[2], p[3], v, None if ch24 is None else round(ch24), None, ts[j] + 6 * 3600, 'snowgrid'])
+        time.sleep(1)
+    return rows
+
+
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     alle, q = [], {}
     now = int(time.time())
-    for name, fn in (('slf', slf), ('euregio', euregio), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd)):
+    for name, fn in (('slf', slf), ('euregio', euregio), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd), ('snowgrid', snowgrid)):
         try:
             rows = fn()
-            rows = [r for r in rows if r[4] is not None and 0 <= r[4] < 1500 and now - r[7] < MAX_ALT_H * 3600 * (2 if name == 'meteofrance' else 1)
+            rows = [r for r in rows if r[4] is not None and 0 <= r[4] < 1500 and now - r[7] < MAX_ALT_H * 3600 * (2.5 if name == 'snowgrid' else 2 if name == 'meteofrance' else 1)
                     and inbox(r[0], r[1])]
             for r in rows:
                 r[0], r[1] = round(r[0], 4), round(r[1], 4)
