@@ -1,0 +1,57 @@
+# Lädt den kleinen Meteoblue-Dienst (worker/) zu Cloudflare hoch: Knopf „Meteoblue anfordern“ in der App.
+# Läuft auf GitHub-Servern, braucht keinen eigenen Rechner. Secrets: CLOUDFLARE_API_TOKEN, METEOBLUE_KEY.
+name: Meteoblue-Dienst (Cloudflare) hochladen
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/meteoblue-worker.yml']
+  workflow_dispatch: {}
+jobs:
+  hochladen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 414e7d914dba2476e9944cb8ecb12b52
+      API: https://api.cloudflare.com/client/v4/accounts/414e7d914dba2476e9944cb8ecb12b52
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Token vorhanden?
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Secret CLOUDFLARE_API_TOKEN fehlt"; exit 1; fi
+      - name: workers.dev-Adresse sicherstellen
+        run: |
+          sub=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            for name in metasnow metasnow-app metasnow-414e7d; do
+              r=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "{\"subdomain\":\"$name\"}" "$API/workers/subdomain")
+              if [ "$(echo "$r" | jq -r .success)" = "true" ]; then sub=$name; break; fi
+              echo "$name nicht frei: $(echo "$r" | jq -c .errors)"
+            done
+          fi
+          echo "Adresse: https://metasnow-meteoblue.$sub.workers.dev"
+          echo "SUB=$sub" >> "$GITHUB_ENV"
+      - name: Speicher (KV) sicherstellen
+        working-directory: worker
+        run: |
+          id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="metasnow-meteoblue") | .id')
+          if [ -z "$id" ]; then
+            id=$(curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data '{"title":"metasnow-meteoblue"}' "$API/storage/kv/namespaces" | jq -r '.result.id')
+          fi
+          [ -n "$id" ] && [ "$id" != "null" ] || { echo "::error::KV-Speicher konnte nicht angelegt werden"; exit 1; }
+          sed -i "s/KV_ID_PLATZHALTER/$id/" wrangler.toml
+      - name: Dienst hochladen
+        working-directory: worker
+        run: npx --yes wrangler@3 deploy
+      - name: Meteoblue-Schlüssel als Secret setzen
+        working-directory: worker
+        env:
+          METEOBLUE_KEY: ${{ secrets.METEOBLUE_KEY }}
+        run: printf '%s' "$METEOBLUE_KEY" | npx --yes wrangler@3 secret put METEOBLUE_KEY
+      - name: Test
+        run: |
+          sleep 8
+          curl -s "https://metasnow-meteoblue.$SUB.workers.dev/alle" | head -c 400; echo

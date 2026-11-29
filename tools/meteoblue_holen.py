@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Meteoblue-Vorhersage für die 3 Skigebiete mit dem meisten erwarteten Neuschnee (Dump-Radar).
+"""Meteoblue-Vorhersage für das Skigebiet mit dem meisten erwarteten Neuschnee (Dump-Radar); weitere Orte per Knopf (worker/).
 
 Meteoblue Free Weather API: 10 Mio. Credits für ein Jahr, nicht-kommerziell.
 Ein Abruf „basic-1h“ (7 Tage stündlich) kostet rund 8000 Credits → 3 Abrufe pro Tag ≈ 8,8 Mio. pro Jahr.
@@ -14,7 +14,7 @@ import calendar, gzip, json, os, sys, time, urllib.parse, urllib.request
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ORTE = json.load(open(os.path.join(HIER, '..', 'daten', 'orte.json'), encoding='utf-8'))
-ANZAHL = 3
+ANZAHL = 1   # 1 automatisch (Top-Ort im Dump-Radar) + 2 pro Tag per Knopf über den Cloudflare-Dienst ≈ 3 Abrufe/Tag
 FRISCH_H = 20
 
 

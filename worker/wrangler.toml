@@ -1,0 +1,9 @@
+name = "metasnow-meteoblue"
+main = "meteoblue.js"
+compatibility_date = "2026-11-01"
+account_id = "414e7d914dba2476e9944cb8ecb12b52"
+workers_dev = true
+# KV-Namespace-ID wird vom GitHub-Job eingetragen (KV_ID_PLATZHALTER)
+[[kv_namespaces]]
+binding = "MB"
+id = "KV_ID_PLATZHALTER"
