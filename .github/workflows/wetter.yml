@@ -31,6 +31,12 @@ jobs:
               assert len(d['r'])>=k, (n,len(d['r']))
               print(n,len(d['r']),'Antworten, Stand',d['ts'])
           "
+      - name: Meteoblue für die 3 Top-Orte im Dump-Radar (höchstens 1× am Tag)
+        env:
+          METEOBLUE_KEY: ${{ secrets.METEOBLUE_KEY }}
+        run: |
+          curl -sSLf -o /tmp/meteoblue-alt.json "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/wetter-daten/meteoblue.json" || true
+          python3 tools/meteoblue_holen.py paket /tmp/meteoblue-alt.json || echo "Meteoblue übersprungen"
       - name: Paket veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,6 +53,7 @@ jobs:
           # raw.githubusercontent.com erlaubt Abrufe aus dem Browser (CORS), Release-Downloads nicht.
           # Der Zweig hat immer nur einen einzigen Commit (wird überschrieben) – das Repo wächst dadurch nicht.
           mkdir -p /tmp/wd && cp paket/wetter-berg.json.gz paket/wetter-tal.json.gz /tmp/wd/
+          [ -f paket/meteoblue.json ] && cp paket/meteoblue.json /tmp/wd/ || true
           cd /tmp/wd
           git init -q -b wetter-daten
           git config user.name "github-actions[bot]"
