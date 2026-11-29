@@ -44,17 +44,22 @@ def ways(d):
 def overpass(q):
     body = urllib.parse.urlencode({'data': q}).encode()
     last = None
-    for rnd in range(3):
+    for rnd in range(2):
         for s in SERVERS:
             try:
+                t0 = time.time()
                 req = urllib.request.Request(s, data=body, headers={'User-Agent': UA})
-                with urllib.request.urlopen(req, timeout=900) as r:
-                    return json.loads(r.read())
+                with urllib.request.urlopen(req, timeout=400) as r:
+                    res = json.loads(r.read())
+                log('  ', s.split('/')[2], round(time.time() - t0), 's')
+                if res.get('remark'):
+                    log('   Hinweis:', res['remark'][:200])
+                return res
             except Exception as e:
                 last = e
                 log('Server', s, 'Fehler:', e)
-                time.sleep(30)
-        time.sleep(120)
+                time.sleep(15)
+        time.sleep(60)
     raise RuntimeError(last)
 
 
@@ -90,18 +95,18 @@ def main(path):
     rects.sort(key=lambda b: b[1])
     log(len(rects), 'Rechtecke')
     found = {}
-    parts = 4
+    parts = 16
     for k in range(parts):
         sub = rects[k * len(rects) // parts:(k + 1) * len(rects) // parts]
         bb = [','.join('%.2f' % v for v in b) for b in sub]
-        q = '[out:json][timeout:900][maxsize:1073741824];(' + ''.join(
+        q = '[out:json][timeout:360][maxsize:536870912];(' + ''.join(
             'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);nwr["tourism"="alpine_hut"](%s);' % (b, b) for b in bb) + ');out center tags;'
         res = overpass(q)
         els = res.get('elements', [])
         log('Teil', k + 1, 'von', parts, ':', len(els), 'Treffer')
         for e in els:
             found[(e['type'], e['id'])] = e
-        time.sleep(20)
+        time.sleep(5)
     out, skip = [], 0
     for e in found.values():
         t = e.get('tags') or {}
