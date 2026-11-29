@@ -1,0 +1,32 @@
+# Ergänzt die veröffentlichte Pistendatei um Hütten und Bergrestaurants (OpenStreetMap über Overpass).
+# Läuft montags nach dem Pisten-Job (der ruft dasselbe Werkzeug auch direkt auf) und lässt sich von Hand starten.
+name: Hütten aktualisieren
+on:
+  schedule:
+    - cron: '37 5 * * 1'     # montags 05:37 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pisten
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aktuelle Pistendatei holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 50 --json tagName,isLatest -q '.[] | select(.tagName|startswith("pisten-")) | .tagName' | sort -r | head -1)
+          echo "tag=$tag" >> "$GITHUB_ENV"
+          mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten
+      - name: Hütten ergänzen
+        run: python3 tools/huetten_bauen.py daten/alpen-pisten.json.gz
+      - name: Datei ersetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());print('Hütten',len(d['huts']));assert len(d['huts'])>500 and len(d['blocks'])>300"
+          gh release upload "$tag" daten/alpen-pisten.json.gz --clobber
