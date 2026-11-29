@@ -25,13 +25,16 @@ jobs:
           python3 tools/wetter_bauen.py paket
           ls -la paket
           python3 -c "
-          import gzip,json
+          import gzip,json,os
           for n,k in (('berg',18),('tal',10)):
-              d=json.load(gzip.open('paket/wetter-%s.json.gz'%n))
+              f='paket/wetter-%s.json.gz'%n
+              if not os.path.exists(f):
+                  print(n,'diesmal nicht neu – das letzte Paket bleibt stehen'); continue
+              d=json.load(gzip.open(f))
               assert len(d['r'])>=k, (n,len(d['r']))
               print(n,len(d['r']),'Antworten, Stand',d['ts'])
           "
-      - name: Meteoblue für die 3 Top-Orte im Dump-Radar (höchstens 1× am Tag)
+      - name: Meteoblue für den Top-Ort im Dump-Radar (höchstens 1× am Tag)
         env:
           METEOBLUE_KEY: ${{ secrets.METEOBLUE_KEY }}
         run: |
@@ -41,19 +44,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz 2>/dev/null || true)
+          if [ -z "$neu" ]; then echo "Nichts Neues – das letzte Paket bleibt"; exit 0; fi
           if ! gh release view wetter >/dev/null 2>&1; then
             gh release create wetter --prerelease --latest=false --title "Wetterdaten (laufend aktualisiert)" \
               --notes "Wettervorhersage für SkiRadar, zweimal täglich neu. Quelle: Open-Meteo.com, Lizenz CC BY 4.0 – https://open-meteo.com/ (Modelle von DWD, ECMWF, NOAA, Météo-France)."
           fi
-          gh release upload wetter paket/wetter-berg.json.gz paket/wetter-tal.json.gz --clobber
+          gh release upload wetter $neu --clobber
       - name: Paket zusätzlich als Datei-Zweig ablegen (für die Web-Version im Browser)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # raw.githubusercontent.com erlaubt Abrufe aus dem Browser (CORS), Release-Downloads nicht.
           # Der Zweig hat immer nur einen einzigen Commit (wird überschrieben) – das Repo wächst dadurch nicht.
-          mkdir -p /tmp/wd && cp paket/wetter-berg.json.gz paket/wetter-tal.json.gz /tmp/wd/
-          [ -f paket/meteoblue.json ] && cp paket/meteoblue.json /tmp/wd/ || true
+          # Dateien, die diesmal nicht neu sind, werden aus dem bisherigen Stand übernommen.
+          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz paket/meteoblue.json 2>/dev/null || true)
+          if [ -z "$neu" ]; then echo "Nichts Neues"; exit 0; fi
+          git clone -q --depth 1 -b wetter-daten "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/wd || mkdir -p /tmp/wd
+          rm -rf /tmp/wd/.git && cp $neu /tmp/wd/
           cd /tmp/wd
           git init -q -b wetter-daten
           git config user.name "github-actions[bot]"

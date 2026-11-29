@@ -81,8 +81,13 @@ def urls():
     return berg, tal
 
 
-def hole(u):
-    for versuch in range(6):
+class Limit(Exception):
+    pass
+
+
+def hole(u, frist):
+    stunde_gewartet = False
+    for versuch in range(8):
         try:
             req = urllib.request.Request(u, headers={'User-Agent': 'SkiRadar-Wetterpaket (github.com/lasselemmer2/skiradar)', 'Accept-Encoding': 'gzip'})
             with urllib.request.urlopen(req, timeout=120) as r:
@@ -97,8 +102,18 @@ def hole(u):
             except Exception:
                 pass
             if e.code == 429 or 'limit' in grund.lower():
-                if 'daily' in grund.lower():
-                    sys.exit('Tageslimit von Open-Meteo erreicht: ' + grund)
+                g = grund.lower()
+                if 'daily' in g or 'monthly' in g:
+                    raise Limit('Tageslimit von Open-Meteo erreicht: ' + grund)
+                if ('hour' in g or versuch >= 3) and not stunde_gewartet:
+                    # Stundenlimit: bis kurz nach der nächsten vollen Stunde warten – wenn die Laufzeit des Jobs das noch hergibt
+                    warte = 3600 - int(time.time()) % 3600 + 90
+                    if time.time() + warte > frist:
+                        raise Limit('Stundenlimit von Open-Meteo erreicht (%s) – zu wenig Zeit zum Warten' % (grund or e.code))
+                    stunde_gewartet = True
+                    print('  Stundenlimit (%s) – warte %d min bis zur nächsten vollen Stunde' % (grund or e.code, warte // 60), flush=True)
+                    time.sleep(warte)
+                    continue
                 warte = 65 * (versuch + 1)
                 print('  Limit (%s) – warte %d s' % (grund or e.code, warte), flush=True)
                 time.sleep(warte)
@@ -110,7 +125,7 @@ def hole(u):
         except Exception as e:  # Netzfehler
             print('  Fehler %s – neuer Versuch' % e, flush=True)
             time.sleep(15)
-    sys.exit('Abruf mehrfach fehlgeschlagen: ' + u[:120])
+    raise Limit('Abruf mehrfach fehlgeschlagen: ' + u[:120])
 
 
 def pruefe(u, d):
@@ -126,11 +141,21 @@ def main():
         return
     ziel = sys.argv[1] if len(sys.argv) > 1 else '.'
     os.makedirs(ziel, exist_ok=True)
+    frist = time.time() + 40 * 60   # Job darf 50 min laufen; danach lieber das alte Paket stehen lassen
+    try:
+        baue(berg, tal, ziel, frist)
+    except Limit as e:
+        # Kein roter Fehler: das letzte Paket bleibt einfach stehen (die App nimmt Pakete bis 30 h Alter), der nächste Lauf holt nach
+        # Was schon fertig ist (z. B. berg), wird trotzdem veröffentlicht; der Rest bleibt vom letzten Lauf stehen
+        print('::warning::Wetterpaket diesmal (teilweise) übersprungen – ' + str(e), flush=True)
+
+
+def baue(berg, tal, ziel, frist):
     for name, lst in (('berg', berg), ('tal', tal)):
         r = {}
         for k, u in enumerate(lst):
             print('%s %d/%d' % (name, k + 1, len(lst)), flush=True)
-            d = hole(u)
+            d = hole(u, frist)
             pruefe(u, d)
             r[u] = d
             time.sleep(4)   # sanft zum kostenlosen Dienst (Limit pro Minute)
