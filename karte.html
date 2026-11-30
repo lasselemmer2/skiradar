@@ -256,12 +256,13 @@ body.tkon #startBox{display:none!important}
  #startBox,#msg{top:calc(var(--tbh,100px) + 4px)!important}
  #noWx,#pHint{bottom:calc(var(--sheet,150px) + 12px)!important;max-width:calc(100vw - 90px)!important;left:12px!important;transform:none!important}
  #meBtn{right:10px;bottom:calc(var(--sheet,150px) + 12px)}
+ #meBtn,#rtBtn,#tkBtn,#frBtn{width:46px!important;height:46px!important;font-size:20px}
  #meCard{left:10px;right:72px;max-width:none;bottom:calc(var(--sheet,150px) + 12px)}
  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--sheet,150px)}
  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale{margin:0 0 8px 10px}
  .maplibregl-popup-content{width:min(300px,84vw);max-height:46dvh}
  .pill{font-size:11px;padding:1px 5px}.pill b{font-size:12.5px}
- #rtBtn{right:10px;bottom:calc(var(--sheet,150px) + 74px)}
+ #rtBtn{right:64px;bottom:calc(var(--sheet,150px) + 12px)}
  #routeBox{left:8px;right:8px;width:auto;bottom:calc(var(--sheet,150px) + 10px);max-height:42dvh;transition:max-height .25s ease}
  #routeBox .rtGrab{display:block}#routeBox .rtHead{touch-action:none}
  #routeBox[data-sz=min]{overflow:hidden}#routeBox[data-sz=min]>:not(.rtHead):not(#rtLv):not(.chk){display:none}#routeBox[data-sz=min] .rtHead{margin-bottom:-12px;padding-bottom:12px}
@@ -276,8 +277,8 @@ body.tkon #startBox{display:none!important}
  #startBox .sb{flex-direction:column;align-items:stretch;gap:10px}#startLoad{width:100%}
  body.nowx .maplibregl-ctrl-top-right{top:calc(env(safe-area-inset-top) + 150px)}
  #navBar{top:calc(env(safe-area-inset-top) + 8px)}
- #tkBtn{right:10px;bottom:calc(var(--sheet,150px) + 136px)}
- #frBtn{right:10px;bottom:calc(var(--sheet,150px) + 198px)}
+ #tkBtn{right:118px;bottom:calc(var(--sheet,150px) + 12px)}
+ #frBtn{right:172px;bottom:calc(var(--sheet,150px) + 12px)}
  #frBox{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--sheet,150px) + 10px);max-height:66dvh}
  #trkBox{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--sheet,150px) + 10px);max-height:62dvh}
  #trkBox.detail{max-height:44dvh}
@@ -4244,6 +4245,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-wpl]');if(
 // Plan läuft mit: neue Vorhersage oder neue Stunde → offenen Plan neu rechnen
 setInterval(()=>{if(GO.planR&&popup&&popup.isOpen&&popup.isOpen()&&popup.getElement()&&popup.getElement().querySelector('.wkPlan'))wolkPlan(GO.planR)},15*60e3);
 
+// Hochformat-Handy: Kartenknöpfe rechts dürfen die Knopfreihe über dem Blatt nicht überdecken – notfalls 3D-Regler kürzer
+function ctlFit(){try{const tc=document.querySelector('.maplibregl-ctrl-top-right'),pw=document.querySelector('.pitchCtl .pwrap'),inp=document.querySelector('.pitchCtl input');if(!tc||!pw)return;
+ pw.style.height='';if(inp)inp.style.width='';if(!MOB.matches)return;
+ const sh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet'))||150,limit=innerHeight-sh-12-46-10,over=tc.getBoundingClientRect().bottom-limit;
+ if(over>0){const h=Math.max(44,pw.getBoundingClientRect().height-over);pw.style.height=h+'px';if(inp)inp.style.width=(h-6)+'px'}}catch(e){}}
+addEventListener('resize',()=>setTimeout(ctlFit,60));try{new ResizeObserver(()=>ctlFit()).observe($('side'))}catch(e){}setTimeout(ctlFit,1500);setTimeout(ctlFit,5000);
 // ======================= Ziel mit Freunden teilen: Ankunftszeit live, Weg auf der Karte =======================
 // Wer seine Position teilt, kann sein Routen-Ziel teilen. Freunde in der Nähe bekommen eine Mitteilung,
 // alle Freunde sehen den restlichen Weg und die Ankunftszeit – die wird laufend aus dem echten Tempo neu berechnet.
