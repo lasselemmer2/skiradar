@@ -4197,8 +4197,10 @@ async function wolkPlan(r){if(GO.busy)return;GO.busy=true;try{const t=S.loaded?S
   H.push({k,h:d.getHours(),z})}
  if(!H.length){msg('Für heute gibt es keine Skistunden mehr – morgen früh wieder.',3500);return}
  const G=[];for(const x of H){const g=G[G.length-1];if(g&&g.z.k===x.z.k&&Math.abs((g.z.a||0)-(x.z.a||0))<=200&&Math.abs((g.z.b||0)-(x.z.b||0))<=200){g.h1=x.h;g.ks.push(x.k)}else G.push({z:x.z,h0:x.h,h1:x.h,ks:[x.k]})}
- const pick=g=>{if(g.z.k==='fog')return [];const ok=x=>g.ks.every(k=>wkFree(wolkAt(r,k),x.zt)&&wkFree(wolkAt(r,k),x.zb));let c=L.filter(ok);if(!c.length)c=L.filter(x=>g.ks.every(k=>wkFree(wolkAt(r,k),x.zt)));
-  return c.sort((a,b)=>(b.len-a.len)).slice(0,3)};
+ // Pisten der freien Zone: oben = Bergstation über der Wolkendecke, unten = ganz unter der Wolkenbasis; je Name nur einmal, längste zuerst
+ const pick=g=>{if(g.z.k==='fog')return [];const inZ=x=>g.z.k==='up'?x.zt>=g.z.a:g.z.k==='dn'?x.zt<=g.z.b:true,full=x=>g.z.k==='up'?x.zb>=g.z.a-100:true;
+  const ok=x=>inZ(x)&&g.ks.every(k=>wkFree(wolkAt(r,k),g.z.k==='up'?x.zt:x.zb));let c=L.filter(x=>ok(x)&&full(x));if(c.length<2)c=c.concat(L.filter(x=>ok(x)&&!full(x)));
+  const seen=new Set();return c.sort((a,b)=>(full(b)-full(a))||(b.len-a.len)).filter(x=>!seen.has(x.nm)&&seen.add(x.nm)).slice(0,3)};
  const hh=h=>String(h).padStart(2,'0')+':00';GO.plan=[];
  // Tagesfazit – ehrlich: super Tag / meistens frei / nur zeitweise / heute nicht realistisch (+ bester Versuch)
  const nFree=H.filter(x=>x.z.k!=='fog').length,nAll=H.filter(x=>x.z.k==='all').length,win=G.filter(g=>g.z.k!=='fog');let fz;
