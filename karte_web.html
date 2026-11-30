@@ -4099,10 +4099,14 @@ function frMarkers(){const seen=new Set();
  for(const f of FR.live){if(f.lat==null||!frInGrp(f.id))continue;seen.add(f.id);let m=FR.mk.get(f.id);const stale=Date.now()-f.t>6*60e3;
   if(!m){const el=document.createElement('div');el.className='frMk';el.innerHTML='<div class="frPin"><div class="frAcc"></div><div class="frHalo"></div><div class="frDot">'+frAv(f,40)+'</div><div class="frName notr"></div></div>';
    el.addEventListener('click',e=>{e.stopPropagation();frPinPopup(f.id)});m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([f.lon,f.lat]).addTo(map);FR.mk.set(f.id,m);frFillAv(el)}
-  else m.setLngLat([f.lon,f.lat]);
+  else frGlide(m,[f.lon,f.lat]);
   const el=m.getElement();el.querySelector('.frPin').classList.toggle('stale',stale);el.querySelector('.frName').textContent=frFirst(f.name);
   el.title=f.name+' · '+frAgo(f.t)+(f.resort?' · '+f.resort:'')}
  for(const [id,m] of FR.mk)if(!seen.has(id)){m.remove();FR.mk.delete(id)}}
+// Position weich gleiten lassen statt springen – man sieht, wie der Freund fährt
+function frGlide(m,to){const fr=m.getLngLat(),d=Math.hypot(to[0]-fr.lng,to[1]-fr.lat);if(m._ga)cancelAnimationFrame(m._ga);
+ if(d<1e-7||d>0.05){m.setLngLat(to);return}   // gleiche Stelle oder großer Sprung (> ~4 km): direkt setzen
+ const t0=performance.now(),D=3600,st=()=>{const k=Math.min(1,(performance.now()-t0)/D);m.setLngLat([fr.lng+(to[0]-fr.lng)*k,fr.lat+(to[1]-fr.lat)*k]);if(k<1)m._ga=requestAnimationFrame(st);else m._ga=0};m._ga=requestAnimationFrame(st)}
 function frPinPopup(id){const f=FR.live.find(x=>x.id===id);if(!f)return;if(pPop)pPop.remove();
  const st={run:'⛷ fährt ab',lift:'🚡 im Lift',climb:'🥾 steigt auf',pause:'☕ Pause'}[f.state]||'';
  pPop=new maplibregl.Popup({maxWidth:'260px',offset:30}).setLngLat([f.lon,f.lat]).setHTML('<div class="pp"><div style="display:flex;gap:10px;align-items:center">'+frAv(f,44)+'<div><b class="notr" style="font-size:16px">'+frEsc(f.name)+'</b><div class="m">'+frAgo(f.t)+(f.resort?' · '+frEsc(f.resort):'')+'</div>'+(f.dest?(()=>{const e=frEta(f);return '<div class="m">🏁 → <span class="notr">'+frEsc(f.dest.name||'')+'</span> · '+(e&&e.arr?frT('angekommen'):e?frT('Ankunft')+' ~'+new Date(e.t).toLocaleTimeString(LOC||'de-DE',{hour:'2-digit',minute:'2-digit'}):'')+'</div>'})():'')+(f.stats&&f.stats.runs?'<div class="m">⛷ '+f.stats.runs+' '+frT('Abfahrten')+' · ⚡ '+Math.round(f.stats.vmax||0)+' km/h</div>':'')+'</div></div>'
@@ -4122,7 +4126,8 @@ const frT=s=>window.I18N?I18N.tr(s):s;
 function frLiveBoard(){const lr=frLiveRows();if(!lr.length)return '';const b=k=>Math.max(...lr.map(r=>+(r.stats[k]||0)));
  const c=(r,k,u,hi)=>{const v=+(r.stats[k]||0);return '<td'+(hi&&v&&v===b(k)?' class="best"':'')+'>'+(v?Math.round(v).toLocaleString(LOC||'de-DE'):'–')+(u&&v?'<small>'+u+'</small>':'')+'</td>'};
  return '<div class="frLive"><div class="frSH">🏁 Heute live</div><table class="frTab"><tr><th></th><th>Abf.</th><th>Hm ↓</th><th>Letzte</th><th>max</th></tr>'+lr.sort((a,b)=>(b.stats.vmax||0)-(a.stats.vmax||0)).map(r=>'<tr><td><span class="frCmpN">'+frAv(r,24)+' <span class="notr">'+frEsc(frFirst(r.name))+'</span>'+(r.me?' (ich)':'')+'</span></td>'+c(r,'runs','',1)+c(r,'vert','',1)+c(r,'lastV',' km/h')+c(r,'vmax',' km/h',1)+'</tr>').join('')+'</table><div class="m" style="font-size:11.5px">🏆 grün = Tagesbester · aktualisiert nach jeder Abfahrt.</div></div>'}
-function frStart(){clearInterval(FR.timer);if(!FR.tok)return;frPoll();FR.timer=setInterval(frPoll,20e3)}   // 20 s, nur sichtbar (spart Akku & Daten)
+// Abfragen: ist ein Freund gerade unterwegs (frische Position, bewegt sich), alle 4 s – sonst alle 20 s; nur solange die Karte sichtbar ist
+function frStart(){clearTimeout(FR.timer);if(!FR.tok)return;const tick=async()=>{if(!FR.tok)return;await frPoll();const act=(FR.live||[]).some(f=>f.lat!=null&&frInGrp(f.id)&&Date.now()-f.t<120e3&&(+f.spd||0)>0.8);FR.timer=setTimeout(tick,act&&!document.hidden?4e3:20e3)};tick()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FR.tok)frPoll()});
 
 // ---------- Panel ----------
@@ -4207,9 +4212,9 @@ function frWire(){const b=$('frBox'),on=(id,f)=>{const e=$(id);if(e)e.onclick=f}
  const avi=$('frAvIn');if(avi)avi.onchange=async()=>{const f=avi.files[0];if(!f)return;try{const img=await frJpeg(f,320,.82);FR.me=await frApi('PUT','/v1/me/avatar',{image:img});FR.img.clear();frRender();frMarkers()}catch(e){msg('⚠ '+frEsc(e.message),4000)}};
  on('frAvDel',async()=>{FR.me=await frApi('DELETE','/v1/me/avatar');frRender()});
  on('frSave',async()=>{try{FR.me=await frApi('PATCH','/v1/me',{name:$('frName').value});msg('✓ Gespeichert',1800);frRender()}catch(e){msg('⚠ '+frEsc(e.message),4000)}});
- on('frLogout',async()=>{try{await frApi('POST','/v1/logout')}catch(e){}frSetTok(null);clearInterval(FR.timer);frRender()});
+ on('frLogout',async()=>{try{await frApi('POST','/v1/logout')}catch(e){}frSetTok(null);clearTimeout(FR.timer);frRender()});
  on('frDelete',async()=>{if(!confirm('Konto wirklich löschen?\n\nAlles wird sofort und endgültig gelöscht: Profil, Freunde, Positionen, Skitage, Posts und Bilder.'))return;
-  try{await frApi('DELETE','/v1/me');frSetTok(null);clearInterval(FR.timer);msg('Konto gelöscht.',3000);frRender()}catch(e){msg('⚠ '+frEsc(e.message),4000)}})}
+  try{await frApi('DELETE','/v1/me');frSetTok(null);clearTimeout(FR.timer);msg('Konto gelöscht.',3000);frRender()}catch(e){msg('⚠ '+frEsc(e.message),4000)}})}
 // Foto verkleinern → JPEG (Base64)
 function frJpeg(file,max,qu){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const sq=max<=400;let w=im.width,h=im.height,sx=0,sy=0,sw=w,sh=h;
   if(sq){const s=Math.min(w,h);sx=(w-s)/2;sy=(h-s)/2;sw=sh=s;w=h=Math.min(max,s)}else{const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k)}
