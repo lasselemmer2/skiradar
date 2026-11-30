@@ -1,0 +1,45 @@
+# Rückblick-Test der Schneequalität: drei vergangene Winter, Modell (derselbe Code wie in der App) gegen die offiziellen Lageberichte.
+# Sammelt in Etappen (Cache im Zweig „schnee-test“) und schreibt jedes Mal bericht.md neu.
+name: Schneequalität – Rückblick-Test
+on:
+  schedule:
+    - cron: '47 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      tage:
+        description: 'Berichtstage pro Lauf'
+        default: '140'
+permissions:
+  contents: write
+concurrency:
+  group: schnee-test
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datenzweig holen
+        run: |
+          git fetch origin schnee-test && git worktree add daten origin/schnee-test || (mkdir -p daten && cd daten && git init -q -b schnee-test)
+      - name: Fertig?
+        id: f
+        run: |
+          if [ -f daten/stand.json ] && python3 -c "import json,sys;sys.exit(0 if json.load(open('daten/stand.json'))['berichte_offen']==0 else 1)" && [ "${{ github.event_name }}" = "schedule" ]; then echo "fertig=1" >> $GITHUB_OUTPUT; fi
+      - name: Bibliotheken
+        if: steps.f.outputs.fertig != '1'
+        run: pip install -q pmtiles mapbox-vector-tile
+      - name: Testen
+        if: steps.f.outputs.fertig != '1'
+        run: python3 tools/schnee_test/test.py daten "${{ inputs.tage || '140' }}"
+      - name: Speichern
+        if: steps.f.outputs.fertig != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Schnee-Test $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:schnee-test
