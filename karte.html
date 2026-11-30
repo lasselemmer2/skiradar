@@ -76,7 +76,7 @@ body:not(.xp) .xpOnly,body:not(.xp) .pxMore,body:not(.xp) .pxModel,body:not(.xp)
 @keyframes frPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2.1);opacity:0}}
 .frPin .frName{position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12.5px -apple-system,system-ui,sans-serif;color:#fff;background:rgba(15,23,36,.82);padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .frPin.stale .frDot{box-shadow:0 0 0 2.5px #8a96a8,0 4px 14px rgba(0,0,0,.45);filter:saturate(.4)}.frPin.stale .frHalo,.frPin.stale .frAcc{display:none}
-.frAv{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;background-size:cover;background-position:center;flex:none;vertical-align:middle}
+.frAv{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;background:#8e96a3 center/cover no-repeat;flex:none;vertical-align:middle;overflow:hidden}.frAv.frNoPic{background:linear-gradient(180deg,#a9b0bb,#7f8794)}.frAv svg{display:block;transform:translateY(8%)}
 .frIntro p{margin:4px 0 10px;line-height:1.45}.frApple{width:100%;background:#fff;color:#000;border:0;border-radius:10px;padding:11px;font:600 16px -apple-system,system-ui,sans-serif;cursor:pointer}
 .frTabs{margin:4px 0 8px}.frTabs button{font-size:12.5px;padding:6px 4px}
 .frShare{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;margin:6px 0}.frShare .seg button{font-size:12px;padding:6px 3px}.frSH{margin-bottom:6px}.frSH b.on{color:#3fd17a}
@@ -3924,8 +3924,10 @@ const frFirst=n=>String(n||'').trim().split(/\s+/)[0]||'?';
 const frIni=n=>frFirst(n).slice(0,1).toUpperCase();
 const frEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function frAgo(t){const m=Math.round((Date.now()-t)/60e3);return m<1?'gerade eben':m<60?'vor '+m+' min':'vor '+Math.round(m/60)+' h'}
-function frAv(u,sz){const c=frCol(u.id);return '<span class="frAv" data-av="'+frEsc(u.avatar||'')+'" style="width:'+sz+'px;height:'+sz+'px;background:linear-gradient(135deg,'+c+','+c+'aa);font-size:'+Math.round(sz*.42)+'px">'+frEsc(u.avatar?'':(u.emoji&&u.emoji!=='⛷️'?u.emoji:frIni(u.name)))+'</span>'}
-async function frFillAv(root){for(const el of root.querySelectorAll('.frAv[data-av]')){const p=el.dataset.av;if(!p)continue;const u=await frImg(p);if(u){el.style.backgroundImage='url('+u+')';el.textContent=''}}}
+// ohne Profilbild: typisches Personen-Symbol (wie in Apples Kontakten)
+const FR_PERSON='<svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="15.2" r="7.2" fill="#fff"/><path d="M6.5 35.5c1.6-7.4 7-11.2 13.5-11.2s11.9 3.8 13.5 11.2a17.6 17.6 0 0 1-27 0z" fill="#fff"/></svg>';
+function frAv(u,sz){return '<span class="frAv'+(u.avatar?'':' frNoPic')+'" data-av="'+frEsc(u.avatar||'')+'" style="width:'+sz+'px;height:'+sz+'px">'+(u.avatar?'':FR_PERSON)+'</span>'}
+async function frFillAv(root){for(const el of root.querySelectorAll('.frAv[data-av]')){const p=el.dataset.av;if(!p)continue;const u=await frImg(p);if(u){el.style.backgroundImage='url('+u+')';el.textContent=''}else{el.classList.add('frNoPic');el.innerHTML=FR_PERSON}}}
 
 // ---------- Live-Positionen der Freunde auf der Karte (wie „Wo ist?“: Foto im weißen Rand, blauer Puls, Vorname darunter) ----------
 function frMarkers(){const seen=new Set();
