@@ -3695,7 +3695,7 @@ function sidePopup(ll){const x=map.project(ll).x,W=innerWidth,sd=$('side'),sr=sd
 const pxCardY=()=>{const tb=$('time').getBoundingClientRect().bottom+8;return Math.round((tb+(innerHeight-226))/2+24)};
 function pxCardInit(pp,ll){const el=pp.getElement();if(!el)return;el.classList.add('pxCard');el.dataset.sz='min';
  // Menü nach unten wegschieben, solange die Skigebiets-Karte offen ist (wieder da beim Schließen)
- document.body.classList.add('pxOn');pp.on('close',()=>{if(!document.querySelector('.pxCard'))document.body.classList.remove('pxOn')});
+ document.body.classList.add('pxOn');document.querySelectorAll('.maplibregl-compact-show').forEach(e=>e.classList.remove('maplibregl-compact-show'));pp.on('close',()=>{if(!document.querySelector('.pxCard'))document.body.classList.remove('pxOn')});
  const c=el.querySelector('.maplibregl-popup-content');if(!c)return;
  // Punkt in den freien Bereich über der Karte schieben
  try{const p=map.project(ll),cs=getComputedStyle(document.documentElement),tb=parseFloat(cs.getPropertyValue('--tbh'))||100,sh=parseFloat(cs.getPropertyValue('--sheet'))||150;
