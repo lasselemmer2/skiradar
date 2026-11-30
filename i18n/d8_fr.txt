@@ -293,3 +293,113 @@ Noch keine geteilten Skitage. ¦ No shared ski days yet. ¦ Pas encore de journ�
 Mehrere Modelle kombinieren (Mittelwert) ¦ Combine several models (average) ¦ Combiner plusieurs modèles (moyenne) ¦ Combina più modelli (media)
 =Eigene Auswahl: ¦ Your selection: ¦ Ta sélection : ¦ La tua selezione:
 – je Wert und Stunde gemittelt über die Modelle, die dafür Daten haben. ¦ – averaged per value and hour over the models that have data for it. ¦ – moyenne par valeur et par heure des modèles qui ont des données. ¦ – media per valore e ora dei modelli che hanno dati.
+Beste Skigebiete für deinen Fokus (Punkte) ¦ Best resorts for your focus (points) ¦ Meilleures stations selon ton choix (points) ¦ Migliori comprensori per il tuo obiettivo (punti)
+🏆 Beste Skigebiete ¦ 🏆 Best resorts ¦ 🏆 Meilleures stations ¦ 🏆 Migliori comprensori
+Wetter am gewählten Tag (9–17 Uhr) ¦ Weather on the chosen day (9am–5pm) ¦ Météo du jour choisi (9h–17h) ¦ Meteo del giorno scelto (9–17)
+⛈ Gewitter ¦ ⛈ Thunderstorm ¦ ⛈ Orage ¦ ⛈ Temporale
+🌧 Starkregen ¦ 🌧 Heavy rain ¦ 🌧 Forte pluie ¦ 🌧 Pioggia forte
+🌦 Regen ¦ 🌦 Rain ¦ 🌦 Pluie ¦ 🌦 Pioggia
+🌨 Schneefall ¦ 🌨 Snowfall ¦ 🌨 Chutes de neige ¦ 🌨 Nevicata
+🌫 Nebel / trüb ¦ 🌫 Fog / dull ¦ 🌫 Brouillard / gris ¦ 🌫 Nebbia / grigio
+☁️ Bewölkt ¦ ☁️ Cloudy ¦ ☁️ Nuageux ¦ ☁️ Nuvoloso
+⛅ Leicht bewölkt ¦ ⛅ Partly cloudy ¦ ⛅ Peu nuageux ¦ ⛅ Poco nuvoloso
+🌤 Sonnig ¦ 🌤 Sunny ¦ 🌤 Ensoleillé ¦ 🌤 Soleggiato
+☀️ Kaiserwetter ¦ ☀️ Bluebird day ¦ ☀️ Grand beau ¦ ☀️ Cielo terso
+Pistenqualität (Schätzung, mittags) ¦ Slope quality (estimate, midday) ¦ Qualité des pistes (estimation, midi) ¦ Qualità delle piste (stima, mezzogiorno)
+=Pistenqualität ¦ Slope quality ¦ Qualité des pistes ¦ Qualità piste
+=Pistenqualität % ¦ Slope quality % ¦ Qualité des pistes % ¦ Qualità piste %
+Pistenqualität (Schätzung, Schneequalität in %) ¦ Slope quality (estimate, snow quality in %) ¦ Qualité des pistes (estimation, qualité de neige en %) ¦ Qualità piste (stima, qualità neve in %)
+🧊 Schlecht ¦ 🧊 Poor ¦ 🧊 Mauvaise ¦ 🧊 Scarsa
+😐 Mäßig ¦ 😐 Fair ¦ 😐 Moyenne ¦ 😐 Discreta
+🙂 Okay ¦ 🙂 Okay ¦ 🙂 Correcte ¦ 🙂 Buona
+👍 Gut ¦ 👍 Good ¦ 👍 Bonne ¦ 👍 Molto buona
+✨ Top ¦ ✨ Excellent ¦ ✨ Excellente ¦ ✨ Ottima
+Pisten-km in guter Qualität (geschätzt) ¦ Slope km in good condition (estimate) ¦ Km de pistes en bon état (estimation) ¦ Km di piste in buone condizioni (stima)
+=Km gute Pisten ¦ Km good slopes ¦ Km bonnes pistes ¦ Km piste buone
+Neuschnee der letzten 3 Tage ¦ New snow in the last 3 days ¦ Neige fraîche des 3 derniers jours ¦ Neve fresca degli ultimi 3 giorni
+=Neuschnee ¦ New snow ¦ Neige fraîche ¦ Neve fresca
+=Kein Neuschnee ¦ No new snow ¦ Pas de neige fraîche ¦ Niente neve fresca
+=Wenig (bis 5 cm) ¦ A little (up to 5 cm) ¦ Un peu (jusqu’à 5 cm) ¦ Poca (fino a 5 cm)
+=Etwas (5–15 cm) ¦ Some (5–15 cm) ¦ Modérée (5–15 cm) ¦ Un po’ (5–15 cm)
+=Viel (15–30 cm) ¦ Lots (15–30 cm) ¦ Beaucoup (15–30 cm) ¦ Tanta (15–30 cm)
+❄️ Powder (30–60 cm) ¦ ❄️ Powder (30–60 cm) ¦ ❄️ Poudreuse (30–60 cm) ¦ ❄️ Powder (30–60 cm)
+❄️❄️ Mega-Dump (60+ cm) ¦ ❄️❄️ Mega dump (60+ cm) ¦ ❄️❄️ Énorme chute (60+ cm) ¦ ❄️❄️ Mega nevicata (60+ cm)
+Schneelage (Schneehöhe am Berg) ¦ Snow conditions (depth on the mountain) ¦ Enneigement (hauteur en altitude) ¦ Innevamento (altezza neve in quota)
+=Schneelage ¦ Snow conditions ¦ Enneigement ¦ Innevamento
+Kaum Schnee (unter 20 cm) ¦ Barely any snow (under 20 cm) ¦ Presque pas de neige (moins de 20 cm) ¦ Quasi niente neve (meno di 20 cm)
+=Dünn (20–50 cm) ¦ Thin (20–50 cm) ¦ Faible (20–50 cm) ¦ Scarso (20–50 cm)
+=Okay (50–100 cm) ¦ Okay (50–100 cm) ¦ Correct (50–100 cm) ¦ Discreto (50–100 cm)
+=Gut (100–150 cm) ¦ Good (100–150 cm) ¦ Bon (100–150 cm) ¦ Buono (100–150 cm)
+=Sehr gut (150–250 cm) ¦ Very good (150–250 cm) ¦ Très bon (150–250 cm) ¦ Ottimo (150–250 cm)
+=Top (über 250 cm) ¦ Excellent (over 250 cm) ¦ Excellent (plus de 250 cm) ¦ Eccellente (oltre 250 cm)
+Größe des Skigebiets (Pisten-km) ¦ Resort size (slope km) ¦ Taille du domaine (km de pistes) ¦ Dimensione del comprensorio (km di piste)
+=Größe ¦ Size ¦ Taille ¦ Dimensione
+=Klein (unter 25 km) ¦ Small (under 25 km) ¦ Petit (moins de 25 km) ¦ Piccolo (meno di 25 km)
+=Mittel (25–60 km) ¦ Medium (25–60 km) ¦ Moyen (25–60 km) ¦ Medio (25–60 km)
+=Groß (60–120 km) ¦ Large (60–120 km) ¦ Grand (60–120 km) ¦ Grande (60–120 km)
+=Sehr groß (120–250 km) ¦ Very large (120–250 km) ¦ Très grand (120–250 km) ¦ Molto grande (120–250 km)
+=Riesig (über 250 km) ¦ Huge (over 250 km) ¦ Immense (plus de 250 km) ¦ Enorme (oltre 250 km)
+Höhe (höchste Bergstation) ¦ Altitude (highest top station) ¦ Altitude (station la plus haute) ¦ Altitudine (stazione più alta)
+=Bis 1.800 m ¦ Up to 1,800 m ¦ Jusqu’à 1 800 m ¦ Fino a 1.800 m
+Über 3.300 m / Gletscher ¦ Over 3,300 m / glacier ¦ Plus de 3 300 m / glacier ¦ Oltre 3.300 m / ghiacciaio
+Hütten & Bergrestaurants im Skigebiet ¦ Huts & mountain restaurants in the resort ¦ Refuges et restaurants d’altitude du domaine ¦ Rifugi e ristoranti in quota del comprensorio
+=Hütten ¦ Huts ¦ Refuges ¦ Rifugi
+=Keine ¦ None ¦ Aucun ¦ Nessuno
+=Wenige (1–4) ¦ Few (1–4) ¦ Peu (1–4) ¦ Pochi (1–4)
+=Einige (5–12) ¦ Some (5–12) ¦ Quelques-uns (5–12) ¦ Alcuni (5–12)
+=Viele (13–25) ¦ Many (13–25) ¦ Beaucoup (13–25) ¦ Molti (13–25)
+=Sehr viele (über 25) ¦ Lots (over 25) ¦ Très nombreux (plus de 25) ¦ Moltissimi (oltre 25)
+🏆 Empfehlung ¦ 🏆 Recommendation ¦ 🏆 Recommandation ¦ 🏆 Consiglio
+🌤 Wetter & Sicht ¦ 🌤 Weather & visibility ¦ 🌤 Météo et visibilité ¦ 🌤 Meteo e visibilità
+❄️ Schnee & Pisten ¦ ❄️ Snow & slopes ¦ ❄️ Neige et pistes ¦ ❄️ Neve e piste
+=Alles zusammen ¦ Everything ¦ Tout ¦ Tutto
+=Lohnt die Fahrt ¦ Worth the drive ¦ Vaut le trajet ¦ Vale il viaggio
+=Bestes Wetter ¦ Best weather ¦ Meilleure météo ¦ Meteo migliore
+=Bester Schnee ¦ Best snow ¦ Meilleure neige ¦ Neve migliore
+=Powder ¦ Powder ¦ Poudreuse ¦ Powder
+=Beste Pisten ¦ Best slopes ¦ Meilleures pistes ¦ Piste migliori
+=Schneesicher ¦ Snow-sure ¦ Enneigement garanti ¦ Neve sicura
+=Großes Gebiet ¦ Large area ¦ Grand domaine ¦ Comprensorio grande
+=Günstig ¦ Cheap ¦ Bon marché ¦ Economico
+=Zeigen: ¦ Show: ¦ Afficher : ¦ Mostra:
+=Top 10 ¦ Top 10 ¦ Top 10 ¦ Top 10
+=Top 25 ¦ Top 25 ¦ Top 25 ¦ Top 25
+=Alle ¦ All ¦ Tous ¦ Tutti
+lohnt sich am meisten: ¦ is most worth it: ¦ vaut le plus le coup : ¦ conviene di più:
+=Morgen ¦ Tomorrow ¦ Demain ¦ Domani
+=Heute ¦ Today ¦ Aujourd’hui ¦ Oggi
+Bestes Wetter am gewählten Tag ¦ Best weather on the chosen day ¦ Meilleure météo le jour choisi ¦ Meteo migliore nel giorno scelto
+Beste Pistenqualität ¦ Best slope quality ¦ Meilleure qualité de pistes ¦ Migliore qualità delle piste
+Meiste km in guter Qualität ¦ Most km in good condition ¦ Le plus de km en bon état ¦ Più km in buone condizioni
+Meister Neuschnee (3 Tage) ¦ Most new snow (3 days) ¦ Le plus de neige fraîche (3 jours) ¦ Più neve fresca (3 giorni)
+=Beste Schneelage ¦ Best snow conditions ¦ Meilleur enneigement ¦ Innevamento migliore
+=Größte Skigebiete ¦ Largest resorts ¦ Plus grands domaines ¦ Comprensori più grandi
+=Höchstgelegene Skigebiete ¦ Highest resorts ¦ Stations les plus hautes ¦ Comprensori più alti
+=Meiste Hütten ¦ Most huts ¦ Le plus de refuges ¦ Più rifugi
+=kaum Neuschnee ¦ hardly any new snow ¦ peu de neige fraîche ¦ poca neve fresca
+=⛰ gute Schneelage ¦ ⛰ good snow base ¦ ⛰ bon enneigement ¦ ⛰ buon innevamento
+=🗺 großes Gebiet ¦ 🗺 large area ¦ 🗺 grand domaine ¦ 🗺 comprensorio grande
+=🏔 hoch gelegen ¦ 🏔 high altitude ¦ 🏔 en altitude ¦ 🏔 in quota
+=⛔ geschlossen ¦ ⛔ closed ¦ ⛔ fermé ¦ ⛔ chiuso
+=cm Neuschnee ¦ cm new snow ¦ cm de neige fraîche ¦ cm di neve fresca
+=km gute Pisten ¦ km good slopes ¦ km de bonnes pistes ¦ km di piste buone
+=👍 Piste ¦ 👍 Slopes ¦ 👍 Pistes ¦ 👍 Piste
+=✨ Piste ¦ ✨ Slopes ¦ ✨ Pistes ¦ ✨ Piste
+=(morgen) ¦ (tomorrow) ¦ (demain) ¦ (domani)
+=⚠️ Öffnung unsicher ¦ ⚠️ opening uncertain ¦ ⚠️ ouverture incertaine ¦ ⚠️ apertura incerta
+=✕ Kein Startort ¦ ✕ No start point ¦ ✕ Pas de point de départ ¦ ✕ Nessun punto di partenza
+=Mehrere antippen = kombinieren ¦ Tap several to combine ¦ Touche-en plusieurs pour combiner ¦ Toccane più di uno per combinarli
+=lohnt sich am meisten ¦ is most worth it ¦ vaut le plus le coup ¦ conviene di più
+Für „Lohnt die Fahrt“ brauche ich deinen Startort. Jetzt deinen Standort verwenden? ¦ For “Worth the drive” I need your starting point. Use your location now? ¦ Pour « Vaut le trajet », il me faut ton point de départ. Utiliser ta position maintenant ? ¦ Per “Vale il viaggio” mi serve il tuo punto di partenza. Usare ora la tua posizione?
+(Abbrechen = Startort unter „🚗 Anfahrt & Kosten“ selbst eingeben) ¦ (Cancel = enter a starting point under “🚗 Travel & costs”) ¦ (Annuler = saisir le point de départ sous « 🚗 Trajet et coûts ») ¦ (Annulla = inserisci il punto di partenza in “🚗 Viaggio e costi”)
+📍 Kein Startort – Fahrzeiten aus. „📍 Mein Standort“ schaltet sie wieder ein. ¦ 📍 No starting point – driving times off. “📍 My location” turns them back on. ¦ 📍 Pas de point de départ – temps de trajet désactivés. « 📍 Ma position » les réactive. ¦ 📍 Nessun punto di partenza – tempi di viaggio disattivati. “📍 La mia posizione” li riattiva.
+=Ziehen = Menü kleiner/größer ¦ Drag = make menu smaller/larger ¦ Glisser = réduire/agrandir le menu ¦ Trascina = menu più piccolo/grande
+=Insgesamt am besten ¦ Best overall ¦ Meilleur au global ¦ Migliore in assoluto
+Kurze Fahrt gibt Pluspunkte – bis 1,5 h zählt voll, ab 7,5 h nur noch gut die Hälfte. Kombinierbar mit den anderen Schwerpunkten. ¦ A short drive earns extra points – up to 1.5 h counts fully, from 7.5 h only about half. Can be combined with the other priorities. ¦ Un trajet court rapporte des points – jusqu’à 1 h 30 en plein, à partir de 7 h 30 à peine la moitié. Combinable avec les autres critères. ¦ Un viaggio breve dà punti in più – fino a 1,5 h conta pienamente, da 7,5 h solo poco più della metà. Combinabile con gli altri criteri.
+=Startort ¦ Starting point ¦ Point de départ ¦ Punto di partenza
+=Mein Standort ¦ My location ¦ Ma position ¦ La mia posizione
+=Anderer Ort ¦ Other place ¦ Autre lieu ¦ Altro luogo
+=Höchstens fahren ¦ Maximum drive ¦ Trajet maximal ¦ Viaggio massimo
+Ganz rechts = egal. Weiter entfernte Skigebiete werden ausgeblendet. ¦ Far right = no limit. Resorts further away are hidden. ¦ Tout à droite = peu importe. Les stations plus éloignées sont masquées. ¦ Tutto a destra = indifferente. I comprensori più lontani vengono nascosti.
+Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben oder einen Ort eingeben. ¦ Without a starting point there are no driving times – please allow your location or enter a place first. ¦ Sans point de départ, pas de temps de trajet – autorise d’abord ta position ou saisis un lieu. ¦ Senza punto di partenza niente tempi di viaggio – consenti prima la posizione o inserisci un luogo.
+=Fertig ¦ Done ¦ Terminé ¦ Fatto
