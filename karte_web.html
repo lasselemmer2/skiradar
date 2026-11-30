@@ -78,7 +78,7 @@ body:not(.xp) .xpOnly,body:not(.xp) .pxMore,body:not(.xp) .pxModel,body:not(.xp)
 .frPin.stale .frDot{box-shadow:0 0 0 2.5px #8a96a8,0 4px 14px rgba(0,0,0,.45);filter:saturate(.4)}.frPin.stale .frHalo,.frPin.stale .frAcc{display:none}
 .frAv{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;background:#8e96a3 center/cover no-repeat;flex:none;vertical-align:middle;overflow:hidden}.frAv.frNoPic{background:linear-gradient(180deg,#a9b0bb,#7f8794)}.frAv svg{display:block;transform:translateY(8%)}
 .frIntro p{margin:4px 0 10px;line-height:1.45}.frApple{width:100%;background:#fff;color:#000;border:0;border-radius:10px;padding:11px;font:600 16px -apple-system,system-ui,sans-serif;cursor:pointer}
-.frTabs{margin:4px 0 8px}#frBox .seg{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px}#frBox .seg button{font-size:12px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frTabs button{font-size:12.5px;padding:6px 4px}
+.frTabs{margin:4px 0 8px}.frLive{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(124,196,255,.06)}.frLive .frTab{margin:4px 0}#frBox .seg{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px}#frBox .seg button{font-size:12px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frTabs button{font-size:12.5px;padding:6px 4px}
 .frShare{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;margin:6px 0}.frShare .seg button{font-size:12px;padding:6px 3px}.frSH{margin-bottom:6px}.frSH b.on{color:#3fd17a}
 .frInv{display:flex;gap:8px;align-items:center;margin:8px 0}.frCode{display:flex;gap:4px;flex:1}.frCode input{flex:1;min-width:0}
 .frList{list-style:none;margin:6px 0;padding:0}.frList li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.frLi{flex:1;display:flex;flex-direction:column;min-width:0}.frLi .m{font-size:12px}
@@ -3932,7 +3932,7 @@ async function frFillAv(root){for(const el of root.querySelectorAll('.frAv[data-
 
 // ---------- Live-Positionen der Freunde auf der Karte (wie „Wo ist?“: Foto im weißen Rand, blauer Puls, Vorname darunter) ----------
 function frMarkers(){const seen=new Set();
- for(const f of FR.live){seen.add(f.id);let m=FR.mk.get(f.id);const stale=Date.now()-f.t>6*60e3;
+ for(const f of FR.live){if(f.lat==null)continue;seen.add(f.id);let m=FR.mk.get(f.id);const stale=Date.now()-f.t>6*60e3;
   if(!m){const el=document.createElement('div');el.className='frMk';el.innerHTML='<div class="frPin"><div class="frAcc"></div><div class="frHalo"></div><div class="frDot">'+frAv(f,40)+'</div><div class="frName notr"></div></div>';
    el.addEventListener('click',e=>{e.stopPropagation();frPinPopup(f.id)});m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([f.lon,f.lat]).addTo(map);FR.mk.set(f.id,m);frFillAv(el)}
   else m.setLngLat([f.lon,f.lat]);
@@ -3941,11 +3941,23 @@ function frMarkers(){const seen=new Set();
  for(const [id,m] of FR.mk)if(!seen.has(id)){m.remove();FR.mk.delete(id)}}
 function frPinPopup(id){const f=FR.live.find(x=>x.id===id);if(!f)return;if(pPop)pPop.remove();
  const st={run:'⛷ fährt ab',lift:'🚡 im Lift',climb:'🥾 steigt auf',pause:'☕ Pause'}[f.state]||'';
- pPop=new maplibregl.Popup({maxWidth:'260px',offset:30}).setLngLat([f.lon,f.lat]).setHTML('<div class="pp"><div style="display:flex;gap:10px;align-items:center">'+frAv(f,44)+'<div><b class="notr" style="font-size:16px">'+frEsc(f.name)+'</b><div class="m">'+frAgo(f.t)+(f.resort?' · '+frEsc(f.resort):'')+'</div></div></div>'
+ pPop=new maplibregl.Popup({maxWidth:'260px',offset:30}).setLngLat([f.lon,f.lat]).setHTML('<div class="pp"><div style="display:flex;gap:10px;align-items:center">'+frAv(f,44)+'<div><b class="notr" style="font-size:16px">'+frEsc(f.name)+'</b><div class="m">'+frAgo(f.t)+(f.resort?' · '+frEsc(f.resort):'')+'</div>'+(f.stats&&f.stats.runs?'<div class="m">⛷ '+f.stats.runs+' '+frT('Abfahrten')+' · ⚡ '+Math.round(f.stats.vmax||0)+' km/h</div>':'')+'</div></div>'
   +'<div style="margin-top:6px">'+st+(f.alt?' · '+Math.round(f.alt)+' m':'')+(f.spd>1?' · '+Math.round(f.spd*3.6)+' km/h':'')+'</div>'
   +'<button class="btn" style="width:100%;margin-top:8px" id="frGo">🧭 Route zu '+frEsc(frFirst(f.name))+'</button></div>').addTo(map);
  frFillAv(pPop.getElement());const b=pPop.getElement().querySelector('#frGo');if(b)b.onclick=()=>{if(ME.fix)RT.A={ll:[ME.fix.lon,ME.fix.lat],label:'📍 Mein Standort'};rtSet('B',[f.lon,f.lat],frFirst(f.name));pPop.remove()}}
-async function frPoll(){if(!FR.tok||document.hidden)return;try{FR.live=await frApi('GET','/v1/live');frMarkers();if(FR.open&&FR.tab==='freunde')frRender()}catch(e){}}
+async function frPoll(){if(!FR.tok||document.hidden)return;try{const all=await frApi('GET','/v1/live?me=1');FR.meLive=all.find(x=>x.me)||null;FR.live=all.filter(x=>!x.me);frLiveNews();frMarkers();if(FR.open&&FR.tab==='freunde')frRender()}catch(e){}}
+// Live-Kennzahlen des Tages (eigene + Freunde): wer ist heute am schnellsten, wer hat die meisten Abfahrten …
+const frTodayL=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function frLiveRows(){const t=frTodayL();return [...FR.live,...(FR.meLive?[FR.meLive]:[])].filter(x=>x.stats&&x.stats.date===t&&(+x.stats.runs||0)>0)}
+// Direkt nach jeder Abfahrt eines Freundes eine kurze Meldung (nur in der offenen App)
+function frLiveNews(){FR.prev=FR.prev||{};const rows=frLiveRows(),top=Math.max(0,...rows.map(r=>+r.stats.vmax||0));
+ for(const r of rows){if(r.me)continue;const s=r.stats,p=FR.prev[r.id],runs=+s.runs||0,vm=+s.vmax||0;FR.prev[r.id]={runs,vm};
+  if(!p||runs<=p.runs)continue;const fast=vm>p.vm&&vm>=top;
+  msg('⛷ '+frEsc(frFirst(r.name))+': '+frT('Abfahrt')+' '+runs+(s.lastV?' · '+Math.round(s.lastV)+' km/h':'')+(fast?' – '+frT('⚡ schnellster heute!'):''),fast?7000:5000)}}
+const frT=s=>window.I18N?I18N.tr(s):s;
+function frLiveBoard(){const lr=frLiveRows();if(!lr.length)return '';const b=k=>Math.max(...lr.map(r=>+(r.stats[k]||0)));
+ const c=(r,k,u,hi)=>{const v=+(r.stats[k]||0);return '<td'+(hi&&v&&v===b(k)?' class="best"':'')+'>'+(v?Math.round(v).toLocaleString(LOC||'de-DE'):'–')+(u&&v?'<small>'+u+'</small>':'')+'</td>'};
+ return '<div class="frLive"><div class="frSH">🏁 Heute live</div><table class="frTab"><tr><th></th><th>Abf.</th><th>Hm ↓</th><th>Letzte</th><th>max</th></tr>'+lr.sort((a,b)=>(b.stats.vmax||0)-(a.stats.vmax||0)).map(r=>'<tr><td><span class="frCmpN">'+frAv(r,24)+' <span class="notr">'+frEsc(frFirst(r.name))+'</span>'+(r.me?' (ich)':'')+'</span></td>'+c(r,'runs','',1)+c(r,'vert','',1)+c(r,'lastV',' km/h')+c(r,'vmax',' km/h',1)+'</tr>').join('')+'</table><div class="m" style="font-size:11.5px">🏆 grün = Tagesbester · aktualisiert nach jeder Abfahrt.</div></div>'}
 function frStart(){clearInterval(FR.timer);if(!FR.tok)return;frPoll();FR.timer=setInterval(frPoll,20e3)}   // 20 s, nur sichtbar (spart Akku & Daten)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FR.tok)frPoll()});
 
@@ -3963,9 +3975,10 @@ function frRender(){const b=$('frBox');if(!b)return;const T=FR.tab;
  h+='<div class="seg frTabs">'+[['freunde','Freunde'],['tag','Vergleich'],['feed','Feed'],['profil','Profil']].map(([k,l])=>'<button data-t="'+k+'"'+(T===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>';
  if(T==='freunde'){const sm=FR.me.share.mode,act=sm==='always'||(sm==='today'&&FR.me.share.until>Date.now());
   h+='<div class="frShare"><div class="frSH">📡 Mein Standort: <b class="'+(act?'on':'')+'">'+(act?'wird geteilt':sm==='after'?'erst nach dem Skitag':'nicht geteilt')+'</b></div><div class="seg">'+FR_MODES.map(([k,l])=>'<button data-sm="'+k+'"'+(sm===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div><div class="m" style="font-size:12px">'+FR_MODES.find(x=>x[0]===sm)[2]+(sm==='today'&&act?' (bis '+new Date(FR.me.share.until).toLocaleTimeString(LOC||'de-DE',{hour:'2-digit',minute:'2-digit'})+')':'')+'</div><div class="m" style="font-size:11.5px">Gesendet wird nur, während du einen Skitag aufzeichnest.</div></div>';
+  h+=frLiveBoard();
   h+='<div class="frInv"><button class="btn on" id="frInvite">➕ Freund einladen</button><div class="frCode"><input id="frCodeIn" placeholder="Einladungscode" maxlength="12" autocapitalize="off" autocomplete="off"><button class="btn" id="frCodeGo">OK</button></div></div>';
   if(!FR.friends.length)h+='<div class="m" style="margin:8px 0">Noch keine Freunde. Lade jemanden ein – der Link öffnet MetaSnow direkt.</div>';
-  h+='<ul class="frList">'+FR.friends.map(f=>{const l=FR.live.find(x=>x.id===f.id);return '<li data-f="'+f.id+'">'+frAv(f,38)+'<div class="frLi"><b class="notr">'+frEsc(f.name)+'</b><span class="m">'+(l?'🟢 live · '+frAgo(l.t)+(l.resort?' · '+frEsc(l.resort):''):f.sharesLive?'teilt – gerade keine Position':'teilt nicht')+'</span></div>'+(l?'<button class="btn frShow" data-go="'+f.id+'">Zeigen</button>':'')+'<button class="btn frMore" data-more="'+f.id+'">⋯</button></li>'}).join('')+'</ul>'}
+  h+='<ul class="frList">'+FR.friends.map(f=>{const l=FR.live.find(x=>x.id===f.id&&x.lat!=null);return '<li data-f="'+f.id+'">'+frAv(f,38)+'<div class="frLi"><b class="notr">'+frEsc(f.name)+'</b><span class="m">'+(l?'🟢 live · '+frAgo(l.t)+(l.resort?' · '+frEsc(l.resort):''):f.sharesLive?'teilt – gerade keine Position':'teilt nicht')+'</span></div>'+(l?'<button class="btn frShow" data-go="'+f.id+'">Zeigen</button>':'')+'<button class="btn frMore" data-more="'+f.id+'">⋯</button></li>'}).join('')+'</ul>'}
  else if(T==='tag'){const d=FR.day||new Date().toISOString().slice(0,10);
   h+='<div class="row" style="gap:8px;margin:8px 0"><input type="date" id="frDate" value="'+d+'" max="'+new Date().toISOString().slice(0,10)+'"><button class="btn" id="frTracks">🗺 Strecken auf der Karte</button></div><div id="frCmp" class="m">Lädt …</div>'}
  else if(T==='feed'){h+='<div class="frPost"><textarea id="frTxt" maxlength="500" rows="2" placeholder="'+frEsc(window.I18N?I18N.tr('Wie war der Tag? (sehen nur deine Freunde)'):'Wie war der Tag? (sehen nur deine Freunde)')+'"></textarea><div class="row" style="gap:6px"><label class="btn" style="cursor:pointer">📷 Foto<input type="file" id="frPic" accept="image/*" hidden></label><span class="m" id="frPicN" style="flex:1;font-size:12px"></span><button class="btn on" id="frSend">Posten</button></div></div><div id="frFeed" class="m">Lädt …</div>'}
@@ -4012,10 +4025,13 @@ function frMore(id){const f=FR.friends.find(x=>x.id===id);if(!f)return;const a=p
 const frStat=(s,k,d=0)=>s&&s[k]!=null?(+s[k]).toFixed(d).replace('.',DEC):'–';
 async function frCompare(){const el=$('frCmp');if(!el)return;const d=FR.day||new Date().toISOString().slice(0,10);
  try{const rows=await frApi('GET','/v1/days/'+d);FR.cmp=rows;
+  if(d===frTodayL()||d===new Date().toISOString().slice(0,10))for(const l of frLiveRows()){let r=rows.find(x=>x.id===l.id);   // laufender Tag: Live-Werte (steigen nur) einrechnen
+   if(!r){r={id:l.id,name:l.name,avatar:l.avatar,me:!!l.me,stats:{},resort:l.resort};rows.push(r)}
+   for(const k of ['runs','km','vert','vmax'])r.stats[k]=Math.max(+(r.stats[k]||0),+(l.stats[k]||0));r.live=1}
   if(!rows.length){el.innerHTML='Für diesen Tag hat noch niemand einen Skitag geteilt.';return}
   const best=k=>Math.max(...rows.map(r=>+(r.stats[k]||0)));
   const cell=(r,k,dd,u)=>{const v=+(r.stats[k]||0);return '<td'+(v&&v===best(k)?' class="best"':'')+'>'+frStat(r.stats,k,dd)+(u?'<small>'+u+'</small>':'')+'</td>'};
-  el.innerHTML='<table class="frTab"><tr><th></th><th>Abf.</th><th>km</th><th>Hm ↓</th><th>max</th></tr>'+rows.sort((a,b)=>(b.stats.vert||0)-(a.stats.vert||0)).map(r=>'<tr><td><span class="frCmpN">'+frAv(r,24)+' '+frEsc(frFirst(r.name))+(r.me?' (ich)':'')+'</span></td>'+cell(r,'runs',0)+cell(r,'km',1)+cell(r,'vert',0)+cell(r,'vmax',0,' km/h')+'</tr>').join('')+'</table><div class="m" style="font-size:11.5px">🏆 grün = Tagesbester. '+frEsc(rows.map(r=>r.resort).filter(Boolean)[0]||'')+'</div>';frFillAv(el)}
+  el.innerHTML='<table class="frTab"><tr><th></th><th>Abf.</th><th>km</th><th>Hm ↓</th><th>max</th></tr>'+rows.sort((a,b)=>(b.stats.vert||0)-(a.stats.vert||0)).map(r=>'<tr><td><span class="frCmpN">'+frAv(r,24)+' <span class="notr">'+frEsc(frFirst(r.name))+'</span>'+(r.me?' (ich)':'')+(r.live?' 🟢':'')+'</span></td>'+cell(r,'runs',0)+cell(r,'km',1)+cell(r,'vert',0)+cell(r,'vmax',0,' km/h')+'</tr>').join('')+'</table><div class="m" style="font-size:11.5px">🏆 grün = Tagesbester. '+frEsc(rows.map(r=>r.resort).filter(Boolean)[0]||'')+'</div>';frFillAv(el)}
  catch(e){el.textContent='⚠ '+e.message}}
 // Polyline (Google-Format, 1e5) → Koordinaten
 function frDecode(s){const out=[];let i=0,lat=0,lon=0;while(i<s.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lon+=d;else lat+=d}out.push([lon/1e5,lat/1e5])}return out}
