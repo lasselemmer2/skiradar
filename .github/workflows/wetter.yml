@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '23 4 * * *'     # 04:23 UTC (nach den Nachtläufen von ICON/ECMWF/GFS)
     - cron: '23 15 * * *'    # 15:23 UTC (nach den Mittagsläufen)
+    - cron: '53 6 * * *'     # Ersatztermine: GitHub lässt Zeitpläne manchmal ausfallen –
+    - cron: '53 17 * * *'    # läuft nur, wenn das letzte Paket älter als 5 h ist
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -15,7 +17,23 @@ concurrency:
   group: wetter
   cancel-in-progress: false
 jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    outputs:
+      los: ${{ steps.p.outputs.los }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo los=1 >> "$GITHUB_OUTPUT"; exit 0; fi
+          t=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/wetter" --jq '[.assets[]|select(.name=="wetter-berg.json.gz")|.updated_at][0]' 2>/dev/null || echo "")
+          alt=$(( $(date +%s) - $(date -d "${t:-1970-01-01}" +%s) ))
+          echo "Letztes Paket: $t (vor $((alt/3600)) h)"
+          if [ $alt -gt 18000 ]; then echo los=1 >> "$GITHUB_OUTPUT"; else echo los=0 >> "$GITHUB_OUTPUT"; fi
   bauen:
+    needs: pruefen
+    if: needs.pruefen.outputs.los == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:

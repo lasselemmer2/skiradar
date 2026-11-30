@@ -11,6 +11,7 @@ on:
         default: '2500'
 permissions:
   contents: write
+  actions: write      # nächsten Lauf selbst anstoßen (GitHubs Stunden-Zeitplan fällt oft aus)
 concurrency:
   group: lawinen-training
   cancel-in-progress: false
@@ -18,6 +19,8 @@ jobs:
   sammeln:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    outputs:
+      offen: ${{ steps.stand.outputs.offen }}
     steps:
       - uses: actions/checkout@v4
       - name: Datenzweig holen
@@ -49,3 +52,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Trainingsdaten $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
           git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:lawinen-training
+      - name: Stand
+        id: stand
+        if: always()
+        run: echo "offen=$(python3 -c "import json;print(json.load(open('daten/stand.json'))['wetter_offen'])" 2>/dev/null || echo 1)" >> "$GITHUB_OUTPUT"
+  # Kette: solange Wetterdaten fehlen, nach ~5 h (Open-Meteo-Tageslimit) selbst den nächsten Lauf starten
+  weiter:
+    needs: sammeln
+    if: always() && needs.sammeln.outputs.offen != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - name: Warten und nächsten Lauf starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Noch offen: ${{ needs.sammeln.outputs.offen }} – nächster Lauf in 5 h"
+          sleep 18000
+          gh workflow run lawinen-training.yml -R "$GITHUB_REPOSITORY"
