@@ -2936,7 +2936,7 @@ async function load(lvl){
   S.lvlLoaded=lvl;S.haveLvl=S.haveLvl||{};S.haveLvl[lvl]=Date.now();setTimeout(()=>{if(S.sel.some(k=>['sun','wx','storm'].includes(k)))ensureExtra()},800);
   {const d=new Date();d.setHours(0,0,0,0);let i0=S.T.findIndex(x=>x>=d.getTime());S.day0=i0<0?0:i0}
   let ni=S.T.findIndex(x=>x>=Date.now()-3600e3);if(ni<0)ni=0;
-  const first=!S.loaded;S.now=ni;S.loaded=true;setTimeout(()=>{MBX.d?mbAttach():mbLoad();ensLoad();mbbLoad()},300);S.end=Math.min(S.T.length-1,ni+14*24);if(first)S.t=Math.min(S.end,ni+168);
+  const first=!S.loaded;S.now=ni;S.loaded=true;setTimeout(()=>{MBX.d?mbAttach():mbLoad();ensLoad();mbbLoad()},300);S.end=Math.min(S.T.length-1,ni+14*24);if(first)S.t=ni;   // beim Start: jetzt (nicht in 7 Tagen)
   const ts=$('ts');ts.min=S.now;ts.max=S.end;ts.step=3;ts.value=S.t;
   $('days').innerHTML=Array.from({length:15},(_,d)=>'<button class="btn" data-d="'+d+'" title="'+(d?'in '+d+' Tagen':'jetzt')+'">'+(d?'+'+d:'Jetzt')+'</button>').join('');
   $('status').textContent=(S.wxTs&&!S.fromCache?'Wetterstand '+new Date(S.wxTs).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr':S.fromCache?'Gespeicherte Daten von '+new Date(S.cacheTs).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr':'Aktualisiert '+new Date().toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr')+' · '+R.filter(r=>r.h).length+' Orte · '+(multi?'4 Modelle':'Standardmodell');
