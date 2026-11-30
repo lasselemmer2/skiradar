@@ -228,7 +228,7 @@ body.tkon #startBox{display:none!important}
 .maplibregl-popup.sidePop{position:fixed!important;transform:none!important;top:12px;bottom:calc(var(--tbd,0px) + 12px);width:min(380px,calc(100vw - 24px));z-index:30;display:block}
 .maplibregl-popup.sidePop.sideR{right:56px;left:auto}.maplibregl-popup.sidePop.sideL{left:var(--spl,12px);right:auto}
 .maplibregl-popup.sidePop .maplibregl-popup-tip{display:none}
-.maplibregl-popup.sidePop.pxCard{top:auto!important;bottom:calc(var(--sheet,150px) + 8px)!important;left:8px!important;right:8px!important;width:auto!important;transition:height .25s ease}
+.maplibregl-popup.sidePop.pxCard.pxCard{top:auto!important;bottom:calc(var(--sheet,150px) + 8px)!important;left:8px!important;right:8px!important;width:auto!important;transition:height .25s ease}
 .maplibregl-popup.pxCard[data-sz=min]{height:210px}.maplibregl-popup.pxCard[data-sz=half]{height:50dvh}.maplibregl-popup.pxCard[data-sz=full]{height:calc(100dvh - var(--sheet,150px) - var(--tbh,100px) - 16px)}
 .maplibregl-popup.pxCard .maplibregl-popup-content{height:100%!important;max-height:none!important;overflow-y:auto;padding-top:20px!important;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 .maplibregl-popup.pxCard[data-sz=min] .maplibregl-popup-content,.maplibregl-popup.pxCard[data-sz=drag] .maplibregl-popup-content{overflow:hidden}
@@ -5404,7 +5404,7 @@ const spin=()=>{if(!spinning)return;map.easeTo({bearing:map.getBearing()+25,dura
 map.on('moveend',()=>{if(spinning)spin()});
 $('spin').onchange=e=>{spinning=e.target.checked;if(spinning)spin();else map.stop()};
 map.on('mousedown',()=>{if(spinning){spinning=false;$('spin').checked=false}});
-$('rank').onclick=$('favList').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const r=R[+li.dataset.i];spinning=false;$('spin').checked=false;map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+30,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})});map.once('moveend',()=>openPopup(r))};
+$('rank').onclick=$('favList').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const r=R[+li.dataset.i];spinning=false;$('spin').checked=false;map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+30,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});{const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)}};
 async function fetchFresh(){$('startBox').style.display='none';S.netAllowed=true;S.noCache=true;S.fromCache=false;S.cacheTs=0;S.haveLvl={};S.wxTs=0;
  try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.skiWetter){await wxBundle('berg',true);if(S.lvl==='tal')await wxBundle('tal',true)}
 await load();await loadGrid()}finally{S.noCache=false;S.netAllowed=false}}
@@ -5447,7 +5447,7 @@ function showSugg(){const q=norm($('q').value);if(!q){$('sugg').style.display='n
  $('sugg').style.display='block'}
 function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE())sheet(false)}
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
- map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+20,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})});map.once('moveend',()=>openPopup(r))}
+ map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+20,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});{const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)}}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
 $('qX').addEventListener('pointerdown',e=>e.preventDefault());
