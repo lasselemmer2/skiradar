@@ -311,7 +311,7 @@ route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
   const stats = JSON.stringify(b.stats || {}).slice(0, 4000), track = typeof b.track === 'string' ? b.track.slice(0, 800e3) : null;
   const had = q('SELECT shared FROM days WHERE user_id=? AND date=?').get(u.id, m[1]);
   q('INSERT OR REPLACE INTO days VALUES(?,?,?,?,?,?,?)').run(u.id, m[1], stats, track, clean(b.resort, 60), b.shared ? 1 : 0, now());
-  if (b.shared && !(had && had.shared)) {
+  if (b.shared && b.final !== false) {   // App lädt tagsüber Zwischenstände (final:false) – Push erst beim Tagesabschluss, einmal je Tag
     const st = b.stats || {}, parts = [];
     if (st.runs) parts.push(st.runs + ' ⛷'); if (st.vert) parts.push(Math.round(st.vert) + ' Hm'); if (st.vmax) parts.push(Math.round(st.vmax) + ' km/h');
     pushFriends(u.id, 'day:' + m[1], { n: u.name, s: parts.join(' · ') + (b.resort ? ' · ' + clean(b.resort, 40) : '') }, true, 'day:' + m[1]).catch(() => {});
