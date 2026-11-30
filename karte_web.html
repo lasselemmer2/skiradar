@@ -86,7 +86,7 @@ body.lpOpen #meBtn,body.lpOpen #rtBtn,body.lpOpen #tkBtn,body.lpOpen #frBtn{visi
 #wkBar .wkbB{display:flex;gap:5px}#wkBar .wkbB button{flex:1;font:inherit;font-size:12px;padding:6px 3px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);cursor:pointer;white-space:nowrap}
 #wkBar .wkbX{position:absolute;right:3px;top:2px;background:none;border:0;color:var(--mut);font-size:14px;padding:4px 6px;cursor:pointer}
 .fkChips{display:flex;gap:5px;margin:6px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fkChips::-webkit-scrollbar{display:none}.fkChips button{flex:none;white-space:nowrap}.fkChips button,.fkTop button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:6px 7px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
-.fkChips button.on,.fkTop button.on{background:#7cc4ff;color:#0b1a2b;border-color:#7cc4ff;font-weight:600}.tipF{color:var(--mut);font-size:11px}
+.fkChips button.on,.fkTop button.on{background:#7cc4ff;color:#0b1a2b;border-color:#7cc4ff;font-weight:600}.tipF{color:var(--mut);font-size:11px}.selPin{display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:5}.selPin b{font:700 15px 'Barlow Condensed',sans-serif;color:#0b1a2b;background:#ffd34d;border-radius:8px;padding:3px 9px;box-shadow:0 3px 12px rgba(0,0,0,.45);white-space:nowrap}.selPin i{width:3px;height:18px;background:#ffd34d;border-radius:2px}.selPin i::after{content:'';display:block;width:11px;height:11px;margin:15px 0 0 -4px;border-radius:50%;background:#ffd34d;border:2px solid #0b1a2b}
 #mapGo{display:none;position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;width:100%;margin:10px 0 0;padding:12px 14px;border:0;border-radius:14px;background:#7cc4ff;color:#0b1a2b;font:700 16px system-ui,-apple-system,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer}
 #mapGo.on{display:block}#mapGo.pulse{animation:mgPulse .9s ease 2}@keyframes mgPulse{50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(124,196,255,.35),0 6px 22px rgba(0,0,0,.45)}}.rgFk{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin:2px 0 4px}.rgFk span{flex:1;min-width:0}.rgFk button{flex:none;background:rgba(255,211,77,.15);border:1px solid rgba(255,211,77,.5);color:#ffd34d;border-radius:8px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}
 #goDlg{position:fixed;inset:0;z-index:60;background:rgba(5,12,22,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -3709,7 +3709,10 @@ function pxCardInit(pp,ll){const el=pp.getElement();if(!el)return;el.classList.a
   let t;if(v>.55)t=O[Math.max(0,O.indexOf(G.sz0)-1)];else if(v<-.55)t=O[Math.min(2,O.indexOf(G.sz0)+1)];else{const HH=G.HH;t=O.reduce((a,b)=>Math.abs(HH[b]-h)<Math.abs(HH[a]-h)?b:a)}
   el.dataset.sz=t;if(t==='min')c.scrollTop=0};
  c.addEventListener('touchend',end);c.addEventListener('touchcancel',end)}
-function openPopup(r){if(popup)popup.remove();popup=sidePopup([r.lon,r.lat]);popup.r=r;fillPopup(r);popup.addTo(map);mdlBar(r);costAfter(r);popup.on('close',()=>{popup=null})}
+let selPin=null;
+function openPopup(r){if(popup)popup.remove();popup=sidePopup([r.lon,r.lat]);popup.r=r;fillPopup(r);popup.addTo(map);mdlBar(r);costAfter(r);
+ if(selPin)selPin.remove();{const el=document.createElement('div');el.className='selPin';el.innerHTML='<b class="notr">'+r.n+'</b><i></i>';selPin=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([r.lon,r.lat]).addTo(map)}
+ const me=popup;popup.on('close',()=>{if(popup===me)popup=null;if(selPin&&(!popup||popup===me)){selPin.remove();selPin=null}})}
 function osmLine(n,x){const o=OSMKM[n];if(!o)return '';const rep=x&&x[3];let pc=rep?Math.round(o[0]/rep*100):null;if(pc!=null&&pc>140)pc=null;const warn=pc!=null&&pc<45;return '<br><span class="m" title="Summe der Pisten-Mittellinien in OpenStreetMap (OpenSkiMap). Werbe-km liegen meist 20–40 % darüber.">🗺️ Auf der Karte: '+fN(o[0])+' km Pisten ('+o[1]+')'+(pc!=null?' · '+pc+' % der gemeldeten '+String(rep).replace('.',DEC)+' km':'')+(warn?' <b style="color:#ffb347">⚠ lückenhaft</b>':'')+'</span>'}
 // Popup neu füllen, ohne dass die Scrollposition springt (z. B. während die Zeitleiste läuft): Kostenblock wiederverwenden, Scrollstand halten
 function fillPopup(r){const ppc=()=>{const el=popup&&popup.getElement&&popup.getElement();return el&&el.querySelector('.maplibregl-popup-content')};
@@ -5416,7 +5419,7 @@ const spin=()=>{if(!spinning)return;map.easeTo({bearing:map.getBearing()+25,dura
 map.on('moveend',()=>{if(spinning)spin()});
 $('spin').onchange=e=>{spinning=e.target.checked;if(spinning)spin();else map.stop()};
 map.on('mousedown',()=>{if(spinning){spinning=false;$('spin').checked=false}});
-$('rank').onclick=$('favList').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const r=R[+li.dataset.i];spinning=false;$('spin').checked=false;map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+30,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});{const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)}};
+$('rank').onclick=$('favList').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const r=R[+li.dataset.i];spinning=false;$('spin').checked=false;flyResort(r,30)};
 async function fetchFresh(){$('startBox').style.display='none';S.netAllowed=true;S.noCache=true;S.fromCache=false;S.cacheTs=0;S.haveLvl={};S.wxTs=0;
  try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.skiWetter){await wxBundle('berg',true);if(S.lvl==='tal')await wxBundle('tal',true)}
 await load();await loadGrid()}finally{S.noCache=false;S.netAllowed=false}}
@@ -5459,7 +5462,10 @@ function showSugg(){const q=norm($('q').value);if(!q){$('sugg').style.display='n
  $('sugg').style.display='block'}
 function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE())sheet(false)}
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
- map.flyTo({center:[r.lon,r.lat],zoom:9.6,pitch:60,bearing:map.getBearing()+20,duration:2500,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});{const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)}}
+ flyResort(r,20)}
+// Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
+function flyResort(r,db){const go=()=>{map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
+ const w=380-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
 $('qX').addEventListener('pointerdown',e=>e.preventDefault());
@@ -5526,7 +5532,7 @@ const TP={ctx:-1e9,last:0,pitch:false,menuT:null,endT:null};
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
 {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('#map,input,textarea,button,select,label,a,li'))e.preventDefault();lastT=n},{passive:false})}
 function sideMini(on){$('side').classList.toggle('mini',!!on&&$('side').classList.contains('closed'))}
-const sheet=(open,src)=>{$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
+const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(was&&!isOpen)S.sheetT=Date.now();if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
  // Hochformat: Menü ganz oben → Zeitleiste oben aufklappen (nicht beim Tippen ins Suchfeld)
  if(isOpen&&src!=='q'&&PHONE()&&!LAND.matches&&S.loaded)$('time').classList.add('open')};
 $('toggle').onclick=e=>{e.stopPropagation();sheet()};
