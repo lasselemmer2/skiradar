@@ -236,8 +236,8 @@ body.tkon #startBox{display:none!important}
 .maplibregl-popup.sidePop{position:fixed!important;transform:none!important;top:12px;bottom:calc(var(--tbd,0px) + 12px);width:min(380px,calc(100vw - 24px));z-index:30;display:block}
 .maplibregl-popup.sidePop.sideR{right:56px;left:auto}.maplibregl-popup.sidePop.sideL{left:var(--spl,12px);right:auto}
 .maplibregl-popup.sidePop .maplibregl-popup-tip{display:none}
-.maplibregl-popup.sidePop.pxCard.pxCard{top:auto!important;bottom:calc(var(--sheet,150px) + 8px)!important;left:8px!important;right:8px!important;width:auto!important;transition:height .25s ease}
-.maplibregl-popup.pxCard[data-sz=min]{height:210px}.maplibregl-popup.pxCard[data-sz=half]{height:50dvh}.maplibregl-popup.pxCard[data-sz=full]{height:calc(100dvh - var(--sheet,150px) - var(--tbh,100px) - 16px)}
+.maplibregl-popup.sidePop.pxCard.pxCard{top:auto!important;bottom:8px!important;z-index:14!important;left:8px!important;right:8px!important;width:auto!important;transition:height .25s ease}
+.maplibregl-popup.pxCard[data-sz=min]{height:210px}.maplibregl-popup.pxCard[data-sz=half]{height:50dvh}.maplibregl-popup.pxCard[data-sz=full]{height:calc(100dvh - var(--tbh,100px) - 16px)}
 .maplibregl-popup.pxCard .maplibregl-popup-content{height:100%!important;max-height:none!important;overflow-y:auto;padding-top:20px!important;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 .maplibregl-popup.pxCard[data-sz=min] .maplibregl-popup-content,.maplibregl-popup.pxCard[data-sz=drag] .maplibregl-popup-content{overflow:hidden}
 .maplibregl-popup.pxCard .maplibregl-popup-content::before{content:'';position:absolute;top:7px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:rgba(255,255,255,.42)}
@@ -3691,13 +3691,14 @@ function sidePopup(ll){const x=map.project(ll).x,W=innerWidth,sd=$('side'),sr=sd
   map.easeTo({center:pp.getLngLat(),offset:[cx-innerWidth/2,cy-innerHeight/2],duration:600})})});
  pp.on('open',()=>{if(MOB.matches&&!LAND.matches)pxCardInit(pp,ll)});
  return pp}
-const pxCardY=()=>{const cs=getComputedStyle(document.documentElement),tb=parseFloat(cs.getPropertyValue('--tbh'))||100,sh=parseFloat(cs.getPropertyValue('--sheet'))||150;return (tb+(innerHeight-sh-226))/2};
+// Ziel-Höhe des Skigebiets: Mitte der freien Karte zwischen Zeitleiste und kleiner Karte (gemessen, nicht geschätzt); etwas tiefer, damit der Namens-Pin darüber Platz hat
+const pxCardY=()=>{const tb=$('time').getBoundingClientRect().bottom+8;return Math.round((tb+(innerHeight-226))/2+24)};
 function pxCardInit(pp,ll){const el=pp.getElement();if(!el)return;el.classList.add('pxCard');el.dataset.sz='min';
  const c=el.querySelector('.maplibregl-popup-content');if(!c)return;
  // Punkt in den freien Bereich über der Karte schieben
  try{const p=map.project(ll),cs=getComputedStyle(document.documentElement),tb=parseFloat(cs.getPropertyValue('--tbh'))||100,sh=parseFloat(cs.getPropertyValue('--sheet'))||150;
-  if(p.y>innerHeight-sh-236||p.y<tb)map.easeTo({center:ll,offset:[0,pxCardY()-innerHeight/2],duration:600})}catch(e){}
- const O=['min','half','full'],H=()=>{const cs=getComputedStyle(document.documentElement),ih=innerHeight,sh=parseFloat(cs.getPropertyValue('--sheet'))||150,tb=parseFloat(cs.getPropertyValue('--tbh'))||100;return {min:210,half:ih*.5,full:Math.max(ih*.5,ih-sh-tb-16)}};let g=null;
+  if(p.y>innerHeight-246||p.y<tb+50)map.easeTo({center:ll,offset:[0,pxCardY()-innerHeight/2],duration:600})}catch(e){}
+ const O=['min','half','full'],H=()=>{const cs=getComputedStyle(document.documentElement),ih=innerHeight,sh=parseFloat(cs.getPropertyValue('--sheet'))||150,tb=parseFloat(cs.getPropertyValue('--tbh'))||100;return {min:210,half:ih*.5,full:Math.max(ih*.5,ih-tb-16)}};let g=null;
  c.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('button,input,select,a,label,summary,canvas'))return;const rc=c.getBoundingClientRect();
   g={y0:e.touches[0].clientY,t0:Date.now(),st0:c.scrollTop,head:e.touches[0].clientY-rc.top<60,h0:el.getBoundingClientRect().height,sz0:el.dataset.sz,drag:null,dy:0}},{passive:true});
  c.addEventListener('touchmove',e=>{if(!g)return;const dy=e.touches[0].clientY-g.y0;g.dy=dy;
@@ -5465,7 +5466,7 @@ function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=
  flyResort(r,20)}
 // Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
 function flyResort(r,db){const go=()=>{map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
- const w=380-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
+ const w=480-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
 $('qX').addEventListener('pointerdown',e=>e.preventDefault());
