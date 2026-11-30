@@ -415,3 +415,9 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Ab ca. ¦ From about ¦ À partir de ¦ Da circa
 =Nebel auf Pistenhöhe – der Plan zeigt, wo es dann frei bleibt ¦ fog at slope level – the plan shows where it stays clear ¦ brouillard au niveau des pistes – le plan montre où ça reste dégagé ¦ nebbia all'altezza delle piste – il piano mostra dove resta sereno
 =Nebel ab ca. ¦ fog from about ¦ brouillard vers ¦ nebbia da circa
+=📏 Tiefster Schnee ¦ 📏 Deepest snow ¦ 📏 Neige la plus profonde ¦ 📏 Neve più alta
+=geschätzt ¦ estimated ¦ estimé ¦ stimato
+=Auch viel Schnee: ¦ Also lots of snow: ¦ Beaucoup de neige aussi : ¦ Molta neve anche:
+=Gemessen in der Nähe: ¦ Measured nearby: ¦ Mesuré à proximité : ¦ Misurato nelle vicinanze:
+=Schätzung aus Schneehöhe des Gebiets, Höhe, Schneefall und Sonne auf genau diesem Hang (Nordhänge halten, Südhänge schmelzen). Wind und Pistenpflege sind nicht drin – vor Ort selbst schauen. ¦ Estimate from the resort's snow depth, altitude, snowfall and sun on exactly this slope (north faces hold, south faces melt). Wind and grooming are not included – always check on site. ¦ Estimation à partir de la hauteur de neige du domaine, de l'altitude, des chutes de neige et du soleil sur cette pente précise (les versants nord tiennent, les sud fondent). Vent et damage non compris – vérifie sur place. ¦ Stima da altezza neve del comprensorio, quota, nevicate e sole su questo pendio preciso (i versanti nord tengono, quelli sud si sciolgono). Vento e battitura non inclusi – controlla sul posto.
+=an Messstationen angeglichen ¦ calibrated to measuring stations ¦ calé sur les stations de mesure ¦ tarato sulle stazioni di misura
