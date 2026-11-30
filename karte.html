@@ -2767,9 +2767,9 @@ const FKW={all:{W:.25,Q:.2,N:.1,D:.1,O:.15,H:.05,Z:.1,U:.05},wx:{W:.7,Q:.1,O:.1,
 S.focus=(()=>{try{return localStorage.getItem('asr_focus')||'all'}catch(e){return 'all'}})();if(!FOCUS.some(f=>f[0]===S.focus))S.focus='all';
 S.topN=(()=>{try{const v=localStorage.getItem('asr_topn');return v==null?10:+v}catch(e){return 10}})();
 function fParts(r,t){const tm=midT(t),q=r.h?sqFor(r,tm):null,w=val(r,t,'wxk'),n=val(r,t,'d72'),d=val(r,t,'depth'),o=val(r,t,'kmq'),hi=val(r,t,'elHi'),z=val(r,t,'kmt'),u=hutCount(r),pa=val(r,t,'pass'),op=val(r,tm,'open');
- return {w,q,n,d,o,hi,z,u,pa,op,c:{W:isFinite(w)?w/8:NaN,Q:q?q.q/100:NaN,N:isFinite(n)?cl01(n/40):NaN,D:isFinite(d)?cl01(d/180):NaN,O:isFinite(o)?cl01(o/120):NaN,H:isFinite(hi)?cl01((hi-1600)/1600):NaN,
-  Z:isFinite(z)?cl01(z/200):NaN,U:isFinite(u)?cl01(u/25):NaN,P:isFinite(pa)?1-cl01((pa-40)/45):NaN}}}
-function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FKW[f==='go'?'all':f]||FKW.all;let s_=0,ws=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;ws+=W[k]}}if(!ws)return NaN;let sc=100*s_/ws;
+ return {w,q,n,d,o,hi,z,u,pa,op,c:{W:isFinite(w)?w/8:NaN,Q:q?q.q/100:NaN,N:isFinite(n)?cl01(n/40):NaN,D:isFinite(d)?cl01(d/180):NaN,O:isFinite(o)?cl01(Math.sqrt(o/250)):NaN,H:isFinite(hi)?cl01((hi-1600)/1600):NaN,
+  Z:isFinite(z)&&z>0?cl01(Math.log(z/10)/Math.log(40)):NaN,U:isFinite(u)?cl01(u/45):NaN,P:isFinite(pa)?1-cl01((pa-40)/45):NaN}}}
+function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FKW[f==='go'?'all':f]||FKW.all;let s_=0,ws=0,have=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;have+=W[k]}else s_+=W[k]*.3;ws+=W[k]}if(have<ws*.4)return NaN;let sc=100*s_/ws;
  if(P.op===0)sc*=.25;   // geschlossen: nach hinten
  if(f==='go'&&r.dur!=null)sc*=.4+.6*cl01(1-(r.dur/3600-1)/5);   // je kürzer die Fahrt, desto mehr lohnt es sich (ab 6 h kaum noch)
  return Math.round(sc)}
@@ -2779,7 +2779,7 @@ function fWhy(r,t,f){f=f||S.focus;const P=fParts(r,t),out=[];if(P.op===0)out.pus
  add('W',P.w>=6,MODES.wxk.labels[P.w]);add('Q',P.c.Q>=.65,(P.c.Q>=.8?'✨ ':'👍 ')+'Piste '+(r.h&&sqFor(r,midT(t))||{}).lab);
  add('N',P.n>=10,'❄️ '+Math.round(P.n)+' cm Neuschnee');add('D',P.d>=120,'⛰ gute Schneelage');add('O',P.o>=40,'🎿 ~'+Math.round(P.o)+' km gute Pisten');
  add('Z',P.z>=120,'🗺 großes Gebiet');add('H',P.hi>=2800,'🏔 hoch gelegen');add('U',P.u>=12,'🍺 '+P.u+' Hütten');add('P',P.pa<=50,'💶 Skipass '+Math.round(P.pa)+' €');
- if(P.w<=2&&isFinite(P.w))out.push([.5,MODES.wxk.labels[P.w]]);
+ if(P.w<=2&&isFinite(P.w))out.push([.5,MODES.wxk.labels[P.w]]);if(f==='pow'&&!(P.n>=5))out.push([.6,'kaum Neuschnee']);
  out.sort((a,b)=>b[0]-a[0]);const L=out.slice(0,3).map(x=>x[1]);if((f==='go'||f==='all')&&r.dur!=null)L.push('🚗 '+fmtDrive(r));return L.join(' · ')}
 function val(r,t,mode){if(mode==='szk')return catOf(val(r,t,'kmt'),[25,60,120,250]);if(mode==='hik')return catOf(val(r,t,'elHi'),[1800,2300,2800,3300]);if(mode==='hut')return catOf(hutCount(r),[1,5,13,26]);
  if(mode==='fokus')return fScore(r,t);if(mode==='kmq'){const L=liftInfo(r,midT(t)),q=r.h?sqFor(r,midT(t)):null;if(L.km==null||!q||!q.res.length)return NaN;return L.km*q.res.filter(x=>x.q>=65).length/q.res.length}
@@ -3442,7 +3442,8 @@ function liftInfo(r,t){const x=RES[r.n];if(!x)return{state:'unknown',km:null,txt
   return{state:stat==='o'?'open':'closed',km:ko,kt,txt:(stat==='o'?'Geöffnet: ':'Geschlossen: ')+fN(ko)+' von '+ktx+(lt?', '+lo+' von '+lt+' Liften':'')+' (Meldung '+fD(RES_DATE)+')'+(stat!=='o'&&st&&RES_DATE<st?' · Saisonstart '+fD(st):'')}}
  if(st&&day<st)return{state:'pre',km:0,kt,txt:'Noch geschlossen – Saisonstart laut Plan '+fD(st)};
  if(en&&day>en)return{state:'post',km:0,kt,txt:'Saison laut Plan vorbei ('+fD(en)+')'};
- if(st)return{state:'plan',km:kt,kt,txt:'Laut Saisonplan offen (ab '+fD(st)+(en?' bis '+fD(en):'')+')'+(kt?', bis zu '+fN(kt)+' km':'')+(stat==='c'&&RES_DATE>=st?' · Achtung: am '+fD(RES_DATE)+' trotz Saison noch geschlossen':'')};
+ if(st){const d0=Math.max(Date.parse(st),Date.parse(RES_DATE)),rp=Math.max(0,Math.min(1,(Date.parse(day)-d0)/(21*864e5))),b0=stat==='o'&&ko!=null&&RES_DATE>=st?ko:kt*.25,kmP=kt!=null&&Date.parse(day)-Date.parse(st)<21*864e5?Math.round(b0+(kt-b0)*rp):kt;
+  return{state:'plan',km:kmP,kt,txt:'Laut Saisonplan offen (ab '+fD(st)+(en?' bis '+fD(en):'')+')'+(kt?', bis zu '+fN(kt)+' km'+(kmP!=null&&kmP<kt?' (Saisonbeginn: geschätzt ~'+fN(kmP)+' km offen)':''):'')+(stat==='c'&&RES_DATE>=st?' · Achtung: am '+fD(RES_DATE)+' trotz Saison noch geschlossen':'')}}
  if(en&&!st)return{state:'unknown',km:null,kt,txt:'Saisonende laut Plan '+fD(en)+', Saisonstart 2026/27 nicht veröffentlicht'+(kt?' · '+fN(kt)+' km gesamt':'')};
  return{state:'unknown',km:stat==='o'?ko:null,kt,txt:'Saisonzeiten 2026/27 noch nicht veröffentlicht'+(kt?' · '+fN(kt)+' km gesamt':'')}}
 
