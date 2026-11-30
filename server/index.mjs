@@ -155,6 +155,8 @@ const PT = {
   day: { de: '⛷ {n}: {s} – vergleich dich!', en: '⛷ {n}: {s} – compare your day!', fr: '⛷ {n} : {s} – compare ta journée !', it: '⛷ {n}: {s} – confronta la tua giornata!' },
   post: { de: '{n}: {t}', en: '{n}: {t}', fr: '{n} : {t}', it: '{n}: {t}' },
   group: { de: '{n} hat dich zur Gruppe „{g}“ hinzugefügt 👥', en: '{n} added you to the group “{g}” 👥', fr: '{n} t’a ajouté au groupe « {g} » 👥', it: '{n} ti ha aggiunto al gruppo “{g}” 👥' },
+  slopes: { de: '⛷ {n} ist gerade auf der Piste – neidisch? 😎', en: '⛷ {n} is hitting the slopes right now – jealous? 😎', fr: '⛷ {n} est sur les pistes en ce moment – jaloux ? 😎', it: '⛷ {n} è sulle piste proprio ora – invidioso? 😎' },
+  slopesR: { de: '⛷ {n} ist gerade auf der Piste in {r} – neidisch? 😎', en: '⛷ {n} is hitting the slopes in {r} right now – jealous? 😎', fr: '⛷ {n} est sur les pistes à {r} en ce moment – jaloux ? 😎', it: '⛷ {n} è sulle piste a {r} proprio ora – invidioso? 😎' },
   fast: { de: '⚡ {n} ist heute am schnellsten: {v} km/h – wer toppt das?', en: '⚡ {n} is fastest today: {v} km/h – who can beat it?', fr: '⚡ {n} est le plus rapide aujourd’hui : {v} km/h – qui fait mieux ?', it: '⚡ {n} è il più veloce oggi: {v} km/h – chi fa meglio?' },
 };
 // an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
@@ -162,7 +164,9 @@ async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
   if (!pushOn()) return;
   const day = new Date().toISOString().slice(0, 10);
   if (once) { try { q('INSERT INTO pushlog VALUES(?,?,?)').run(uid, kind, day); } catch { return; } }
-  const devs = q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(uid);
+  let devs = q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(uid);
+  // Live-bezogene Nachrichten nur an die, die den Standort auch sehen dürfen (Freigabe an alle oder an eine Gruppe)
+  if (/^(live|slopes|fast)/.test(kind)) { const su = q('SELECT * FROM users WHERE id=?').get(uid); devs = devs.filter(d => su && liveVisible(su, d.user_id)); }
   for (const d of devs) {
     const P = PT[kind.split(':')[0]], tpl = (P[d.lang] || P.de);
     const body = tpl.replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
@@ -395,6 +399,12 @@ route('POST', '/v1/live', async (req, u) => {
   }
   const prev = q('SELECT stats FROM live WHERE user_id=?').get(u.id);
   q('INSERT OR REPLACE INTO live(user_id,t,lat,lon,alt,spd,acc,state,resort,stats) VALUES(?,?,?,?,?,?,?,?,?,?)').run(u.id, now(), lat, lon, num(b.alt, -500, 9000), num(b.spd, 0, 100), num(b.acc, 0, 5000), clean(b.state, 10), clean(b.resort, 60), st ? JSON.stringify(st) : (prev && prev.stats) || null);
+  // Erste Liftfahrt oder Abfahrt des Tages → „… ist gerade auf der Piste – neidisch?“ (einmal pro Tag; pushlog verhindert Wiederholung)
+  if (b.state === 'lift' || b.state === 'run') {
+    let first = false; try { q('INSERT INTO pushlog VALUES(?,?,?)').run(u.id, 'slopes', new Date().toISOString().slice(0, 10)); first = true; } catch {}
+    const rs = clean(b.resort, 60);
+    if (first) pushFriends(u.id, rs ? 'slopesR' : 'slopes', { n: u.name, r: rs }, false, 'friends').catch(() => {});
+  }
   // Neue Tagesbestzeit in der Freundesgruppe → kurze Mitteilung an die Freunde (höchstens alle 2 h je Person)
   if (st && st.vmax >= 40) {
     let pv = 0; try { pv = JSON.parse((prev && prev.stats) || '{}').vmax || 0; } catch {}
