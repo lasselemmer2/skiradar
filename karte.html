@@ -2762,20 +2762,20 @@ function areaOf(r){if(r._area!==undefined)return r._area;const o=OSMKM[r.n],A=(B
 function hutCount(r){if(!HUT.d)return NaN;if(r._hutN!=null&&r._hutD===HUT.d)return r._hutN;const an=areaOf(r);r._hutD=HUT.d;return r._hutN=an?hutsOfArea(an).length:0}
 // Fokus: Gewichte der Teilwerte (W Wetter, Q Pistenqualität, N Neuschnee, D Schneelage, O km gute Pisten, H Höhe, Z Größe, U Hütten, P Preis)
 const FOCUS=[['all','🏆','Alles zusammen'],['go','🚗','Lohnt die Fahrt'],['wx','☀️','Bestes Wetter'],['snow','❄️','Bester Schnee'],['pow','🌨','Powder'],['piste','🎿','Beste Pisten'],['safe','🏔','Schneesicher'],['big','🗺','Großes Gebiet'],['hut','🍺','Hütten'],['cheap','💶','Günstig']];
-const FW={all:{W:.25,Q:.2,N:.1,D:.1,O:.15,H:.05,Z:.1,U:.05},wx:{W:.7,Q:.1,O:.1,Z:.1},snow:{Q:.35,N:.25,D:.2,W:.1,O:.1},pow:{N:.7,W:.15,Q:.15},piste:{O:.45,Q:.3,Z:.15,W:.1},
+const FKW={all:{W:.25,Q:.2,N:.1,D:.1,O:.15,H:.05,Z:.1,U:.05},wx:{W:.7,Q:.1,O:.1,Z:.1},snow:{Q:.35,N:.25,D:.2,W:.1,O:.1},pow:{N:.7,W:.15,Q:.15},piste:{O:.45,Q:.3,Z:.15,W:.1},
  safe:{H:.4,D:.35,Q:.25},big:{Z:.6,O:.25,W:.15},hut:{U:.55,W:.25,Z:.2},cheap:{P:.5,W:.2,Q:.15,O:.15}};
 S.focus=(()=>{try{return localStorage.getItem('asr_focus')||'all'}catch(e){return 'all'}})();if(!FOCUS.some(f=>f[0]===S.focus))S.focus='all';
 S.topN=(()=>{try{const v=localStorage.getItem('asr_topn');return v==null?10:+v}catch(e){return 10}})();
 function fParts(r,t){const tm=midT(t),q=r.h?sqFor(r,tm):null,w=val(r,t,'wxk'),n=val(r,t,'d72'),d=val(r,t,'depth'),o=val(r,t,'kmq'),hi=val(r,t,'elHi'),z=val(r,t,'kmt'),u=hutCount(r),pa=val(r,t,'pass'),op=val(r,tm,'open');
  return {w,q,n,d,o,hi,z,u,pa,op,c:{W:isFinite(w)?w/8:NaN,Q:q?q.q/100:NaN,N:isFinite(n)?cl01(n/40):NaN,D:isFinite(d)?cl01(d/180):NaN,O:isFinite(o)?cl01(o/120):NaN,H:isFinite(hi)?cl01((hi-1600)/1600):NaN,
   Z:isFinite(z)?cl01(z/200):NaN,U:isFinite(u)?cl01(u/25):NaN,P:isFinite(pa)?1-cl01((pa-40)/45):NaN}}}
-function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FW[f==='go'?'all':f]||FW.all;let s_=0,ws=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;ws+=W[k]}}if(!ws)return NaN;let sc=100*s_/ws;
+function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FKW[f==='go'?'all':f]||FKW.all;let s_=0,ws=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;ws+=W[k]}}if(!ws)return NaN;let sc=100*s_/ws;
  if(P.op===0)sc*=.25;   // geschlossen: nach hinten
  if(f==='go'&&r.dur!=null)sc*=.4+.6*cl01(1-(r.dur/3600-1)/5);   // je kürzer die Fahrt, desto mehr lohnt es sich (ab 6 h kaum noch)
  return Math.round(sc)}
 // Warum? – die stärksten Punkte in Worten (z. B. „☀️ Kaiserwetter · ✨ Pulver · 🚗 1 h 40“)
 function fWhy(r,t,f){f=f||S.focus;const P=fParts(r,t),out=[];if(P.op===0)out.push([9,'⛔ geschlossen']);
- const W=FW[f==='go'?'all':f]||FW.all,add=(k,ok,txt)=>{if(ok)out.push([(W[k]||.05)*(P.c[k]||0),txt])};
+ const W=FKW[f==='go'?'all':f]||FKW.all,add=(k,ok,txt)=>{if(ok)out.push([(W[k]||.05)*(P.c[k]||0),txt])};
  add('W',P.w>=6,MODES.wxk.labels[P.w]);add('Q',P.c.Q>=.65,(P.c.Q>=.8?'✨ ':'👍 ')+'Piste '+(r.h&&sqFor(r,midT(t))||{}).lab);
  add('N',P.n>=10,'❄️ '+Math.round(P.n)+' cm Neuschnee');add('D',P.d>=120,'⛰ gute Schneelage');add('O',P.o>=40,'🎿 ~'+Math.round(P.o)+' km gute Pisten');
  add('Z',P.z>=120,'🗺 großes Gebiet');add('H',P.hi>=2800,'🏔 hoch gelegen');add('U',P.u>=12,'🍺 '+P.u+' Hütten');add('P',P.pa<=50,'💶 Skipass '+Math.round(P.pa)+' €');
