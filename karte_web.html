@@ -2754,7 +2754,7 @@ function wxCat(r,t){const h=r.h;if(!h||!h.temp)return NaN;const I=dayIdx(t);if(!
   if(h.wc&&h.wc[i]>=95)storm=1;if(h.gust&&h.gust[i]!=null)gmax=Math.max(gmax,h.gust[i])}
  const cm=cn?cl/cn:null,sf=sn?sun/sn:null;let c;
  if(storm)c=0;else if(rmax>=3||rain>=12)c=1;else if(rain>=1.5)c=2;else if(snow>=3)c=3;else if(vn&&fog/vn>=.5)c=4;
- else if(sf!=null)c=sf>=.85&&(cm==null||cm<25)&&gmax<60?8:sf>=.6?7:sf>=.3?6:5;
+ else if(sf!=null)c=sf>=.85&&(cm==null||cm<20)&&gmax<60?8:sf>=.6&&(cm==null||cm<50)?7:sf>=.3&&(cm==null||cm<90||sf>=.5)?6:5;
  else if(cm!=null)c=cm<15?8:cm<35?7:cm<65?6:5;else c=NaN;
  return h._wk[key]=c}
 function areaOf(r){if(r._area!==undefined)return r._area;const o=OSMKM[r.n],A=(BUNDLE.areas||[]).filter(a=>a[4]==='a');if(!A.length)return null;let an=o&&A.some(a=>a[0]===o[1])?o[1]:null;
