@@ -167,6 +167,42 @@ def overpass(q):
     raise RuntimeError(last)
 
 
+def fill_ele(out):
+    """Fehlende Höhen aus dem Geländemodell (Terrarium, Zoom 12 ≈ 30 m) – Kachel für Kachel, damit der Speicher klein bleibt."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import hoehen_bauen as hb
+    except Exception as e:
+        log('Höhen: Werkzeug fehlt', e)
+        return
+    Z, groups = 12, {}
+    n = 2 ** Z
+    for h in out:
+        if h[4] is not None:
+            continue
+        fx = (h[1] + 180) / 360 * n
+        la = math.radians(h[2])
+        fy = (1 - math.log(math.tan(la) + 1 / math.cos(la)) / math.pi) / 2 * n
+        groups.setdefault((int(fx), int(fy)), []).append((h, fx, fy))
+    done = 0
+    for (x, y), L in groups.items():
+        tile = None
+        for k in range(3):
+            try:
+                tile = hb.png_rgb(urllib.request.urlopen(hb.DEM.format(z=Z, x=x, y=y), timeout=30).read())
+                break
+            except Exception:
+                time.sleep(2 * (k + 1))
+        if not tile:
+            continue
+        w, bpp, d = tile
+        for h, fx, fy in L:
+            px = min(w - 1, int((fx - x) * w)); py = min(w - 1, int((fy - y) * w)); i = (py * w + px) * bpp
+            h[4] = int(round(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768))
+            done += 1
+    log('Höhen aus dem Geländemodell:', done, 'Hütten,', len(groups), 'Kacheln')
+
+
 def main(path, seq=None, poly=None, land=None):
     d = json.loads(gzip.open(path).read())
     near, cells = set(), set()
@@ -261,6 +297,7 @@ def main(path, seq=None, poly=None, land=None):
             continue
         seen.add(dk)
         out.append([name, round(lo, 5), round(la, 5), kd, ele, web])
+    fill_ele(out)
     out.sort(key=lambda h: (h[2], h[1]))
     log(len(out), 'Hütten/Restaurants an Pisten,', intown, 'im Ort,', skip, 'weiter weg/ohne Namen')
     if len(out) < 500:
