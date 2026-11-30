@@ -5579,7 +5579,9 @@ map.on('click',()=>$('time').classList.remove('open'));map.on('dragstart',()=>$(
  $('time').addEventListener('touchend',te);$('time').addEventListener('touchcancel',()=>{ty=null;$('time').style.transform=''})}
 $('rank').addEventListener('click',e=>{if(PHONE()&&e.target.closest('li[data-i]'))sheet(false)},true);
 $('favList').addEventListener('click',e=>{if(PHONE()&&e.target.closest('li[data-i]'))sheet(false)},true);
-$('sugg').addEventListener('mousedown',()=>{if(MOB.matches)setTimeout(()=>sheet(false),50)});
+$('sugg').addEventListener('mousedown',()=>{S.swT=Date.now();if(MOB.matches)setTimeout(()=>sheet(false),50)});
+// Klick nach Vorschlag-Auswahl nicht an die darunterliegende Karte weitergeben (Menü ist da schon weg)
+document.addEventListener('click',e=>{if(Date.now()-(S.swT||0)<500&&!e.target.closest('#sugg')){e.stopPropagation();e.preventDefault()}},true);
 {const ro=new ResizeObserver(()=>{const de=document.documentElement.style;{const tr=$('time').getBoundingClientRect();de.setProperty('--tbd',(!MOB.matches&&tr.height>0?Math.max(0,innerHeight-tr.top):0)+'px')}de.setProperty('--tbh',($('time').getBoundingClientRect().bottom+8)+'px');de.setProperty('--sdb',$('side').getBoundingClientRect().bottom+'px');de.setProperty('--sheet',Math.max(0,innerHeight-$('side').offsetTop)+'px')});ro.observe($('time'));ro.observe($('side'));$('side').addEventListener('transitionend',()=>{const de=document.documentElement.style;de.setProperty('--sheet',Math.max(0,innerHeight-$('side').offsetTop)+'px')});addEventListener('resize',()=>ro.disconnect()||(ro.observe($('time')),ro.observe($('side'))))}
 
 // ---------- Eigener Standort (GPS) ----------
