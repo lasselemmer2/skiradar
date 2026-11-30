@@ -49,7 +49,10 @@ jobs:
             id=$(gh api repos/${GITHUB_REPOSITORY}/releases/tags/wetter --jq '.assets[]|select(.name=="wetter-berg.json.gz")|.id' || true)
             [ -n "$id" ] && gh api repos/${GITHUB_REPOSITORY}/releases/assets/$id -H "Accept: application/octet-stream" > /tmp/wb.json.gz && src=/tmp/wb.json.gz
           fi
-          [ -f "$src" ] && python3 tools/widget_bauen.py "$src" paket/widget.json || echo "Widget-Datei übersprungen"
+          # bisheriges widget.json (für den Neuschnee-Verlauf der letzten Tage)
+          wid=$(gh api repos/${GITHUB_REPOSITORY}/releases/tags/wetter --jq '.assets[]|select(.name=="widget.json")|.id' 2>/dev/null || true)
+          [ -n "$wid" ] && gh api repos/${GITHUB_REPOSITORY}/releases/assets/$wid -H "Accept: application/octet-stream" > /tmp/widget-alt.json 2>/dev/null || true
+          [ -f "$src" ] && python3 tools/widget_bauen.py "$src" paket/widget.json /tmp/widget-alt.json || echo "Widget-Datei übersprungen"
       - name: Paket veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}

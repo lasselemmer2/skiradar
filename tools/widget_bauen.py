@@ -5,7 +5,8 @@ Rechnet aus dem fertigen Wetterpaket (wetter-berg.json.gz) – kein zusätzliche
 Neuschnee wie in der Karte: Niederschlag × Schneeanteil(T) × Schnee-Wasser-Verhältnis(T), je Modell als Tagessumme,
 dann der Median der Modelle (sagt die Mehrheit trocken, bleibt es trocken).
 Ausgabe widget.json: {"ts":…, "tage":["2026-12-01",…], "r":[{"n":"Ischgl","lat":…,"lon":…,"el":…,"d":[cm,…],"hs":cm}]}
-Aufruf: widget_bauen.py <wetter-berg.json.gz> <widget.json>
+Aufruf: widget_bauen.py <wetter-berg.json.gz> <widget.json> [altes widget.json]
+Verlauf: je Ort der Neuschnee der vergangenen Tage („hist“, aus den früheren Läufen fortgeschrieben) → „p“ = Summe der letzten 6 Tage vor heute.
 """
 import datetime as dt, gzip, json, os, statistics, sys
 from zoneinfo import ZoneInfo
@@ -29,8 +30,13 @@ def med(a):
     return statistics.median(a) if a else None
 
 
-def main(src, ziel):
+def main(src, ziel, alt=None):
     P = json.load(gzip.open(src))
+    hist = {}
+    try:
+        hist = json.load(open(alt, encoding='utf-8')).get('hist', {}) if alt else {}
+    except Exception:
+        hist = {}
     # Antworten mit precipitation_<Modell> und temperature_2m (Berg) einsammeln, in Ortsreihenfolge
     rows = []
     for u, v in P['r'].items():
@@ -78,10 +84,20 @@ def main(src, ziel):
                     hs.append(a[nowi] * 100)
             d = [round(med(days[k]), 0) if days[k] else None for k in tage]
             out.append({'n': o['n'], 'lat': o['lat'], 'lon': o['lon'], 'el': o['el'], 'd': d, 'hs': round(med(hs)) if hs else None})
-    js = {'ts': P['ts'], 'quelle': 'Open-Meteo.com (CC BY 4.0)', 'tage': tage, 'r': out}
+    # Verlauf fortschreiben: heutiger Tageswert (vergangene + kommende Stunden von heute) überschreibt den Eintrag von heute
+    hist[tage[0]] = {o['n']: o['d'][0] for o in out if o['d'] and o['d'][0] is not None}
+    keep = sorted(hist)[-8:]
+    hist = {k: hist[k] for k in keep}
+    vor = [k for k in keep if k < tage[0]][-6:]
+    for o in out:
+        werte = [hist[k].get(o['n']) for k in vor]
+        werte = [w for w in werte if w is not None]
+        o['p'] = round(sum(werte)) if werte else None
+        o['pn'] = len(werte)
+    js = {'ts': P['ts'], 'quelle': 'Open-Meteo.com (CC BY 4.0)', 'tage': tage, 'r': out, 'hist': hist}
     json.dump(js, open(ziel, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('Widget:', len(out), 'Orte,', os.path.getsize(ziel), 'Bytes')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
