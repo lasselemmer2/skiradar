@@ -4040,6 +4040,8 @@ function wkBarUpd(){let el=$('wkBar');if(!el){el=document.createElement('div');e
  if(!r||WKB.x===r.n)return hide();
  const w=wolkAt(r,S.t);if(!w)return hide();
  const [lo,hi]=wolkRange(r),cl=w.b<9000,fH=wkFree(w,hi),fL=wkFree(w,lo);
+ // überall freie Sicht → nichts zu entscheiden, Leiste gar nicht erst zeigen
+ if(!cl||(fH&&fL))return hide();
  const st=!cl?'☀️ Überall freie Sicht':fH&&fL?'☀️ Gerade nirgends im Nebel':!fH&&!fL?'☁️ Alles im Nebel':!fH?'⛅ Oben Nebel · unten freie Sicht':'⛅ Unten Nebel · oben über den Wolken';
  const key=r.n+'|'+st+'|'+S.t;if(el.dataset.k===key&&el.style.display==='block')return;el.dataset.k=key;el.dataset.n=r.n;
  el.innerHTML='<button class="wkbN"><span class="notr">'+esc(r.n)+'</span> · <b>'+st+'</b> ›</button><div class="wkbB"><button data-go2="clear" data-r="'+r.i+'">☀️ Freie Sicht</button><button data-go2="plan" data-r="'+r.i+'">🗓 Plan</button><button data-wk="z" data-r="'+r.i+'">🗺 Sicht-Karte</button></div><button class="wkbX" aria-label="Schließen">✕</button>';
