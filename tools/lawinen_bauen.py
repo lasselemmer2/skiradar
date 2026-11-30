@@ -31,12 +31,15 @@ def log(*a):
     print('Lawinen:', *a, flush=True)
 
 
+TIMEOUT = 120      # Sekunden je Abruf (Trainings-/Test-Skripte setzen kürzer)
+
+
 def get(url, tries=3):
     last = None
     for k in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 b = r.read()
                 if r.headers.get('Content-Encoding') == 'gzip' or b[:2] == b'\x1f\x8b':
                     b = gzip.decompress(b)

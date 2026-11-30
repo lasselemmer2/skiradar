@@ -19,6 +19,13 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import lawinen_bauen as LB
+LB.TIMEOUT = 30
+T0 = time.time()
+ZEIT = float(os.environ.get('ZEIT_MIN', '34')) * 60
+
+
+def zeit_um():
+    return time.time() - T0 > ZEIT
 
 SEASONS = [('2023', '2023-12-01', '2024-04-15'), ('2024', '2024-12-01', '2025-04-15'), ('2025', '2025-12-01', '2026-04-15')]
 WX = ['https://historical-forecast-api.open-meteo.com/v1/forecast?', 'https://archive-api.open-meteo.com/v1/archive?']
@@ -78,7 +85,7 @@ def berichte(d, regs, limit):
         cur = json.load(open(p)) if os.path.exists(p) else {}
         day = dt.date.fromisoformat(a)
         end = min(dt.date.fromisoformat(b), dt.date.today() - dt.timedelta(days=2))
-        while day <= end and done < limit:
+        while day <= end and done < limit and not zeit_um():
             k = day.isoformat()
             if k not in cur:
                 try:
@@ -150,8 +157,8 @@ def auswerten(d, orte):
         pb = os.path.join(d, 'berichte', s + '.json')
         B = json.load(open(pb)) if os.path.exists(pb) else {}
         for o in orte:
-            p = wetter(d, o, s, a, b)
-            if not p:
+            p = os.path.join(d, 'wetter', f"{o['n'].replace('/', '-').replace(' ', '_')}_{s}.json")
+            if not os.path.exists(p):
                 continue
             W = json.load(open(p))
             zs = [round((o['bot'] + o['top']) / 2), o['top'] - 150]
@@ -202,7 +209,8 @@ def main(d, limit):
     orte = json.load(open(os.path.join(HERE, 'orte.json')))
     for s, a, b in SEASONS:
         for o in orte:
-            wetter(d, o, s, a, b)
+            if not zeit_um():
+                wetter(d, o, s, a, b)
     offen = berichte(d, sorted({o['reg'] for o in orte}), limit)
     log('Berichtstage offen:', offen)
     json.dump({'berichte_offen': offen, 'zeit': dt.datetime.utcnow().isoformat()}, open(os.path.join(d, 'stand.json'), 'w'))

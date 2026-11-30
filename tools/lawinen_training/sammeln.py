@@ -25,6 +25,13 @@ DAILY = ['temperature_2m_max', 'temperature_2m_min', 'temperature_2m_mean', 'sno
          'wind_speed_10m_max', 'wind_gusts_10m_max', 'wind_direction_10m_dominant', 'shortwave_radiation_sum']
 ELEV = 2300
 UA = LB.UA
+LB.TIMEOUT = 30                                  # hängende Verbindungen nicht minutenlang abwarten
+T0 = time.time()
+ZEIT = float(os.environ.get('ZEIT_MIN', '36')) * 60   # danach aufhören und speichern (Job-Grenze 50 min)
+
+
+def zeit_um():
+    return time.time() - T0 > ZEIT
 
 
 def log(*a):
@@ -82,7 +89,7 @@ def labels(d, P, today):
         day = max(a, dt.date(int(s), 11, 1))
         while day <= b:
             ds = day.isoformat()
-            if ds not in have and n >= 300:
+            if ds not in have and (n >= 300 or zeit_um()):
                 break
             if ds not in have:
                 try:
@@ -116,13 +123,19 @@ def labels(d, P, today):
                         if hi or lo:
                             rows.append([ds, rid, hi, lo])
                     n += 1
+                    if n % 25 == 0:
+                        log('Labels: ', n, 'Tage geholt, zuletzt', ds)
+                        if rows:
+                            with open(f, 'a', newline='') as fh:
+                                csv.writer(fh).writerows(rows)
+                            rows = []
                 time.sleep(2.5)
             day += dt.timedelta(days=1)
         if rows:
             with open(f, 'a', newline='') as fh:
                 csv.writer(fh).writerows(rows)
-        log('Labels Saison', s, ':', len(rows), 'neue Zeilen')
-        if fails[0] >= 3:
+        log('Labels Saison', s, ':', len(rows), 'neue Zeilen (Rest)')
+        if fails[0] >= 3 or zeit_um():
             break
     return n
 
@@ -145,7 +158,7 @@ def wetter(d, P, today, budget):
     bad = [0]
     for key, lat, lon, s, a, b, f in todo:
         w = max(1, (b - a).days / 14) * len(DAILY) / 10
-        if used + w > budget:
+        if used + w > budget or zeit_um():
             break
         q = {'latitude': lat, 'longitude': lon, 'elevation': ELEV, 'start_date': a.isoformat(), 'end_date': b.isoformat(),
              'daily': ','.join(DAILY), 'timezone': 'Europe/Berlin', 'models': 'best_match'}
@@ -187,11 +200,12 @@ def main(d, budget=2500):
     os.makedirs(d, exist_ok=True)
     today = dt.date.today()
     P = punkte(d)
-    labels(d, P, today)
+    # zuerst das Wetter (Open-Meteo antwortet zuverlässig), dann die Labels aus dem EAWS-Archiv
     try:
         left = wetter(d, P, today, float(budget))
     except urllib.error.HTTPError:
         left = -1
+    labels(d, P, today)
     json.dump({'stand': dt.datetime.utcnow().isoformat(timespec='minutes'), 'wetter_offen': left}, open(os.path.join(d, 'stand.json'), 'w'))
     log('fertig – noch offen:', left)
 
