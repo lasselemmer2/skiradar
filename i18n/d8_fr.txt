@@ -101,3 +101,34 @@ Bitte einen Namen eingeben. ¦ Please enter a name. ¦ Saisis un nom. ¦ Inseris
 ✓ Gruppe gespeichert ¦ ✓ Group saved ¦ ✓ Groupe enregistré ¦ ✓ Gruppo salvato
 Gruppe löschen? ¦ Delete group? ¦ Supprimer le groupe ? ¦ Eliminare il gruppo?
 Gruppe verlassen? ¦ Leave group? ¦ Quitter le groupe ? ¦ Lasciare il gruppo?
+🎯 Bring mich hin: ¦ 🎯 Take me to: ¦ 🎯 Emmène-moi : ¦ 🎯 Portami a:
+⛷ Beste Piste ¦ ⛷ Best slope ¦ ⛷ Meilleure piste ¦ ⛷ Pista migliore
+❄️ Powder ¦ ❄️ Powder ¦ ❄️ Poudreuse ¦ ❄️ Neve fresca
+☀️ Über den Wolken ¦ ☀️ Above the clouds ¦ ☀️ Au-dessus des nuages ¦ ☀️ Sopra le nuvole
+❄️ Beste Powder-Lage ¦ ❄️ Best powder spot ¦ ❄️ Meilleur spot de poudreuse ¦ ❄️ Miglior punto di neve fresca
+⚠️ Lawinengefahr am Ziel ¦ ⚠️ Avalanche danger at destination ¦ ⚠️ Risque d'avalanche à destination ¦ ⚠️ Pericolo valanghe alla meta
+⚠️ Lawinengefahr hier ¦ ⚠️ Avalanche danger here ¦ ⚠️ Risque d'avalanche ici ¦ ⚠️ Pericolo valanghe qui
+Lawinengefahr hier ¦ Avalanche danger here ¦ Risque d'avalanche ici ¦ Pericolo valanghe qui
+Lawinenprobleme: ¦ Avalanche problems: ¦ Problèmes d'avalanche : ¦ Problemi valanghivi:
+steil (≥ 30°) ¦ steep (≥ 30°) ¦ raide (≥ 30°) ¦ ripido (≥ 30°)
+Aus dem offiziellen Lagebericht. Abseits der Piste nur mit LVS-Gerät, Schaufel, Sonde – und Erfahrung. ¦ From the official avalanche bulletin. Off-piste only with transceiver, shovel, probe – and experience. ¦ D'après le bulletin officiel. Hors-piste uniquement avec DVA, pelle, sonde – et expérience. ¦ Dal bollettino ufficiale. Fuoripista solo con ARTVA, pala, sonda – ed esperienza.
+Für diesen Ort gibt es gerade keinen Lawinenlagebericht. Abseits der Piste nur mit Ausrüstung und Erfahrung. ¦ There's no avalanche bulletin for this spot right now. Off-piste only with equipment and experience. ¦ Pas de bulletin d'avalanche pour ce lieu actuellement. Hors-piste uniquement avec équipement et expérience. ¦ Al momento non c'è un bollettino valanghe per questo punto. Fuoripista solo con attrezzatura ed esperienza.
+Hier gibt es keinen Lawinenlagebericht. ¦ There's no avalanche bulletin here. ¦ Pas de bulletin d'avalanche ici. ¦ Qui non c'è un bollettino valanghe.
+Route von meinem Standort ¦ Route from my location ¦ Itinéraire depuis ma position ¦ Percorso dalla mia posizione
+Route hierher ¦ Route here ¦ Itinéraire jusqu'ici ¦ Percorso fin qui
+Schnee: ¦ Snow: ¦ Neige : ¦ Neve:
+entfernt ¦ away ¦ de distance ¦ di distanza
+🔎 Suche die beste Powder-Lage … ¦ 🔎 Finding the best powder spot … ¦ 🔎 Recherche du meilleur spot de poudreuse … ¦ 🔎 Cerco il miglior punto di neve fresca …
+🔎 Suche die beste Piste … ¦ 🔎 Finding the best slope … ¦ 🔎 Recherche de la meilleure piste … ¦ 🔎 Cerco la pista migliore …
+Keine Pisten in der Nähe gefunden. ¦ No slopes found nearby. ¦ Aucune piste trouvée à proximité. ¦ Nessuna pista trovata nelle vicinanze.
+Für dieses Gebiet fehlen gerade Schneedaten. ¦ Snow data for this area is missing right now. ¦ Les données de neige manquent pour ce domaine. ¦ Mancano i dati neve per questo comprensorio.
+Tippe auf die Karte für den Start – oder unten auf 📍 Mein Standort. ¦ Tap the map for the start – or 📍 My location below. ¦ Touche la carte pour le départ – ou 📍 Ma position en bas. ¦ Tocca la mappa per la partenza – oppure 📍 La mia posizione in basso.
+📣 Ziel mit Freunden teilen ¦ 📣 Share destination with friends ¦ 📣 Partager la destination ¦ 📣 Condividi la meta con gli amici
+📣 Ziel geteilt ✓ ¦ 📣 Destination shared ✓ ¦ 📣 Destination partagée ✓ ¦ 📣 Meta condivisa ✓
+Ziel wird nicht mehr geteilt. ¦ Destination no longer shared. ¦ La destination n'est plus partagée. ¦ La meta non è più condivisa.
+Teile zuerst deinen Standort (Freunde → „Heute“), dann sehen Freunde auch dein Ziel. ¦ Share your location first (Friends → “Today”), then friends can see your destination too. ¦ Partage d'abord ta position (Amis → « Aujourd'hui »), tes amis verront aussi ta destination. ¦ Prima condividi la posizione (Amici → “Oggi”), così gli amici vedono anche la tua meta.
+Erst eine Route berechnen. ¦ Calculate a route first. ¦ Calcule d'abord un itinéraire. ¦ Calcola prima un percorso.
+📣 Ziel geteilt – Freunde sehen deinen Weg und wann du ankommst. ¦ 📣 Destination shared – friends see your way and when you'll arrive. ¦ 📣 Destination partagée – tes amis voient ton trajet et ton heure d'arrivée. ¦ 📣 Meta condivisa – gli amici vedono il percorso e quando arrivi.
+=angekommen ¦ arrived ¦ arrivé ¦ arrivato
+=Ankunft ¦ Arrival ¦ Arrivée ¦ Arrivo
+Hang ¦ Aspect ¦ Versant ¦ Versante
