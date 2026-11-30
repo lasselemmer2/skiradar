@@ -23,6 +23,11 @@ jobs:
       - name: Datenzweig holen
         run: |
           git fetch origin lawinen-training && git worktree add daten origin/lawinen-training || (mkdir -p daten && cd daten && git init -q -b lawinen-training)
+      - name: Erreichbarkeit prüfen
+        run: |
+          for u in "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=46.75&longitude=9.75&start_date=2024-01-01&end_date=2024-01-02&daily=snowfall_sum" "https://archive-api.open-meteo.com/v1/archive?latitude=46.75&longitude=9.75&start_date=2024-01-01&end_date=2024-01-02&daily=snowfall_sum" "https://static.avalanche.report/eaws_bulletins/2024-01-15/2024-01-15.ratings.json"; do
+            curl -s -m 25 -o /dev/null -w "%{http_code} %{time_total}s  $u\n" "$u" || echo "FEHLER $u"
+          done
       - name: Bibliotheken
         run: pip install -q pmtiles mapbox-vector-tile numpy scikit-learn
       - name: Sammeln

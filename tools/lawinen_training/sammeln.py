@@ -20,6 +20,7 @@ import lawinen_bauen as LB                     # Regionen aus den EAWS-Vektorkac
 
 SEASONS = ['2021', '2022', '2023', '2024', '2025']       # Saison „2023“ = 1.10.2023 – 31.5.2024
 WX = 'https://historical-forecast-api.open-meteo.com/v1/forecast?'
+WX2 = 'https://archive-api.open-meteo.com/v1/archive?'          # Ersatz (ERA5), falls der erste Dienst nicht antwortet
 DAILY = ['temperature_2m_max', 'temperature_2m_min', 'temperature_2m_mean', 'snowfall_sum', 'rain_sum', 'precipitation_sum',
          'wind_speed_10m_max', 'wind_gusts_10m_max', 'wind_direction_10m_dominant', 'shortwave_radiation_sum']
 ELEV = 2300
@@ -81,6 +82,8 @@ def labels(d, P, today):
         day = max(a, dt.date(int(s), 11, 1))
         while day <= b:
             ds = day.isoformat()
+            if ds not in have and n >= 300:
+                break
             if ds not in have:
                 try:
                     raw = LB.get(f'{LB.BASE}/eaws_bulletins/{ds}/{ds}.ratings.json')
@@ -113,7 +116,7 @@ def labels(d, P, today):
                         if hi or lo:
                             rows.append([ds, rid, hi, lo])
                     n += 1
-                time.sleep(.6)
+                time.sleep(2.5)
             day += dt.timedelta(days=1)
         if rows:
             with open(f, 'a', newline='') as fh:
@@ -139,25 +142,34 @@ def wetter(d, P, today, budget):
             if not complete:
                 todo.append((key, lat, lon, s, a, b, f))
     log(len(todo), 'Wetter-Abrufe offen')
+    bad = [0]
     for key, lat, lon, s, a, b, f in todo:
         w = max(1, (b - a).days / 14) * len(DAILY) / 10
         if used + w > budget:
             break
         q = {'latitude': lat, 'longitude': lon, 'elevation': ELEV, 'start_date': a.isoformat(), 'end_date': b.isoformat(),
              'daily': ','.join(DAILY), 'timezone': 'Europe/Berlin', 'models': 'best_match'}
-        url = WX + urllib.parse.urlencode(q)
-        try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                js = json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            msg = e.read()[:200]
-            log('Open-Meteo', e.code, msg)
-            if e.code == 429:
+        js = None
+        for base in ([WX2] if bad[0] >= 3 else [WX, WX2]):
+            qq = dict(q)
+            if base == WX2:
+                qq.pop('models', None)
+            try:
+                req = urllib.request.Request(base + urllib.parse.urlencode(qq), headers={'User-Agent': UA})
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    js = json.loads(r.read())
+                if base == WX:
+                    bad[0] = 0
                 break
-            continue
-        except Exception as e:
-            log('Fehler', e)
+            except urllib.error.HTTPError as e:
+                log('Open-Meteo', e.code, e.read()[:200])
+                if e.code == 429:
+                    raise
+            except Exception as e:
+                log('Fehler', base.split('/')[2], e)
+                if base == WX:
+                    bad[0] += 1
+        if js is None:
             continue
         dd = js.get('daily') or {}
         with open(f, 'w', newline='') as fh:
@@ -176,7 +188,10 @@ def main(d, budget=2500):
     today = dt.date.today()
     P = punkte(d)
     labels(d, P, today)
-    left = wetter(d, P, today, float(budget))
+    try:
+        left = wetter(d, P, today, float(budget))
+    except urllib.error.HTTPError:
+        left = -1
     json.dump({'stand': dt.datetime.utcnow().isoformat(timespec='minutes'), 'wetter_offen': left}, open(os.path.join(d, 'stand.json'), 'w'))
     log('fertig – noch offen:', left)
 
