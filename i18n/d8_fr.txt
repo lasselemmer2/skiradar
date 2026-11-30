@@ -290,3 +290,6 @@ Noch keine geteilten Skitage. ¦ No shared ski days yet. ¦ Pas encore de journ�
 =Netto-Abfahrt ¦ Net run time ¦ Descente nette ¦ Discesa netta
 =Skigebiete ¦ Resorts ¦ Stations ¦ Comprensori
 =Aufstieg ¦ Ascent ¦ Montée ¦ Salita
+Mehrere Modelle kombinieren (Mittelwert) ¦ Combine several models (average) ¦ Combiner plusieurs modèles (moyenne) ¦ Combina più modelli (media)
+=Eigene Auswahl: ¦ Your selection: ¦ Ta sélection : ¦ La tua selezione:
+– je Wert und Stunde gemittelt über die Modelle, die dafür Daten haben. ¦ – averaged per value and hour over the models that have data for it. ¦ – moyenne par valeur et par heure des modèles qui ont des données. ¦ – media per valore e ora dei modelli che hanno dati.
