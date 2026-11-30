@@ -3578,10 +3578,10 @@ function hutImg(path){const R=2,W=30*R,c=document.createElement('canvas');c.widt
 function hutLayer(){if(map.getSource('huts'))return;
  for(const [k,v] of Object.entries(HUT_K))if(!map.hasImage('hut-'+k))map.addImage('hut-'+k,hutImg(HUT_P[v[1]]),{pixelRatio:2});
  map.addSource('huts',{type:'geojson',data:HUT.fc||{type:'FeatureCollection',features:[]},attribution:'Hütten: © OpenStreetMap-Mitwirkende (ODbL)'});
- map.addLayer({id:'huts',type:'symbol',source:'huts',minzoom:11.8,layout:{'icon-image':['concat','hut-',['get','k']],'icon-size':['interpolate',['linear'],['zoom'],11.8,.72,14,1],
-  'icon-allow-overlap':false,'icon-padding':2,'symbol-sort-key':['get','o']}});
  map.addLayer({id:'huts-l',type:'symbol',source:'huts',minzoom:12.9,layout:{'text-field':['get','n'],'text-font':WK_FONTB,'text-size':11.5,'text-anchor':'top','text-offset':[0,1.45],'text-max-width':9,'text-padding':2,'symbol-sort-key':['get','o']},
   paint:{'text-color':'#ffe2c8','text-halo-color':'#0b1622','text-halo-width':1.5}});
+ map.addLayer({id:'huts',type:'symbol',source:'huts',minzoom:11.8,layout:{'icon-image':['concat','hut-',['get','k']],'icon-size':['interpolate',['linear'],['zoom'],11.8,.72,14,1],
+  'icon-allow-overlap':false,'icon-padding':2,'symbol-sort-key':['get','o']}});
  {let on=true;try{on=localStorage.getItem('asr_hut')!=='0'}catch(e){}$('hutOn').checked=on;hutVis()}
  $('hutOn').onchange=()=>{const on=$('hutOn').checked;try{localStorage.setItem('asr_hut',on?'1':'0')}catch(e){}hutVis()}}
 function hutVis(){['huts','huts-l'].forEach(l=>{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',$('hutOn').checked?'visible':'none')})}
