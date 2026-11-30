@@ -2774,7 +2774,7 @@ function fParts(r,t){const tm=midT(t),q=r.h?sqFor(r,tm):null,w=val(r,t,'wxk'),n=
 function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FKW[f==='go'?'all':f]||FKW.all;let s_=0,ws=0,have=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;have+=W[k]}else s_+=W[k]*.3;ws+=W[k]}if(have<ws*.4)return NaN;let sc=100*s_/ws;
  if(P.op===0)sc*=.25;   // geschlossen: nach hinten
  if(P.unsure)sc*=.75;   // laut Plan offen, beim letzten Bericht aber noch zu: unsicher
- if(f==='go'&&r.dur!=null)sc*=.4+.6*cl01(1-(r.dur/3600-1)/5);   // je kürzer die Fahrt, desto mehr lohnt es sich (ab 6 h kaum noch)
+ if(f==='go'&&r.dur!=null)sc*=.55+.45*cl01(1-(r.dur/3600-1.5)/6);   // je kürzer die Fahrt, desto mehr lohnt es sich (bis 1,5 h voll, ab 7,5 h nur noch gut die Hälfte)
  return Math.round(sc)}
 // Warum? – die stärksten Punkte in Worten (z. B. „☀️ Kaiserwetter · ✨ Pulver · 🚗 1 h 40“)
 function fWhy(r,t,f){f=f||S.focus;const P=fParts(r,t),out=[];if(P.op===0)out.push([9,'⛔ geschlossen']);
