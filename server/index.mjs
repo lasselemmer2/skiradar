@@ -152,6 +152,10 @@ function apnsSend(dev, payload) {
     } catch (e) { res(0); }
   });
 }
+// Mitteilungs-Arten, die ein Gerät abbestellt hat (Einstellungen → Mitteilungen von Freunden)
+try { db.exec('ALTER TABLE devices ADD COLUMN off TEXT'); } catch {}
+const KIND_CAT = { live: 'live', slopes: 'slopes', slopesR: 'slopes', fast: 'fast', day: 'day', post: 'post', group: 'group', accepted: 'accepted', dest: 'dest', pb: 'pb' };
+const wants = (d, kind) => { const c = KIND_CAT[kind.split(':')[0]]; return !c || !(d.off || '').split(',').includes(c); };
 const PT = {
   accepted: { de: '{n} ist jetzt dein Freund in MetaSnow 🤝', en: '{n} is now your friend on MetaSnow 🤝', fr: '{n} est maintenant ton ami sur MetaSnow 🤝', it: '{n} ora è tuo amico su MetaSnow 🤝' },
   live: { de: '📡 {n} teilt gerade live – schau, wo {n} fährt', en: '📡 {n} is sharing live – see where they ski', fr: '📡 {n} partage sa position en direct', it: '📡 {n} condivide la posizione dal vivo' },
@@ -162,6 +166,8 @@ const PT = {
   slopesR: { de: '⛷ {n} ist gerade auf der Piste in {r} – neidisch? 😎', en: '⛷ {n} is hitting the slopes in {r} right now – jealous? 😎', fr: '⛷ {n} est sur les pistes à {r} en ce moment – jaloux ? 😎', it: '⛷ {n} è sulle piste a {r} proprio ora – invidioso? 😎' },
   dest: { de: '🎯 {n} fährt jetzt zu {d} – Ankunft ca. {t}', en: '🎯 {n} is heading to {d} – arriving around {t}', fr: '🎯 {n} part vers {d} – arrivée vers {t}', it: '🎯 {n} sta andando a {d} – arrivo verso le {t}' },
   fast: { de: '⚡ {n} ist heute am schnellsten: {v} km/h – wer toppt das?', en: '⚡ {n} is fastest today: {v} km/h – who can beat it?', fr: '⚡ {n} est le plus rapide aujourd’hui : {v} km/h – qui fait mieux ?', it: '⚡ {n} è il più veloce oggi: {v} km/h – chi fa meglio?' },
+  pb: { de: '🏆 Neuer Rekord von {n}: {s}', en: '🏆 New record for {n}: {s}', fr: '🏆 Nouveau record pour {n} : {s}', it: '🏆 Nuovo record per {n}: {s}' },
+  pbMe: { de: '🏆 Neuer persönlicher Rekord: {s}', en: '🏆 New personal best: {s}', fr: '🏆 Nouveau record personnel : {s}', it: '🏆 Nuovo record personale: {s}' },
 };
 // an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
 async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
@@ -171,6 +177,7 @@ async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
   let devs = q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(uid);
   // Live-bezogene Nachrichten nur an die, die den Standort auch sehen dürfen (Freigabe an alle oder an eine Gruppe)
   if (/^(live|slopes|fast)/.test(kind)) { const su = q('SELECT * FROM users WHERE id=?').get(uid); devs = devs.filter(d => su && liveVisible(su, d.user_id)); }
+  devs = devs.filter(d => wants(d, kind));
   for (const d of devs) {
     const P = PT[kind.split(':')[0]], tpl = (P[d.lang] || P.de);
     const body = tpl.replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
@@ -179,13 +186,14 @@ async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
 }
 async function pushUser(uid, kind, vars) {
   if (!pushOn()) return;
-  for (const d of q('SELECT * FROM devices WHERE user_id=?').all(uid))
+  for (const d of q('SELECT * FROM devices WHERE user_id=?').all(uid).filter(d => wants(d, kind)))
     await apnsSend(d, { aps: { alert: { body: (PT[kind][d.lang] || PT[kind].de).replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '') }, sound: 'default', 'thread-id': 'friends' }, link: 'friends' });
 }
 route('PUT', '/v1/devices', async (req, u) => {
   const b = await body(req);
   if (!/^[0-9a-f]{32,200}$/i.test(String(b.token || ''))) throw Object.assign(new Error('token'), { code: 400 });
-  q('INSERT OR REPLACE INTO devices VALUES(?,?,?,?,?)').run(b.token, u.id, b.env === 'sandbox' ? 'sandbox' : 'prod', clean(b.lang, 2) || 'de', now());
+  const off = (Array.isArray(b.off) ? b.off : []).map(x => String(x).replace(/[^a-z]/g, '').slice(0, 12)).filter(Boolean).slice(0, 20).join(',');
+  q('INSERT OR REPLACE INTO devices(token,user_id,env,lang,updated,off) VALUES(?,?,?,?,?,?)').run(b.token, u.id, b.env === 'sandbox' ? 'sandbox' : 'prod', clean(b.lang, 2) || 'de', now(), off);
   return { ok: true, push: pushOn() };
 });
 route('DELETE', '/v1/devices/([0-9a-fA-F]+)', async (req, u, m) => { q('DELETE FROM devices WHERE token=? AND user_id=?').run(m[1], u.id); return { ok: true }; });
@@ -530,7 +538,7 @@ route('PUT', '/v1/dest', async (req, u) => {
   }
   if (near.length && pushOn()) {
     const at = new Date(now() + sec * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
-    for (const d of q(`SELECT * FROM devices WHERE user_id IN (${near.map(() => '?').join(',')})`).all(...near)) {
+    for (const d of q(`SELECT * FROM devices WHERE user_id IN (${near.map(() => '?').join(',')})`).all(...near).filter(d => wants(d, 'dest'))) {
       const body = (PT.dest[d.lang] || PT.dest.de).replace(/\{(\w)\}/g, (_, k) => ({ n: u.name, d: name || '📍', t: at })[k] ?? '');
       apnsSend(d, { aps: { alert: { body }, sound: 'default', 'thread-id': 'friends' }, link: 'friends' }).catch(() => {});
     }
@@ -571,7 +579,58 @@ route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
     if (st.runs) parts.push(st.runs + ' ⛷'); if (st.vert) parts.push(Math.round(st.vert) + ' Hm'); if (st.vmax) parts.push(Math.round(st.vmax) + ' km/h');
     pushFriends(u.id, 'day:' + m[1], { n: u.name, s: parts.join(' · ') + (b.resort ? ' · ' + clean(b.resort, 40) : '') }, true, 'day:' + m[1]).catch(() => {});
   }
+  if (b.final !== false) pbCheck(u, m[1], b.stats || {}, !!b.shared).catch(() => {});
   return { ok: true };
+});
+// ---------- Persönliche Rekorde ----------
+// je Skitag: Top-Speed, Pisten-km, Höhenmeter, Abfahrten, längste Abfahrt, Netto-Abfahrtzeit, Tag am Berg, Aufstieg, höchster Punkt
+const PB = [['vmax', 'km/h', 'Top-Speed', 0], ['km', 'km', 'Pisten-km an einem Tag', 1], ['vert', 'Hm', 'Höhenmeter an einem Tag', 0], ['runs', '', 'Abfahrten an einem Tag', 0],
+  ['longRun', 'km', 'längste Abfahrt', 1], ['tNet', 'min', 'Netto-Abfahrtzeit an einem Tag', 0], ['tDay', 'min', 'längster Skitag', 0], ['climb', 'Hm', 'Aufstieg an einem Tag', 0], ['maxAlt', 'm', 'höchster Punkt', 0]];
+const PB_I18N = { 'Top-Speed': ['Top speed', 'Vitesse max', 'Velocità max'], 'Pisten-km an einem Tag': ['slope km in one day', 'km de pistes en un jour', 'km di piste in un giorno'],
+  'Höhenmeter an einem Tag': ['vertical in one day', 'dénivelé en un jour', 'dislivello in un giorno'], 'Abfahrten an einem Tag': ['runs in one day', 'descentes en un jour', 'discese in un giorno'],
+  'längste Abfahrt': ['longest run', 'plus longue descente', 'discesa più lunga'], 'Netto-Abfahrtzeit an einem Tag': ['net run time in one day', 'temps de descente net en un jour', 'tempo netto in discesa in un giorno'],
+  'längster Skitag': ['longest ski day', 'plus longue journée', 'giornata più lunga'], 'Aufstieg an einem Tag': ['ascent in one day', 'montée en un jour', 'salita in un giorno'], 'höchster Punkt': ['highest point', 'point le plus haut', 'punto più alto'] };
+function pbOf(uid, onlyShared, exceptDate) {
+  const rows = q('SELECT date, stats, resort FROM days WHERE user_id=?' + (onlyShared ? ' AND shared=1' : '')).all(uid);
+  const best = {}, tot = { days: 0, km: 0, vert: 0, runs: 0, tNet: 0, climb: 0, resorts: new Set(), seasons: new Set() };
+  for (const r of rows) {
+    if (r.date === exceptDate) continue;
+    let st = {}; try { st = JSON.parse(r.stats || '{}'); } catch {}
+    if (!(+st.runs > 0) && !(+st.climb > 0)) continue;
+    tot.days++; tot.km += +st.km || 0; tot.vert += +st.vert || 0; tot.runs += +st.runs || 0; tot.tNet += +st.tNet || 0; tot.climb += +st.climb || 0;
+    if (r.resort) tot.resorts.add(r.resort); const y = +r.date.slice(0, 4), mo = +r.date.slice(5, 7); tot.seasons.add(mo >= 10 ? y : y - 1);
+    for (const [k] of PB) { const v = +st[k] || 0; if (v > 0 && (!best[k] || v > best[k].v)) best[k] = { v, date: r.date, resort: r.resort || null }; }
+  }
+  return { best, total: { ...tot, km: Math.round(tot.km * 10) / 10, vert: Math.round(tot.vert), resorts: tot.resorts.size, seasons: tot.seasons.size } };
+}
+async function pbCheck(u, date, st, shared) {
+  const prev = pbOf(u.id, false, date);
+  if (prev.total.days < 2) return;                         // erst ab dem 3. Skitag – sonst wäre jeder Tag ein Rekord
+  const news = [];
+  for (const [k, unit, label, dec] of PB) {
+    if (['tDay', 'maxAlt', 'tNet'].includes(k)) continue;   // nur die spannenden als Mitteilung
+    const v = +st[k] || 0, old = prev.best[k] ? prev.best[k].v : 0;
+    if (v > 0 && v > old * 1.001 && v - old >= (k === 'vmax' ? 1 : k === 'runs' ? 1 : k === 'vert' ? 50 : 0.5)) news.push([k, v, unit, label, dec]);
+  }
+  if (!news.length) return;
+  const day = new Date().toISOString().slice(0, 10);
+  try { q('INSERT INTO pushlog VALUES(?,?,?)').run(u.id, 'pb:' + date, day); } catch { return; }
+  const txt = lang => news.slice(0, 2).map(([k, v, unit, label, dec]) => {
+    const L = lang === 'de' ? label : (PB_I18N[label] || [label])[['en', 'fr', 'it'].indexOf(lang)] || label;
+    return (dec ? (Math.round(v * 10) / 10).toLocaleString('de-DE') : Math.round(v).toLocaleString('de-DE')) + (unit ? ' ' + unit : '') + ' ' + L;
+  }).join(' · ');
+  if (pushOn()) for (const d of q('SELECT * FROM devices WHERE user_id=?').all(u.id).filter(d => wants(d, 'pb')))
+    apnsSend(d, { aps: { alert: { body: (PT.pbMe[d.lang] || PT.pbMe.de).replace('{s}', txt(d.lang)) }, sound: 'default', 'thread-id': 'friends' }, link: 'friends' }).catch(() => {});
+  if (!shared || !pushOn()) return;
+  for (const d of q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(u.id).filter(d => wants(d, 'pb')))
+    apnsSend(d, { aps: { alert: { body: (PT.pb[d.lang] || PT.pb.de).replace('{n}', u.name).replace('{s}', txt(d.lang)) }, sound: 'default', 'thread-id': 'friends' }, link: 'pb:' + u.id }).catch(() => {});
+}
+// Rekorde von mir oder einem Freund (bei Freunden nur geteilte Skitage)
+route('GET', '/v1/pb', async (req, u) => {
+  const id = new URL(req.url, 'http://x').searchParams.get('user') || u.id;
+  if (id !== u.id && !friendIds(u.id).includes(id)) throw Object.assign(new Error('kein Freund'), { code: 403 });
+  const usr = q('SELECT id,name,emoji,avatar FROM users WHERE id=?').get(id);
+  return { user: { id, name: usr.name, emoji: usr.emoji, avatar: av(usr), me: id === u.id }, ...pbOf(id, id !== u.id) };
 });
 route('DELETE', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => { q('DELETE FROM days WHERE user_id=? AND date=?').run(u.id, m[1]); return { ok: true }; });
 // Vergleich: alle Freunde (und ich) an einem Tag
