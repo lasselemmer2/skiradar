@@ -1,0 +1,11 @@
+#!/bin/bash
+# Vorschau bauen und auf Branch vorschau legen; gibt Commit-SHA aus
+set -e
+cd /home/claude && python3 build_html.py alpen-schneekarte.html /mnt/user-data/outputs/alpen-schneekarte_v82_app.html /mnt/user-data/outputs/alpen-schneekarte_v82_web.html ${1:-/home/claude/rel/alpen-pisten.json.gz} >/dev/null
+python3 - <<PY
+p="/mnt/user-data/outputs/alpen-schneekarte_v82_web.html";h=open(p,encoding="utf-8").read();k="map.addControl(geoCtl,'top-right');";assert h.count(k)==1;open(p,"w",encoding="utf-8").write(h.replace(k,k+"window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;"))
+PY
+cd skiradar && git fetch -q origin vorschau
+b1=$(git hash-object -w /mnt/user-data/outputs/alpen-schneekarte_v82_app.html); b2=$(git hash-object -w /mnt/user-data/outputs/alpen-schneekarte_v82_web.html)
+t=$(printf "100644 blob $b1\tkarte.html\n100644 blob $b2\tkarte_web.html\n" | git mktree); c=$(git commit-tree $t -p FETCH_HEAD -m "Vorschau Karte")
+git push -q origin $c:refs/heads/vorschau && echo $c
