@@ -40,11 +40,21 @@ jobs:
         run: |
           curl -sSLf -o /tmp/meteoblue-alt.json "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/wetter-daten/meteoblue.json" || true
           python3 tools/meteoblue_holen.py paket /tmp/meteoblue-alt.json || echo "Meteoblue übersprungen"
+      - name: Widget-Datei (Neuschnee der nächsten 7 Tage je Skiort, ~13 kB)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          src=paket/wetter-berg.json.gz
+          if [ ! -f "$src" ]; then
+            id=$(gh api repos/${GITHUB_REPOSITORY}/releases/tags/wetter --jq '.assets[]|select(.name=="wetter-berg.json.gz")|.id' || true)
+            [ -n "$id" ] && gh api repos/${GITHUB_REPOSITORY}/releases/assets/$id -H "Accept: application/octet-stream" > /tmp/wb.json.gz && src=/tmp/wb.json.gz
+          fi
+          [ -f "$src" ] && python3 tools/widget_bauen.py "$src" paket/widget.json || echo "Widget-Datei übersprungen"
       - name: Paket veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz 2>/dev/null || true)
+          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz paket/widget.json 2>/dev/null || true)
           if [ -z "$neu" ]; then echo "Nichts Neues – das letzte Paket bleibt"; exit 0; fi
           if ! gh release view wetter >/dev/null 2>&1; then
             gh release create wetter --prerelease --latest=false --title "Wetterdaten (laufend aktualisiert)" \
@@ -58,7 +68,7 @@ jobs:
           # raw.githubusercontent.com erlaubt Abrufe aus dem Browser (CORS), Release-Downloads nicht.
           # Der Zweig hat immer nur einen einzigen Commit (wird überschrieben) – das Repo wächst dadurch nicht.
           # Dateien, die diesmal nicht neu sind, werden aus dem bisherigen Stand übernommen.
-          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz paket/meteoblue.json 2>/dev/null || true)
+          neu=$(ls paket/wetter-berg.json.gz paket/wetter-tal.json.gz paket/meteoblue.json paket/widget.json 2>/dev/null || true)
           if [ -z "$neu" ]; then echo "Nichts Neues"; exit 0; fi
           git clone -q --depth 1 -b wetter-daten "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/wd || mkdir -p /tmp/wd
           rm -rf /tmp/wd/.git && cp $neu /tmp/wd/
