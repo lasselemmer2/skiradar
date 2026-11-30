@@ -33,12 +33,16 @@ jobs:
           if [ "$neu" != "$alt" ] || [ "${{ inputs.erzwingen }}" = "true" ]; then echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
       - name: Pistendatei bauen
         if: steps.stand.outputs.bauen == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 -c "import sys; sys.path.insert(0,'tools'); import pisten_bauen as p; p.CHECK_DAYS=0; p.main('cache','daten')"
           ls -la daten
           python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());n=len(d['blocks']);print('Bereiche',n,'Stand',d['date']);assert n>300;print('Skigebiete',len(d.get('areas',[])))"
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz || echo 'Höhen konnten nicht berechnet werden – Pistendatei bleibt ohne'
-          tools/huetten_osm.sh daten/alpen-pisten.json.gz || echo 'Hütten konnten nicht geladen werden – Pistendatei bleibt ohne'
+          alt=$(gh release list --limit 50 --json tagName -q '.[].tagName' | grep '^pisten-' | sort -r | head -1 || true)
+          [ -n "$alt" ] && gh release download "$alt" -p alpen-pisten.json.gz -O "$RUNNER_TEMP/vorher.json.gz" || true
+          HUTS_PREV="$RUNNER_TEMP/vorher.json.gz" tools/huetten_osm.sh daten/alpen-pisten.json.gz || echo 'Hütten konnten nicht geladen werden – Pistendatei bleibt ohne'
       - name: Als Release veröffentlichen
         if: steps.stand.outputs.bauen == 'ja'
         env:

@@ -146,7 +146,7 @@ def in_town(idx, lo, la):
 def overpass(q):
     body = urllib.parse.urlencode({'data': q}).encode()
     last = None
-    for rnd in range(1):
+    for rnd in range(2):
         for s in SERVERS:
             try:
                 t0 = time.time()
@@ -243,26 +243,38 @@ def main(path, seq=None, poly=None, land=None):
                 a = p = c
     rects.sort(key=lambda b: b[1])
     log(len(rects), 'Rechtecke für Overpass')
-    parts = max(1, (len(rects) + 59) // 60) if rects else 0
-    for k in range(parts):
-        sub = rects[k * len(rects) // parts:(k + 1) * len(rects) // parts]
+    def query(sub):
         bb = [','.join('%.2f' % v for v in b) for b in sub]
-        q = ('[out:json][timeout:300][maxsize:536870912];(' + ''.join(
+        return ('[out:json][timeout:300][maxsize:536870912];(' + ''.join(
             'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);' % b for b in bb) + ')->.p;('
             + ''.join('way["landuse"~"^(residential|commercial|retail)$"](%s);rel["landuse"~"^(residential|commercial|retail)$"](%s);' % (b, b) for b in bb)
             + ')->.l;.l map_to_area->.o;nwr.p(area.o)->.in;((.p; - .in;);' + ''.join('nwr["tourism"="alpine_hut"](%s);' % b for b in bb) + ');out center tags;')
+
+    failed = []
+
+    def fetch(sub, depth=0):
         try:
-            res = overpass(q)
+            res = overpass(query(sub))
         except Exception as e:
-            if not seq:
-                raise
-            log('Teil', k + 1, 'nicht ladbar – fehlt diesmal:', e)
-            continue
+            if len(sub) > 8 and depth < 3:
+                log('  geteilt (', len(sub), 'Rechtecke ):', e)
+                h = len(sub) // 2
+                fetch(sub[:h], depth + 1); fetch(sub[h:], depth + 1)
+                return
+            log('  nicht ladbar:', len(sub), 'Rechtecke –', e)
+            failed.extend(sub)
+            return
         els = res.get('elements', [])
-        log('Teil', k + 1, 'von', parts, ':', len(els), 'Treffer')
+        log('  ', len(sub), 'Rechtecke:', len(els), 'Treffer')
         for e in els:
             found[(e['type'], e['id'])] = e
         time.sleep(5)
+
+    parts = max(1, (len(rects) + 59) // 60) if rects else 0
+    for k in range(parts):
+        fetch(rects[k * len(rects) // parts:(k + 1) * len(rects) // parts])
+    if failed and not seq:
+        raise SystemExit('Overpass nicht vollständig ladbar')
     out, skip, seen, intown = [], 0, set(), 0
     for e in found.values():
         t = e.get('tags') or {}
@@ -297,6 +309,21 @@ def main(path, seq=None, poly=None, land=None):
             continue
         seen.add(dk)
         out.append([name, round(lo, 5), round(la, 5), kd, ele, web])
+    if failed:
+        prev = d.get('huts') or []
+        pp = os.environ.get('HUTS_PREV')
+        if not prev and pp and os.path.exists(pp):
+            try:
+                prev = json.loads(gzip.open(pp).read()).get('huts') or []
+            except Exception:
+                prev = []
+        add = 0
+        for h in prev:
+            if any(b[0] <= h[2] < b[2] and b[1] <= h[1] < b[3] for b in failed):
+                dk = (h[0], round(h[1], 3), round(h[2], 3))
+                if dk not in seen:
+                    seen.add(dk); out.append(list(h)); add += 1
+        log(len(failed), 'Rechtecke ohne neue Daten –', add, 'Hütten vom letzten Stand übernommen')
     fill_ele(out)
     out.sort(key=lambda h: (h[2], h[1]))
     log(len(out), 'Hütten/Restaurants an Pisten,', intown, 'im Ort,', skip, 'weiter weg/ohne Namen')
