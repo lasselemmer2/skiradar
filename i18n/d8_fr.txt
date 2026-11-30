@@ -410,3 +410,5 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Skigebiete auf der Karte ansehen ¦ See resorts on the map ¦ Voir les stations sur la carte ¦ Vedi i comprensori sulla mappa
 =🏆 Beste Skigebiete aus ¦ 🏆 Best resorts off ¦ 🏆 Meilleures stations désactivé ¦ 🏆 Migliori comprensori disattivato
 =wieder dazu ¦ add back ¦ réactiver ¦ riattiva
+=Anfänger ¦ Beginners ¦ Débutants ¦ Principianti
+=leichte Pisten ¦ easy slopes ¦ pistes faciles ¦ piste facili
