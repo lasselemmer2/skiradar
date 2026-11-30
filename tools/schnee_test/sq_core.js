@@ -11,7 +11,7 @@ function sunPos(ms,lat,lon){const n=ms/864e5+2440587.5-2451545,L=(280.46+.985647
  return {el:el*180/Math.PI,az:(az*180/Math.PI+180+360)%360}}   // az: 0 = Nord, 90 = Ost, 180 = Süd
 // direkte Sonne auf einen Hang (0..1, Kosinus des Einfallswinkels)
 function sunOnSlope(sp,asp,slope){if(sp.el<=0)return 0;const e=sp.el*Math.PI/180,s=slope*Math.PI/180;return Math.max(0,Math.sin(e)*Math.cos(s)+Math.cos(e)*Math.sin(s)*Math.cos((sp.az-asp)*Math.PI/180))}
-const SQ_LAB={pow:'Pulver',fresh:'griffig mit Neuschnee',heavy:'schwerer Neuschnee',wind:'windgepresst',grip:'griffig',firm:'fest / griffig',firn:'Firn (aufgefirnt)',soft:'weich',hard:'hart',ice:'eisig',slush:'sulzig',wet:'nass / schwer',rain:'Regen – nass',old:'älterer Pistenschnee',thin:'wenig Schnee'};
+const SQ_LAB={pow:'Pulver',fresh:'griffig mit Neuschnee',heavy:'schwerer Neuschnee',wind:'windgepresst',grip:'griffig',firm:'fest / griffig',firn:'Firn',soft:'weich',hard:'hart',ice:'eisig',slush:'sulzig',wet:'nass / schwer',rain:'Regen – nass',old:'älterer Pistenschnee',thin:'wenig Schnee'};
 // H: {T:[ms],temp,pr,sun(s/h),gust}; i0..t Stunden; dz: Zielhöhe minus Höhe der Reihe (m); asp/slope in Grad
 function sqRun(H,i0,t,dz,lat,lon,asp,slope,SP){let fresh=0,heavy=0,wet=0,hard=.25,ice=0,rainIce=0,wind=0,sinceSnow=200,lastM=0,lift=0,rainNow=false,Tz=null;
  for(let i=i0;i<=t;i++){const T=H.temp[i];if(T==null)continue;Tz=T-.0065*dz;const P=H.pr[i]||0,su=H.sun[i]!=null?Math.min(1,H.sun[i]/3600):.3,g=H.gust[i]||0;
