@@ -30,8 +30,8 @@ T0 = time.time()
 ZEIT = float(os.environ.get('ZEIT_MIN', '36')) * 60   # danach aufhören und speichern (Job-Grenze 50 min)
 
 
-def zeit_um():
-    return time.time() - T0 > ZEIT
+def zeit_um(teil=1.0):
+    return time.time() - T0 > ZEIT * teil
 
 
 def log(*a):
@@ -158,7 +158,7 @@ def wetter(d, P, today, budget):
     bad = [0]
     for key, lat, lon, s, a, b, f in todo:
         w = max(1, (b - a).days / 14) * len(DAILY) / 10
-        if used + w > budget or zeit_um():
+        if used + w > budget or zeit_um(0.6):      # höchstens ~60 % der Laufzeit fürs Wetter, Rest für die Labels
             break
         q = {'latitude': lat, 'longitude': lon, 'elevation': ELEV, 'start_date': a.isoformat(), 'end_date': b.isoformat(),
              'daily': ','.join(DAILY), 'timezone': 'Europe/Berlin', 'models': 'best_match'}
@@ -201,11 +201,19 @@ def main(d, budget=2500):
     today = dt.date.today()
     P = punkte(d)
     # zuerst das Wetter (Open-Meteo antwortet zuverlässig), dann die Labels aus dem EAWS-Archiv
-    try:
-        left = wetter(d, P, today, float(budget))
-    except urllib.error.HTTPError:
-        left = -1
+    if os.environ.get('NUR_LABELS') == '1':     # Open-Meteo-Tageslimit schonen: Wetter nur in jedem 6. Lauf
+        left = None
+    else:
+        try:
+            left = wetter(d, P, today, float(budget))
+        except urllib.error.HTTPError:
+            left = -1
     labels(d, P, today)
+    if left is None:
+        try:
+            left = json.load(open(os.path.join(d, 'stand.json'))).get('wetter_offen', -1)
+        except Exception:
+            left = -1
     json.dump({'stand': dt.datetime.utcnow().isoformat(timespec='minutes'), 'wetter_offen': left}, open(os.path.join(d, 'stand.json'), 'w'))
     log('fertig – noch offen:', left)
 

@@ -31,7 +31,10 @@ jobs:
       - name: Bibliotheken
         run: pip install -q pmtiles mapbox-vector-tile numpy scikit-learn
       - name: Sammeln
-        run: python3 tools/lawinen_training/sammeln.py daten "${{ inputs.budget || '2500' }}"
+        run: |
+          H=$(date -u +%H)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ $((10#$H % 6)) -ne 0 ]; then export NUR_LABELS=1; echo "Nur Labels (Wetter alle 6 h wegen Open-Meteo-Tageslimit)"; fi
+          python3 tools/lawinen_training/sammeln.py daten "${{ inputs.budget || '2400' }}"
       - name: Trainieren (wenn alle Wetterdaten da sind)
         run: |
           if python3 -c "import json,sys;sys.exit(0 if json.load(open('daten/stand.json'))['wetter_offen']==0 else 1)"; then
