@@ -403,3 +403,5 @@ Kurze Fahrt gibt Pluspunkte – bis 1,5 h zählt voll, ab 7,5 h nur noch gut die
 Ganz rechts = egal. Weiter entfernte Skigebiete werden ausgeblendet. ¦ Far right = no limit. Resorts further away are hidden. ¦ Tout à droite = peu importe. Les stations plus éloignées sont masquées. ¦ Tutto a destra = indifferente. I comprensori più lontani vengono nascosti.
 Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben oder einen Ort eingeben. ¦ Without a starting point there are no driving times – please allow your location or enter a place first. ¦ Sans point de départ, pas de temps de trajet – autorise d’abord ta position ou saisis un lieu. ¦ Senza punto di partenza niente tempi di viaggio – consenti prima la posizione o inserisci un luogo.
 =Fertig ¦ Done ¦ Terminé ¦ Fatto
+=Zusätzlich aktiv: 🏆 Beste Skigebiete ¦ Also active: 🏆 Best resorts ¦ Également actif : 🏆 Meilleures stations ¦ Attivo anche: 🏆 Migliori comprensori
+=Nur nach diesem Filter ¦ Only this filter ¦ Seulement ce filtre ¦ Solo questo filtro
