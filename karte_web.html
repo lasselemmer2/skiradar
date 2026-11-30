@@ -4283,9 +4283,11 @@ setInterval(()=>{if(GO.planR&&popup&&popup.isOpen&&popup.isOpen()&&popup.getElem
 function ctlFit(){try{const tc=document.querySelector('.maplibregl-ctrl-top-right'),pw=document.querySelector('.pitchCtl .pwrap'),inp=document.querySelector('.pitchCtl input');if(!tc||!pw)return;
  pw.style.height='';if(inp)inp.style.width='';if(!MOB.matches)return;
  if(!$('side').classList.contains('closed'))return;   // Blatt offen: runde Knöpfe sind ausgeblendet → Regler in voller Größe lassen
- const sh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet'))||150,limit=innerHeight-sh-12-46-10,over=tc.getBoundingClientRect().bottom-limit;
+ // Grenze = Oberkante der runden Knöpfe, so wie sie wirklich stehen (nicht aus einer evtl. veralteten Panel-Höhe berechnet)
+ const fb=[$('meBtn'),$('frBtn'),$('rtBtn')].filter(x=>x&&x.offsetParent!==null).map(x=>x.getBoundingClientRect()).filter(b=>b.height&&b.right>innerWidth-80);if(!fb.length)return;
+ const limit=Math.min(...fb.map(b=>b.top))-10,over=tc.getBoundingClientRect().bottom-limit;
  if(over>0){const h=Math.max(44,pw.getBoundingClientRect().height-over);pw.style.height=h+'px';if(inp)inp.style.width=(h-6)+'px'}}catch(e){}}
-addEventListener('resize',()=>setTimeout(ctlFit,60));try{new ResizeObserver(()=>ctlFit()).observe($('side'));new MutationObserver(()=>setTimeout(ctlFit,320)).observe($('side'),{attributes:true,attributeFilter:['class','style']})}catch(e){}setTimeout(ctlFit,1500);setTimeout(ctlFit,5000);
+addEventListener('resize',()=>setTimeout(ctlFit,60));try{new ResizeObserver(()=>ctlFit()).observe($('side'));new MutationObserver(()=>setTimeout(ctlFit,320)).observe($('side'),{attributes:true,attributeFilter:['class','style']})}catch(e){}setTimeout(ctlFit,1500);setTimeout(ctlFit,5000);setInterval(()=>{if(!document.hidden)ctlFit()},2500);
 // ======================= Ziel mit Freunden teilen: Ankunftszeit live, Weg auf der Karte =======================
 // Wer seine Position teilt, kann sein Routen-Ziel teilen. Freunde in der Nähe bekommen eine Mitteilung,
 // alle Freunde sehen den restlichen Weg und die Ankunftszeit – die wird laufend aus dem echten Tempo neu berechnet.
@@ -4489,7 +4491,7 @@ function fillPopup0(r){const t=S.t,h=r.h;
   wsvg='<div class="m" style="margin-top:6px">Wolkenschichten über '+r.n+' (Höhe × Zeit)</div><svg width="'+W2+'" height="'+H2+'" style="display:block;background:linear-gradient(#16365e,#2c5d8f);border-radius:6px">';
   for(let k=0;k<PL.length;k++){const lo=k?(PL[k-1][1]+PL[k][1])/2:PL[k][1]-350,hi=k<PL.length-1?(PL[k][1]+PL[k+1][1])/2:PL[k][1]+600;
    for(let i=0;i<n;i+=3){const c=r.pl[k][i];if(c>15)wsvg+='<rect x="'+(i*cw).toFixed(1)+'" y="'+y(hi).toFixed(1)+'" width="'+(cw*3+.6).toFixed(1)+'" height="'+(y(lo)-y(hi)).toFixed(1)+'" fill="#fff" fill-opacity="'+(c/100*.9).toFixed(2)+'"/>'}}
-  const eb=r.el,et=r.pt?null:r.elT;wsvg+='<line x1="0" x2="'+W2+'" y1="'+y(eb)+'" y2="'+y(eb)+'" stroke="#ffd34d" stroke-width="1.6"/><text x="'+(W2-3)+'" y="'+(y(eb)-3)+'" font-size="10" fill="#ffd34d" text-anchor="end">'+(r.pt?'Punkt ':'Berg ')+eb+' m</text>';
+  const eb=r.el,et=r.pt?null:r.elT;wsvg+='<line x1="0" x2="'+W2+'" y1="'+y(eb)+'" y2="'+y(eb)+'" stroke="#ffd34d" stroke-width="1.6"/><text x="'+(W2-3)+'" y="'+(y(eb)-3)+'" font-size="10" fill="#ffd34d" text-anchor="end">'+(r.pt&&!r.va?'Punkt ':'Berg ')+eb+' m</text>';
   if(et)wsvg+='<line x1="0" x2="'+W2+'" y1="'+y(et)+'" y2="'+y(et)+'" stroke="#9fe0a0" stroke-dasharray="4 3"/><text x="'+(W2-3)+'" y="'+(y(et)-3)+'" font-size="10" fill="#9fe0a0" text-anchor="end">Tal '+et+' m</text>';
   wsvg+='<line x1="'+(t*cw)+'" x2="'+(t*cw)+'" y1="0" y2="'+H2+'" stroke="#ff4f9a" stroke-width="1.5"/>';
   [1000,3000,5000].forEach(m=>wsvg+='<text x="3" y="'+(y(m)+3)+'" font-size="9" fill="#cfe0f0">'+m/1000+'k</text>');
