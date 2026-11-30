@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import http2 from 'node:http2';
+import https from 'node:https';
+import zlib from 'node:zlib';
 
 const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || '/data';
@@ -186,7 +188,93 @@ route('PUT', '/v1/devices', async (req, u) => {
 });
 route('DELETE', '/v1/devices/([0-9a-fA-F]+)', async (req, u, m) => { q('DELETE FROM devices WHERE token=? AND user_id=?').run(m[1], u.id); return { ok: true }; });
 
-route('GET', '/v1/health', async () => ({ ok: true, push: pushOn(), t: now() }), true);
+route('GET', '/v1/health', async () => ({ ok: true, push: pushOn(), backup: bkCfg() ? { last: BK.last, ok: !BK.err } : false, t: now() }), true);
+
+// ---------- Nächtliches Backup in den Hetzner Object Storage ----------
+// Einrichtung einmalig über /setup/backup (Zugangsschlüssel tippt der Betreiber selbst ein; gespeichert in /data/backup.json, nur für root lesbar).
+// Ablage im Bucket unter metasnow-backup/:
+//   db/tag-<Mo..So>.db.gz   – Datenbank, 7 Tage rollierend
+//   db/monat-<01..12>.db.gz – Datenbank, 12 Monate rollierend
+//   img/<Datei>             – Profil- und Post-Bilder (neue werden ergänzt, gelöschte auch im Backup entfernt)
+// Wiederherstellen: Datei laden, entpacken (gunzip) und als /srv/metasnow/data/metasnow.db einsetzen, Bilder nach data/img.
+const BKF = path.join(DATA, 'backup.json');
+const bkCfg = () => { try { return JSON.parse(fs.readFileSync(BKF, 'utf8')); } catch { return null; } };
+const BK = { last: 0, err: '', running: false };
+try { Object.assign(BK, JSON.parse(fs.readFileSync(path.join(DATA, 'backup-state.json'), 'utf8'))); BK.running = false; } catch {}
+const shaHex = b => crypto.createHash('sha256').update(b).digest('hex');
+const hmac = (k, m) => crypto.createHmac('sha256', k).update(m).digest();
+function s3(cfg, method, key, buf) {
+  return new Promise((res, rej) => {
+    const host = cfg.bucket + '.' + cfg.endpoint, p = '/' + key.split('/').map(encodeURIComponent).join('/');
+    const amz = new Date().toISOString().replace(/[:-]|\.\d{3}/g, ''), day = amz.slice(0, 8), ph = shaHex(buf || '');
+    const h = { host, 'x-amz-content-sha256': ph, 'x-amz-date': amz }, sh = Object.keys(h).sort();
+    const canon = [method, p, '', ...sh.map(k => k + ':' + h[k]), '', sh.join(';'), ph].join('\n');
+    const scope = `${day}/${cfg.region}/s3/aws4_request`;
+    let k = hmac('AWS4' + cfg.sk, day); k = hmac(k, cfg.region); k = hmac(k, 's3'); k = hmac(k, 'aws4_request');
+    h.authorization = `AWS4-HMAC-SHA256 Credential=${cfg.ak}/${scope}, SignedHeaders=${sh.join(';')}, Signature=${hmac(k, ['AWS4-HMAC-SHA256', amz, scope, shaHex(canon)].join('\n')).toString('hex')}`;
+    const rq = https.request({ host, path: p, method, headers: { ...h, 'content-length': buf ? buf.length : 0 }, timeout: 120e3 }, r => {
+      let out = ''; r.on('data', d => out += d); r.on('end', () => r.statusCode < 300 ? res(r.statusCode) : rej(new Error('Object Storage ' + r.statusCode + ' ' + out.slice(0, 200))));
+    });
+    rq.on('error', rej); rq.on('timeout', () => rq.destroy(new Error('Zeitüberschreitung'))); rq.end(buf || undefined);
+  });
+}
+async function backupNow() {
+  const cfg = bkCfg(); if (!cfg || BK.running) return;
+  BK.running = true;
+  const tmp = path.join(DATA, 'backup-tmp.db');
+  try {
+    fs.rmSync(tmp, { force: true });
+    db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);                 // konsistente Kopie im laufenden Betrieb
+    const gz = zlib.gzipSync(fs.readFileSync(tmp), { level: 9 }); fs.rmSync(tmp, { force: true });
+    const d = new Date(), wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getUTCDay()], mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+    await s3(cfg, 'PUT', 'metasnow-backup/db/tag-' + wd + '.db.gz', gz);
+    if (BK.month !== mo + d.getUTCFullYear()) { await s3(cfg, 'PUT', 'metasnow-backup/db/monat-' + mo + '.db.gz', gz); BK.month = mo + d.getUTCFullYear(); }
+    // Bilder: neue hochladen, gelöschte entfernen
+    const manF = path.join(DATA, 'backup-img.json'); let man = []; try { man = JSON.parse(fs.readFileSync(manF, 'utf8')); } catch {}
+    const have = new Set(fs.readdirSync(path.join(DATA, 'img')).filter(f => /^[\w-]+\.jpg$/.test(f))), had = new Set(man);
+    for (const f of have) if (!had.has(f)) { await s3(cfg, 'PUT', 'metasnow-backup/img/' + f, fs.readFileSync(path.join(DATA, 'img', f))); man.push(f); }
+    for (const f of had) if (!have.has(f)) { await s3(cfg, 'DELETE', 'metasnow-backup/img/' + f).catch(() => {}); man = man.filter(x => x !== f); }
+    fs.writeFileSync(manF, JSON.stringify(man));
+    BK.last = Date.now(); BK.err = ''; BK.size = gz.length;
+  } catch (e) { BK.err = String(e.message || e).slice(0, 300); console.error('Backup', BK.err); }
+  finally { BK.running = false; fs.rmSync(tmp, { force: true }); fs.writeFileSync(path.join(DATA, 'backup-state.json'), JSON.stringify({ last: BK.last, err: BK.err, month: BK.month, size: BK.size })); }
+}
+// jede Nacht gegen 3 Uhr (UTC) – und gleich nach dem Start, falls das letzte Backup älter als 26 h ist
+setInterval(() => { if (bkCfg() && new Date().getUTCHours() === 2 && Date.now() - BK.last > 20 * 3600e3) backupNow(); }, 10 * 60e3);
+setTimeout(() => { if (bkCfg() && Date.now() - BK.last > 26 * 3600e3) backupNow(); }, 60e3);
+
+const BK_HTML = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MetaSnow – Backup einrichten</title>
+<style>body{margin:0;background:#0b1726;color:#eaf3ff;font:16px/1.5 -apple-system,system-ui,sans-serif}main{max-width:480px;margin:0 auto;padding:36px 20px}
+h1{font-size:24px}label{display:block;margin:14px 0 6px;color:#9fb3c8}input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2c4560;background:#10223a;color:#eaf3ff;font-size:16px}
+button{margin-top:20px;width:100%;padding:14px;border:0;border-radius:12px;background:#7cc4ff;color:#06121f;font-weight:700;font-size:17px}#m{margin-top:16px}small{color:#9fb3c8}</style></head>
+<body><main><h1>💾 Backup einrichten</h1><p>Jede Nacht sichert MetaSnow die Freunde-Datenbank und die Bilder in deinen Hetzner Object Storage. Die Daten aus der Hetzner Console (Object Storage → Bucket bzw. „Zugangsdaten“).</p>
+<label>Standort</label><select id="r"><option value="fsn1">Falkenstein (fsn1)</option><option value="nbg1">Nürnberg (nbg1)</option><option value="hel1">Helsinki (hel1)</option></select>
+<label>Bucket-Name</label><input id="b" autocapitalize="off" autocomplete="off">
+<label>Access Key</label><input id="a" autocapitalize="off" autocomplete="off">
+<label>Secret Key</label><input id="s" type="password" autocomplete="off">
+<button id="go">Speichern &amp; Test-Backup machen</button><div id="m"></div><p><small>Tipp: in der Hetzner Console neue Zugangsdaten nur für dieses Backup anlegen.</small></p></main><script>
+const $=i=>document.getElementById(i);$('go').onclick=async()=>{$('m').textContent='Teste Zugang …';
+const r=await fetch('/v1/setup/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({region:$('r').value,bucket:$('b').value.trim(),ak:$('a').value.trim(),sk:$('s').value.trim()})});
+const j=await r.json().catch(()=>({}));$('m').innerHTML=r.ok?'✅ Fertig – erstes Backup läuft, danach jede Nacht. Diese Seite ist jetzt geschlossen.':'⚠ '+(j.error||r.status)};</script></body></html>`;
+route('GET', '/setup/backup', async (req, u, m, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(bkCfg() ? '<p style="font:16px system-ui">✅ Backup ist eingerichtet' + (BK.last ? ' – letztes: ' + new Date(BK.last).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '') + (BK.err ? ' – Fehler: ' + BK.err.replace(/</g, '') : '') + '</p>' : BK_HTML);
+}, true);
+route('POST', '/v1/setup/backup', async (req) => {
+  if (bkCfg()) throw Object.assign(new Error('schon eingerichtet'), { code: 409 });
+  const b = await body(req, 5e3);
+  const cfg = { region: ['fsn1', 'nbg1', 'hel1'].includes(b.region) ? b.region : 'fsn1', bucket: String(b.bucket || '').trim(), ak: String(b.ak || '').trim(), sk: String(b.sk || '').trim() };
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(cfg.bucket)) throw Object.assign(new Error('Bucket-Name ungültig'), { code: 400 });
+  if (!/^[A-Za-z0-9]{10,64}$/.test(cfg.ak) || cfg.sk.length < 16 || cfg.sk.length > 128) throw Object.assign(new Error('Zugangsschlüssel unvollständig'), { code: 400 });
+  cfg.endpoint = cfg.region + '.your-objectstorage.com';
+  try { await s3(cfg, 'PUT', 'metasnow-backup/test.txt', Buffer.from('MetaSnow Backup-Test ' + new Date().toISOString())); }
+  catch (e) { throw Object.assign(new Error('Zugang klappt nicht: ' + e.message), { code: 400 }); }
+  await s3(cfg, 'DELETE', 'metasnow-backup/test.txt').catch(() => {});
+  fs.writeFileSync(BKF, JSON.stringify(cfg), { mode: 0o600 });
+  backupNow();
+  return { ok: true };
+}, true);
+
 
 // ---------- Einmalige Einrichtung des Push-Schlüssels ----------
 // Seite /setup/apns: Schlüssel-Datei (.p8) aus dem Apple-Developer-Konto hochladen. Funktioniert nur, solange noch kein Schlüssel
