@@ -85,6 +85,12 @@ body.lpOpen #meBtn,body.lpOpen #rtBtn,body.lpOpen #tkBtn,body.lpOpen #frBtn{visi
 #wkBar .wkbN{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:1px 22px 6px 2px;cursor:pointer}
 #wkBar .wkbB{display:flex;gap:5px}#wkBar .wkbB button{flex:1;font:inherit;font-size:12px;padding:6px 3px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);cursor:pointer;white-space:nowrap}
 #wkBar .wkbX{position:absolute;right:3px;top:2px;background:none;border:0;color:var(--mut);font-size:14px;padding:4px 6px;cursor:pointer}
+.fkChips{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:6px 0}.fkChips button,.fkTop button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:6px 7px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.fkChips button.on,.fkTop button.on{background:#7cc4ff;color:#0b1a2b;border-color:#7cc4ff;font-weight:600}.fkTop{display:flex;gap:5px;align-items:center;margin:2px 0 6px}.fkTop button{text-align:center;flex:1}
+#rank small.why{display:block;color:var(--mut);font-size:11.5px;margin-top:1px;line-height:1.3}
+#tipBox{background:linear-gradient(135deg,rgba(255,211,77,.16),rgba(124,196,255,.12));border:1px solid rgba(255,211,77,.45);border-radius:12px;padding:9px 11px;margin:0 0 10px;cursor:pointer}
+.tipH{font-size:12px;color:var(--mut)}.tipN{display:flex;align-items:baseline;gap:6px;margin-top:2px}.tipN b{font:700 20px 'Barlow Condensed',sans-serif;color:var(--ink)}.tipN small{color:var(--mut)}
+.tipS{margin-left:auto;background:#3fd17a;color:#0b1a2b;font-weight:700;border-radius:8px;padding:1px 7px;font-size:13px}.tipS::after{content:' Pkt'}.tipW{font-size:12.5px;margin-top:3px;color:var(--ink)}
 .pbH{font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.2px;margin:12px 0 6px;color:var(--ink)}.pbGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pbC{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:7px 9px}.pbL{font-size:11.5px;color:var(--mut);line-height:1.25}.pbV{font:700 22px 'Barlow Condensed',sans-serif;color:var(--ink);margin-top:2px}.pbV small{font-size:13px;color:var(--mut)}.pbD{font-size:10.5px;color:var(--mut)}
 .pbTot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pbTot>div{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 7px}.pbTot b{display:block;font:700 17px 'Barlow Condensed',sans-serif;color:var(--ink)}.pbTot span{font-size:11px;color:var(--mut)}.pbTot small{font-size:13px;color:var(--mut)}
@@ -389,6 +395,7 @@ body.tkon #startBox{display:none!important}
   <ul id="sugg" role="listbox" style="display:none;position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#0f2034;border:1px solid var(--line);border-radius:10px;z-index:30;max-height:320px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)"></ul>
  </div>
  <div class="seg" id="xpSeg" role="radiogroup" aria-label="Ansicht"><button data-x="0" role="radio">Einfach</button><button data-x="1" role="radio">🔬 Experte</button></div>
+ <div id="tipBox" role="button" style="display:none"></div>
  <label class="t" id="modesLbl">Was anzeigen &amp; filtern? <span style="font-weight:400;color:var(--mut)">(antippen = an/aus, dann Von–bis einstellen)</span></label>
  <div id="rngBox" class="rngBox"></div>
  <div class="seg" id="modes"></div>
@@ -2426,8 +2433,18 @@ const MODES={
  pass:{name:"Skipass-Preis (Tageskarte Erwachsene)",short:"Skipass €",unit:"€",min:0,max:120,step:1,def:0,stops:[[35,'#3fbf6a'],[55,'#b6e36a'],[70,'#ffd34d'],[82,'#ff9a3d'],[95,'#ff4f5e']],desc:false,dec:0,hmin:0,hmax:110},
  cost:{name:"Gesamtkosten pro Person (Skipass + Sprit + Vignette + Maut)",short:"Gesamt­kosten €",unit:"€",min:0,max:600,step:10,def:0,stops:[[60,'#3fbf6a'],[110,'#b6e36a'],[150,'#ffd34d'],[200,'#ff9a3d'],[280,'#ff4f5e']],desc:false,dec:0,hmin:0,hmax:400},
  sfl:{name:"Schneefallgrenze (darüber Schnee statt Regen)",short:"Schneefallgrenze",unit:"m",min:0,max:4000,step:100,def:0,stops:[[500,'#6a4bff'],[1000,'#3a7dff'],[1500,'#7cc4ff'],[2000,'#eef6ff'],[2500,'#ffd34d'],[3200,'#ff7a3d']],desc:false,dec:0,hmax:4000},
- sq:{name:"Schneequalität auf der Piste (Schätzung)",short:"Schneequalität",unit:"%",min:0,max:100,step:5,def:0,stops:[[0,'#ff5a5a'],[35,'#ff9f43'],[50,'#ffd84d'],[65,'#a6d96a'],[80,'#3fd17a']],desc:true,dec:0,hmax:100},
+ sq:{name:"Pistenqualität (Schätzung, Schneequalität in %)",short:"Pistenqualität %",unit:"%",min:0,max:100,step:5,def:0,stops:[[0,'#ff5a5a'],[35,'#ff9f43'],[50,'#ffd84d'],[65,'#a6d96a'],[80,'#3fd17a']],desc:true,dec:0,hmax:100},
  pS15:{name:"Chance auf ≥ 15 cm Neuschnee am gewählten Tag (Berg)",short:"Chance ≥15 cm",unit:"%",min:0,max:100,step:5,def:0,stops:[[0,'#55606e'],[10,'#9fd3ff'],[30,'#5aa8ff'],[50,'#2f7bff'],[70,'#7a2bd6'],[90,'#ff4f9a']],desc:true,dec:0,hmax:100},
+ fokus:{name:"Beste Skigebiete für deinen Fokus (Punkte)",short:"🏆 Beste Skigebiete",unit:"Pkt",min:0,max:100,step:5,def:0,stops:[[0,'#55606e'],[35,'#ff9f43'],[55,'#ffd84d'],[70,'#a6d96a'],[85,'#3fd17a']],desc:true,dec:0,hmax:100},
+ wxk:{name:"Wetter am gewählten Tag (9–17 Uhr)",short:"Wetter",unit:"",min:0,max:8,step:1,def:0,stops:[[0,'#b44dff'],[1,'#2f4bd6'],[2,'#5aa8ff'],[3,'#eaf3ff'],[4,'#6f7f93'],[5,'#9fb3c8'],[6,'#ffe9a0'],[7,'#ffd34d'],[8,'#ffab2e']],desc:true,dec:0,hmin:0,hmax:8,
+  labels:['⛈ Gewitter','🌧 Starkregen','🌦 Regen','🌨 Schneefall','🌫 Nebel / trüb','☁️ Bewölkt','⛅ Leicht bewölkt','🌤 Sonnig','☀️ Kaiserwetter'],ticks:['⛈','🌧','🌦','🌨','🌫','☁️','⛅','🌤','☀️']},
+ sqk:{name:"Pistenqualität (Schätzung, mittags)",short:"Pistenqualität",unit:"",min:0,max:4,step:1,def:0,stops:[[0,'#ff5a5a'],[1,'#ff9f43'],[2,'#ffd84d'],[3,'#a6d96a'],[4,'#3fd17a']],desc:true,dec:0,hmin:0,hmax:4,labels:['🧊 Schlecht','😐 Mäßig','🙂 Okay','👍 Gut','✨ Top']},
+ kmq:{name:"Pisten-km in guter Qualität (geschätzt)",short:"Km gute Pisten",unit:"km",min:0,max:400,step:5,def:0,stops:[[0,'#55606e'],[10,'#9be7a0'],[40,'#3fbf6a'],[100,'#1f9e56'],[200,'#0f7a44']],desc:true,dec:0,hmax:300},
+ nsk:{name:"Neuschnee der letzten 3 Tage",short:"Neuschnee",unit:"",min:0,max:5,step:1,def:0,stops:[[0,'#55606e'],[1,'#9fd3ff'],[2,'#5aa8ff'],[3,'#2f7bff'],[4,'#7a2bd6'],[5,'#ff4f9a']],desc:true,dec:0,hmin:0,hmax:5,labels:['Kein Neuschnee','Wenig (bis 5 cm)','Etwas (5–15 cm)','Viel (15–30 cm)','❄️ Powder (30–60 cm)','❄️❄️ Mega-Dump (60+ cm)']},
+ dpk:{name:"Schneelage (Schneehöhe am Berg)",short:"Schneelage",unit:"",min:0,max:5,step:1,def:0,stops:[[0,'#55606e'],[1,'#9fd3ff'],[2,'#5aa8ff'],[3,'#2f7bff'],[4,'#1b3fbf'],[5,'#7a2bd6']],desc:true,dec:0,hmin:0,hmax:5,labels:['Kaum Schnee (unter 20 cm)','Dünn (20–50 cm)','Okay (50–100 cm)','Gut (100–150 cm)','Sehr gut (150–250 cm)','Top (über 250 cm)']},
+ szk:{name:"Größe des Skigebiets (Pisten-km)",short:"Größe",unit:"",min:0,max:4,step:1,def:0,stops:[[0,'#55606e'],[1,'#9fd3ff'],[2,'#5aa8ff'],[3,'#2f7bff'],[4,'#1b4fd6']],desc:true,dec:0,hmin:0,hmax:4,labels:['Klein (unter 25 km)','Mittel (25–60 km)','Groß (60–120 km)','Sehr groß (120–250 km)','Riesig (über 250 km)']},
+ hik:{name:"Höhe (höchste Bergstation)",short:"Höhe",unit:"",min:0,max:4,step:1,def:0,stops:[[0,'#55606e'],[1,'#9fd3ff'],[2,'#5aa8ff'],[3,'#2f7bff'],[4,'#7a2bd6']],desc:true,dec:0,hmin:0,hmax:4,labels:['Bis 1.800 m','1.800–2.300 m','2.300–2.800 m','2.800–3.300 m','Über 3.300 m / Gletscher']},
+ hut:{name:"Hütten & Bergrestaurants im Skigebiet",short:"Hütten",unit:"",min:0,max:4,step:1,def:0,stops:[[0,'#55606e'],[1,'#ffe9a0'],[2,'#ffd34d'],[3,'#ffab2e'],[4,'#ff7a3d']],desc:true,dec:0,hmin:0,hmax:4,labels:['Keine','Wenige (1–4)','Einige (5–12)','Viele (13–25)','Sehr viele (über 25)']},
  fl:{name:"Nullgradgrenze",short:"0°-Grenze",unit:"m",min:0,max:4500,step:100,def:0,stops:[[500,'#6a4bff'],[1000,'#3a7dff'],[1500,'#7cc4ff'],[2000,'#eef6ff'],[2500,'#ffd34d'],[3500,'#ff7a3d']],desc:false,dec:0,hmax:4500}
 };
 const MODELS={mean:"Mittel",icon_seamless:"ICON",ecmwf_ifs025:"ECMWF",gfs_seamless:"GFS",meteofrance_seamless:"Météo-Fr."};
@@ -2723,7 +2740,50 @@ const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function colorFor(mode,v){const st=MODES[mode].stops;if(!isFinite(v))return '#55606e';if(v<=st[0][0])return st[0][1];
  for(let i=1;i<st.length;i++)if(v<=st[i][0]){const f=(v-st[i-1][0])/(st[i][0]-st[i-1][0]),a=hex(st[i-1][1]),b=hex(st[i][1]);return '#'+a.map((x,k)=>Math.round(x+(b[k]-x)*f).toString(16).padStart(2,'0')).join('')}
  return st[st.length-1][1]}
-function val(r,t,mode){if(mode==='open'){const L=liftInfo(r,t);return ['open','plan'].includes(L.state)?1:['closed','pre','post'].includes(L.state)?0:NaN}if(mode==='km'){const L=liftInfo(r,t);return L.km??NaN}if(mode==='elLo'||mode==='elHi'){const e=BUNDLE.elev&&BUNDLE.elev[r.n];return mode==='elLo'?(e?e[0]:NaN):(e?e[1]:r.el||NaN)}if(mode==='kmt'){const x=RES[r.n],o=OSMKM[r.n];return x&&x[3]?x[3]:o?o[0]:NaN}if(mode==='cost'){const c=costOf(r);return c&&c.total!=null?c.total:NaN}if(mode==='pass'){const c=costOf(r);return c&&c.pass!=null?c.pass:passOnly(r)}if(!r.h)return NaN;const h=r.h;
+// ---------- Kategorien & Empfehlung (vor allem „Einfach“) ----------
+const cl01=x=>Math.max(0,Math.min(1,x));
+const catOf=(v,th)=>{if(!isFinite(v))return NaN;let c=0;while(c<th.length&&v>=th[c])c++;return c};
+// Stunden des gewählten Tages zwischen 9 und 17 Uhr (für Tagesurteile wie „Kaiserwetter“)
+function dayIdx(t){const k=new Date(S.T[t]).toDateString(),o=[];for(let i=Math.max(0,t-30);i<Math.min(S.T.length,t+30);i++){const x=new Date(S.T[i]);if(x.toDateString()===k&&x.getHours()>=9&&x.getHours()<=16)o.push(i)}return o}
+// Mittags des gewählten Tages (Pistenqualität ist am Abend/in der Nacht nicht aussagekräftig)
+function midT(t){const d=new Date(S.T[t]),i=t-d.getHours()+12;return i>=0&&i<S.T.length?i:t}
+function wxCat(r,t){const h=r.h;if(!h||!h.temp)return NaN;const I=dayIdx(t);if(!I.length)return NaN;const key=I[0]+'|'+S.lvl+'|'+S.model+'|'+(S.mix||[]).join();h._wk=h._wk||{};if(h._wk[key]!=null)return h._wk[key];
+ let sun=0,sn=0,cl=0,cn=0,rain=0,rmax=0,snow=0,fog=0,vn=0,storm=0,gmax=0;
+ for(const i of I){const p=h.pr&&h.pr[i],T=h.temp[i];if(p!=null){if(T!=null&&T>0.5){rain+=p;rmax=Math.max(rmax,p)}else snow+=p}
+  if(h.sun&&h.sun[i]!=null){sun+=h.sun[i]/3600;sn++}if(h.cloud&&h.cloud[i]!=null){cl+=h.cloud[i];cn++}if(h.view&&h.view[i]!=null){vn++;if(h.view[i]===0)fog++}
+  if(h.wc&&h.wc[i]>=95)storm=1;if(h.gust&&h.gust[i]!=null)gmax=Math.max(gmax,h.gust[i])}
+ const cm=cn?cl/cn:null,sf=sn?sun/sn:null;let c;
+ if(storm)c=0;else if(rmax>=3||rain>=12)c=1;else if(rain>=1.5)c=2;else if(snow>=3)c=3;else if(vn&&fog/vn>=.5)c=4;
+ else if(sf!=null)c=sf>=.85&&(cm==null||cm<25)&&gmax<60?8:sf>=.6?7:sf>=.3?6:5;
+ else if(cm!=null)c=cm<15?8:cm<35?7:cm<65?6:5;else c=NaN;
+ return h._wk[key]=c}
+function areaOf(r){if(r._area!==undefined)return r._area;const o=OSMKM[r.n],A=(BUNDLE.areas||[]).filter(a=>a[4]==='a');if(!A.length)return null;let an=o&&A.some(a=>a[0]===o[1])?o[1]:null;
+ if(!an){let bd=1e9;for(const a of A){const d0=hutKm(r.lon,r.lat,a[1],a[2]),d=d0/(1+Math.sqrt(Math.max(0,a[3]))/4);if(d<bd&&d0<4+1.3*Math.sqrt(Math.max(0,a[3]))){bd=d;an=a[0]}}}return r._area=an}
+function hutCount(r){if(!HUT.d)return NaN;if(r._hutN!=null&&r._hutD===HUT.d)return r._hutN;const an=areaOf(r);r._hutD=HUT.d;return r._hutN=an?hutsOfArea(an).length:0}
+// Fokus: Gewichte der Teilwerte (W Wetter, Q Pistenqualität, N Neuschnee, D Schneelage, O km gute Pisten, H Höhe, Z Größe, U Hütten, P Preis)
+const FOCUS=[['all','🏆','Alles zusammen'],['go','🚗','Lohnt die Fahrt'],['wx','☀️','Bestes Wetter'],['snow','❄️','Bester Schnee'],['pow','🌨','Powder'],['piste','🎿','Beste Pisten'],['safe','🏔','Schneesicher'],['big','🗺','Großes Gebiet'],['hut','🍺','Hütten'],['cheap','💶','Günstig']];
+const FW={all:{W:.25,Q:.2,N:.1,D:.1,O:.15,H:.05,Z:.1,U:.05},wx:{W:.7,Q:.1,O:.1,Z:.1},snow:{Q:.35,N:.25,D:.2,W:.1,O:.1},pow:{N:.7,W:.15,Q:.15},piste:{O:.45,Q:.3,Z:.15,W:.1},
+ safe:{H:.4,D:.35,Q:.25},big:{Z:.6,O:.25,W:.15},hut:{U:.55,W:.25,Z:.2},cheap:{P:.5,W:.2,Q:.15,O:.15}};
+S.focus=(()=>{try{return localStorage.getItem('asr_focus')||'all'}catch(e){return 'all'}})();if(!FOCUS.some(f=>f[0]===S.focus))S.focus='all';
+S.topN=(()=>{try{const v=localStorage.getItem('asr_topn');return v==null?10:+v}catch(e){return 10}})();
+function fParts(r,t){const tm=midT(t),q=r.h?sqFor(r,tm):null,w=val(r,t,'wxk'),n=val(r,t,'d72'),d=val(r,t,'depth'),o=val(r,t,'kmq'),hi=val(r,t,'elHi'),z=val(r,t,'kmt'),u=hutCount(r),pa=val(r,t,'pass'),op=val(r,tm,'open');
+ return {w,q,n,d,o,hi,z,u,pa,op,c:{W:isFinite(w)?w/8:NaN,Q:q?q.q/100:NaN,N:isFinite(n)?cl01(n/40):NaN,D:isFinite(d)?cl01(d/180):NaN,O:isFinite(o)?cl01(o/120):NaN,H:isFinite(hi)?cl01((hi-1600)/1600):NaN,
+  Z:isFinite(z)?cl01(z/200):NaN,U:isFinite(u)?cl01(u/25):NaN,P:isFinite(pa)?1-cl01((pa-40)/45):NaN}}}
+function fScore(r,t,f){f=f||S.focus;const P=fParts(r,t),W=FW[f==='go'?'all':f]||FW.all;let s_=0,ws=0;for(const k in W){const v=P.c[k];if(isFinite(v)){s_+=W[k]*v;ws+=W[k]}}if(!ws)return NaN;let sc=100*s_/ws;
+ if(P.op===0)sc*=.25;   // geschlossen: nach hinten
+ if(f==='go'&&r.dur!=null)sc*=.4+.6*cl01(1-(r.dur/3600-1)/5);   // je kürzer die Fahrt, desto mehr lohnt es sich (ab 6 h kaum noch)
+ return Math.round(sc)}
+// Warum? – die stärksten Punkte in Worten (z. B. „☀️ Kaiserwetter · ✨ Pulver · 🚗 1 h 40“)
+function fWhy(r,t,f){f=f||S.focus;const P=fParts(r,t),out=[];if(P.op===0)out.push([9,'⛔ geschlossen']);
+ const W=FW[f==='go'?'all':f]||FW.all,add=(k,ok,txt)=>{if(ok)out.push([(W[k]||.05)*(P.c[k]||0),txt])};
+ add('W',P.w>=6,MODES.wxk.labels[P.w]);add('Q',P.c.Q>=.65,(P.c.Q>=.8?'✨ ':'👍 ')+'Piste '+(r.h&&sqFor(r,midT(t))||{}).lab);
+ add('N',P.n>=10,'❄️ '+Math.round(P.n)+' cm Neuschnee');add('D',P.d>=120,'⛰ gute Schneelage');add('O',P.o>=40,'🎿 ~'+Math.round(P.o)+' km gute Pisten');
+ add('Z',P.z>=120,'🗺 großes Gebiet');add('H',P.hi>=2800,'🏔 hoch gelegen');add('U',P.u>=12,'🍺 '+P.u+' Hütten');add('P',P.pa<=50,'💶 Skipass '+Math.round(P.pa)+' €');
+ if(P.w<=2&&isFinite(P.w))out.push([.5,MODES.wxk.labels[P.w]]);
+ out.sort((a,b)=>b[0]-a[0]);const L=out.slice(0,3).map(x=>x[1]);if((f==='go'||f==='all')&&r.dur!=null)L.push('🚗 '+fmtDrive(r));return L.join(' · ')}
+function val(r,t,mode){if(mode==='szk')return catOf(val(r,t,'kmt'),[25,60,120,250]);if(mode==='hik')return catOf(val(r,t,'elHi'),[1800,2300,2800,3300]);if(mode==='hut')return catOf(hutCount(r),[1,5,13,26]);
+ if(mode==='fokus')return fScore(r,t);if(mode==='kmq'){const L=liftInfo(r,midT(t)),q=r.h?sqFor(r,midT(t)):null;if(L.km==null||!q||!q.res.length)return NaN;return L.km*q.res.filter(x=>x.q>=65).length/q.res.length}
+ if(mode==='open'){const L=liftInfo(r,t);return ['open','plan'].includes(L.state)?1:['closed','pre','post'].includes(L.state)?0:NaN}if(mode==='km'){const L=liftInfo(r,t);return L.km??NaN}if(mode==='elLo'||mode==='elHi'){const e=BUNDLE.elev&&BUNDLE.elev[r.n];return mode==='elLo'?(e?e[0]:NaN):(e?e[1]:r.el||NaN)}if(mode==='kmt'){const x=RES[r.n],o=OSMKM[r.n];return x&&x[3]?x[3]:o?o[0]:NaN}if(mode==='cost'){const c=costOf(r);return c&&c.total!=null?c.total:NaN}if(mode==='pass'){const c=costOf(r);return c&&c.pass!=null?c.pass:passOnly(r)}if(!r.h)return NaN;const h=r.h;
  switch(mode){case 'cum':{const a=S.day0??S.now,b=Math.max(a,t);return h.pre[b+1]-h.pre[a]}
   case 'd24':{const a=Math.max(0,t-23);return h.pre[t+1]-h.pre[a]}
   case 'precip':{const v=h.pr&&h.pr[t];return v==null?NaN:v}
@@ -2732,6 +2792,10 @@ function val(r,t,mode){if(mode==='open'){const L=liftInfo(r,t);return ['open','p
   case 'storm':{if(!h.wc)return NaN;let w=null,cp=null;for(let i=Math.max(0,t-2);i<=Math.min(h.wc.length-1,t+2);i++){if(h.wc[i]!=null)w=Math.max(w??0,h.wc[i]);if(h.cape&&h.cape[i]!=null)cp=Math.max(cp??0,h.cape[i])}if(w==null&&cp==null)return NaN;return w>=95?2:(cp!=null&&cp>=800)||w>=80&&cp>=300?1:0}
   case 'wx':{const w=h.wc&&h.wc[t];if(w==null)return NaN;return w>=95?6:(w>=71&&w<=77)||w===85||w===86?5:(w>=51&&w<=67)||(w>=80&&w<=82)?4:w===45||w===48?3:w===3?2:w===1||w===2?1:0}
   case 'd72':{const a=Math.max(0,t-71);return h.pre[t+1]-h.pre[a]}
+  case 'nsk':return catOf(h.pre[t+1]-h.pre[Math.max(0,t-71)],[1,5,15,30,60]);
+  case 'dpk':{const d=h.depth[t];return d==null?NaN:catOf(d*100,[20,50,100,150,250])}
+  case 'wxk':return wxCat(r,t);
+  case 'sqk':{const q=sqFor(r,midT(t));return q?catOf(q.q,[35,50,65,80]):NaN}
   case 'dump':{const a=S.now,b=Math.max(a,t);return h.pre[b+1]-h.pre[a]}
   case 'depth':{const d=h.depth[t];return d==null?NaN:d*100}
   case 'avi':{const a=aviAt(r,t);return a?a.max:NaN}
@@ -3520,6 +3584,7 @@ function render(jump){if(typeof sunOnPistes==='function'&&sunOnPistes())sunTick(
  const diff=Math.round((S.T[t]-S.T[S.now])/3600e3);
  $('tlabel').innerHTML=dtf.format(S.T[t])+'<small>'+(S.sel.includes('dump')&&diff>0?'❄️ Summe ab jetzt · ':'')+(diff===0?'jetzt':'in '+(diff>=24?(diff/24).toFixed(diff%24?1:0).replace('.',DEC)+' Tagen':diff+' Std.'))+'</small>';document.querySelectorAll('#days button').forEach(b=>b.classList.toggle('on',S.now+(+b.dataset.d)*24===t));
  const pts=[],cl=[],list=[];geo=[];
+ S._fcut=null;if(S.sel.includes('fokus')&&S.topN>0){const sc=[];for(const r of R){if(!(S.countries.has(r.c)&&r.h&&r.mOk!==false&&(S.fDrive>=12||(r.dur!=null&&r.dur/3600<=S.fDrive))&&costPass(r)))continue;const x=S._fcut;S._fcut=null;const ok=rangePass(r,t);S._fcut=x;if(!ok)continue;const v=val(r,t,'fokus');if(isFinite(v))sc.push(v)}sc.sort((a,b)=>b-a);S._fcut=sc.length>S.topN?sc[S.topN-1]:null}
  for(const r of R){
   const driveOk=S.fDrive>=12||(r.dur!=null&&r.dur/3600<=S.fDrive);const ok=S.countries.has(r.c)&&r.h&&driveOk&&r.mOk!==false;const fav=isFav(r),fx=S.favAll&&fav&&!!r.h;const v=(ok||fx)?val(r,t,m):NaN;const ds=ok?val(r,t,'depth'):NaN;const pass=ok&&(S.none||isFinite(v))&&rangePass(r,t)&&val(r,t,'d24')>=S.fSnow&&(S.fDepth===0||ds>=S.fDepth)&&(S.fDrive>=12||(r.dur!=null&&r.dur/3600<=S.fDrive))&&(S.fTemp>=15||r.h.temp[t]<=S.fTemp)&&(S.fGust>=150||r.h.gust[t]<=S.fGust)&&(S.fCloud>=100||r.h.cloud[t]<=S.fCloud)&&(S.fKm===0||(liftInfo(r,t).km||0)>=S.fKm)&&(!S.fOpen||['open','plan'].includes(liftInfo(r,t).state))&&(!S.fNoFog||r.h.view[t]!==0)&&(!S.fAbove||r.h.view[t]>=2)&&costPass(r);
   const show=pass||fx;tgt[r.i]=show&&!S.none&&isFinite(v)?heightOf(v,M):0;const cc=S.none?stCol(r,t):colorFor(m,v);
@@ -3556,8 +3621,9 @@ function render(jump){if(typeof sunOnPistes==='function'&&sunOnPistes())sunTick(
  R.forEach(r=>{const p=pills[r.i],g=geo[r.i];p.cand=!!(g&&g.pass);
   if(p.cand){p.col=g.col;p.html=pillFav0(r)+(S.none?r.n+(r.dur!=null&&S.fDrive<12?'<b>'+fmtDrive(r)+'</b>':''):(m==='avi'?roseSVG(aviAt(r,t).lv,18)+' ':'')+r.n+'<b>'+fmt(val(r,t,m),m)+'</b>')}});
  pillLayout();favListUpd(t,m,false);
- $('rtitle').textContent=S.none?'Nächste Skigebiete ('+list.length+' Treffer)':({precip:'Stärkster Niederschlag jetzt',storm:'Höchstes Gewitterrisiko',wx:'Bestes Wetter',pre24:'Meister Niederschlag (24 h)',sun:'Sonnigste Orte (Sonnenstunden)',open:'Offene Skigebiete',kmt:'Größte Skigebiete (Pisten-km gesamt)',elHi:'Höchstgelegene Skigebiete (höchstes Liftende)',elLo:'Höchste Talstationen (tiefster Liftstart)',pass:'Günstigster Skipass',cost:'Günstigste Orte (Gesamtkosten pro Person)',avi:'Höchste geschätzte Lawinengefahr',km:'Meiste wahrscheinlich offene Pisten-km',wind:'Windstillste Orte',view:'Beste Sicht am Gipfel',base:'Höchste Wolkenbasis',d24:'Meister Neuschnee (24 h)',dump:'❄️ Dump-Radar: meister Neuschnee bis zum gewählten Zeitpunkt',depth:'Höchste Schneehöhe',cloud:'Sonnigste Orte',temp:'Kälteste Orte',fl:'Tiefste Nullgradgrenze'})[m]+' ('+list.length+' Treffer)';
- $('rank').innerHTML=list.slice(0,12).map(([r,v],i)=>'<li data-i="'+r.i+'"><span class="dot" style="background:'+(S.none?stCol(r,t):colorFor(m,v))+'"></span><span>'+(i+1)+'. '+(isFav(r)?'<span style="color:#ffd34d">★</span> ':'')+r.n+' <small style="color:var(--mut)">'+r.c+(r.dur!=null&&!S.none?' · 🚗 '+fmtDrive(r):'')+'</small></span><span class="v">'+(S.none?(r.dur!=null?fmtDrive(r):''):fmt(v,m))+'</span></li>').join('')||'<li style="display:block;cursor:default;color:var(--mut)">Kein Ort erfüllt den Filter. Slider runter oder Zeitpunkt weiter in die Zukunft.</li>';
+ $('rtitle').textContent=S.none?'Nächste Skigebiete ('+list.length+' Treffer)':({precip:'Stärkster Niederschlag jetzt',storm:'Höchstes Gewitterrisiko',wx:'Bestes Wetter',pre24:'Meister Niederschlag (24 h)',sun:'Sonnigste Orte (Sonnenstunden)',open:'Offene Skigebiete',kmt:'Größte Skigebiete (Pisten-km gesamt)',elHi:'Höchstgelegene Skigebiete (höchstes Liftende)',elLo:'Höchste Talstationen (tiefster Liftstart)',pass:'Günstigster Skipass',cost:'Günstigste Orte (Gesamtkosten pro Person)',avi:'Höchste geschätzte Lawinengefahr',km:'Meiste wahrscheinlich offene Pisten-km',wind:'Windstillste Orte',fokus:'🏆 Beste Skigebiete – '+(FOCUS.find(f=>f[0]===S.focus)||FOCUS[0])[2],wxk:'Bestes Wetter am gewählten Tag',sqk:'Beste Pistenqualität',kmq:'Meiste km in guter Qualität',nsk:'Meister Neuschnee (3 Tage)',dpk:'Beste Schneelage',szk:'Größte Skigebiete',hik:'Höchstgelegene Skigebiete',hut:'Meiste Hütten',view:'Beste Sicht am Gipfel',base:'Höchste Wolkenbasis',d24:'Meister Neuschnee (24 h)',dump:'❄️ Dump-Radar: meister Neuschnee bis zum gewählten Zeitpunkt',depth:'Höchste Schneehöhe',cloud:'Sonnigste Orte',temp:'Kälteste Orte',fl:'Tiefste Nullgradgrenze'})[m]+' ('+list.length+' Treffer)';
+ $('rank').innerHTML=list.slice(0,m==='fokus'?Math.max(12,S.topN||25):12).map(([r,v],i)=>'<li data-i="'+r.i+'"><span class="dot" style="background:'+(S.none?stCol(r,t):colorFor(m,v))+'"></span><span>'+(i+1)+'. '+(isFav(r)?'<span style="color:#ffd34d">★</span> ':'')+r.n+' <small style="color:var(--mut)">'+r.c+(r.dur!=null&&!S.none&&m!=='fokus'?' · 🚗 '+fmtDrive(r):'')+'</small>'+(m==='fokus'?'<small class="why">'+fWhy(r,t)+'</small>':'')+'</span><span class="v">'+(S.none?(r.dur!=null?fmtDrive(r):''):fmt(v,m))+'</span></li>').join('')||'<li style="display:block;cursor:default;color:var(--mut)">Kein Ort erfüllt den Filter. Slider runter oder Zeitpunkt weiter in die Zukunft.</li>';
+ tipUpd(t);
  if(jump)cur.set(tgt);
  cancelAnimationFrame(anim);const from=Float32Array.from(cur),t0=performance.now(),dur=jump?0:420;
  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,3);
@@ -3570,9 +3636,15 @@ function render(jump){if(typeof sunOnPistes==='function'&&sunOnPistes())sunTick(
  drawField(false);
 }
 map.on('zoomend',()=>render(true));
+// Tipp oben im Menü: welches Skigebiet sich am gewählten Tag am meisten lohnt (mit Fahrzeit, wenn ein Startort da ist)
+function tipUpd(t){const el=$('tipBox');if(!el)return;if(!S.loaded){el.style.display='none';return}const f=R.some(r=>r.dur!=null)?'go':'all';let best=null,bv=-1;
+ for(const r of R){if(!S.countries.has(r.c)||!r.h||r.mOk===false)continue;const v=fScore(r,t,f);if(isFinite(v)&&v>bv){bv=v;best=r}}
+ if(!best){el.style.display='none';return}const d=new Date(S.T[t]),today=new Date(S.T[S.now]).toDateString()===d.toDateString();
+ el.innerHTML='<div class="tipH">💡 <span>'+(today?'Heute':d.toLocaleDateString(LOC||'de-DE',{weekday:'long',day:'numeric',month:'numeric'}))+'</span> <span>lohnt sich am meisten:</span></div><div class="tipN"><b class="notr">'+best.n+'</b> <small>'+best.c+'</small><span class="tipS">'+bv+'</span></div><div class="tipW">'+fWhy(best,t,f)+'</div>';
+ el.dataset.i=best.i;el.style.display='block'}
 function legend(){['ltitle','lbar','lticks'].forEach(id=>$(id).style.display=S.none?'none':'');if(S.none){$('lnote').style.display='none';return}const M=MODES[S.mode],st=M.stops,lo=st[0][0],hi=st[st.length-1][0];
  $('lbar').style.background='linear-gradient(90deg,'+st.map(([v,c])=>c+' '+((v-lo)/(hi-lo)*100).toFixed(1)+'%').join(',')+')';
- $('lticks').innerHTML=M.labels?M.labels.map(x=>'<span>'+x+'</span>').join(''):st.filter((_,i)=>i%2===0||i===st.length-1).map(([v])=>'<span>'+v+'</span>').join('');
+ $('lticks').innerHTML=M.labels?(M.ticks||M.labels).map(x=>'<span>'+x+'</span>').join(''):st.filter((_,i)=>i%2===0||i===st.length-1).map(([v])=>'<span>'+v+'</span>').join('');
  let nt='';if(S.model!=='mean'){const mk=S.mode,lack=MFB[mk]&&R.filter(r=>r.h&&r.mOk!==false).some(r=>r.fb&&r.fb[mk]);const nm=mdlName(S.model).split(' · ')[0];
   if(lack)nt+='<span>'+nm+'</span><span> liefert diesen Wert nicht – die Karte zeigt hier „Empfohlen“.</span> ';
   if(['base','view'].includes(mk))nt+='<span>Wolkenhöhen kommen immer aus mehreren Modellen (Median).</span> ';
@@ -4935,19 +5007,27 @@ async function ptWx(ll,name,keep,elv,va){ptMarker(ll);const vaUp=x=>{if(va&&x){O
 
 // ---------- Bedienung ----------
 // Filter nach Themen gruppiert
-const MGRP=[['☁️ Wolken & Sicht',['view','base','cloud']],['❄️ Schnee',['d24','dump','pS15','sq','depth','sfl']],['🌤 Wetter',['wx','sun','temp','precip','pre24','storm','wind','fl']],['⚠️ Lawinen',['avi']],['🎿 Skigebiet',['open','km','kmt','elLo','elHi']],['💶 Kosten',['pass','cost']]];
-{const inG=new Set(MGRP.flatMap(g=>g[1])),rest=Object.keys(MODES).filter(k=>!inG.has(k));
- $('modes').innerHTML=MGRP.map(([g,ks])=>'<div class="mg">'+g+'</div>'+ks.filter(k=>MODES[k]).map(k=>'<button data-m="'+k+'">'+MODES[k].short+'</button>').join('')).join('')+(rest.length?'<div class="mg">…</div>'+rest.map(k=>'<button data-m="'+k+'">'+MODES[k].short+'</button>').join(''):'')}
+const MGRP=[['🏆 Empfehlung',['fokus']],['☁️ Wolken & Sicht',['view','base','cloud']],['❄️ Schnee & Pisten',['d24','dump','pS15','sq','sqk','kmq','depth','sfl']],['🌤 Wetter',['wxk','wx','sun','temp','precip','pre24','storm','wind','fl']],['⚠️ Lawinen',['avi']],['🎿 Skigebiet',['open','km','kmt','elLo','elHi','hut']],['💶 Kosten',['pass','cost']]];
+// Einfach: wenige, verständliche Kategorien statt Messwerte
+const MGRP_EZ=[['🏆 Empfehlung',['fokus']],['🌤 Wetter & Sicht',['wxk','view','temp']],['❄️ Schnee & Pisten',['sqk','kmq','nsk','dpk','dump']],['🎿 Skigebiet',['open','szk','hik','hut']],['⚠️ Lawinen',['avi']],['💶 Kosten',['pass','cost']]];
+const EZK=new Set(MGRP_EZ.flatMap(g=>g[1]));
+function buildModes(){const G=S.xp?MGRP:MGRP_EZ,inG=new Set(G.flatMap(g=>g[1])),rest=S.xp?Object.keys(MODES).filter(k=>!inG.has(k)&&!['nsk','dpk','szk','hik'].includes(k)):[];
+ $('modes').innerHTML=G.map(([g,ks])=>'<div class="mg">'+g+'</div>'+ks.filter(k=>MODES[k]).map(k=>'<button data-m="'+k+'">'+MODES[k].short+'</button>').join('')).join('')+(rest.length?'<div class="mg">…</div>'+rest.map(k=>'<button data-m="'+k+'">'+MODES[k].short+'</button>').join(''):'');
+ document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',S.sel.includes(b.dataset.m)))}
+buildModes();
 // Mehrfachauswahl: nichts = normale Karte; die zuerst gewählte Größe (🎨) wird auf der Karte dargestellt (Farbe, Säulen, Rangliste),
 // alle gewählten filtern mit ihrem Von–bis-Bereich. Tipp auf eine Zeile im Bereichsblock macht sie zur dargestellten.
 function stCol(r,t){const L=liftInfo(r,t||0);return {open:'#3fbf6a',plan:'#3fbf6a',closed:'#ff7a3d',pre:'#ff7a3d'}[L.state]||'#9fb3c8'}
 function rngFull(k){const M=MODES[k],x=S.rng[k];return !x||(x[0]<=M.min&&x[1]>=M.max)}
-function rangePass(r,t,basic){for(const k of S.sel){if(rngFull(k))continue;if(basic&&!['cost','pass','kmt','km','open','elLo','elHi'].includes(k))continue;const v=val(r,t,k);if(!isFinite(v))return false;const [lo,hi]=S.rng[k];if(v<lo||v>hi)return false}return true}
+function rangePass(r,t,basic){for(const k of S.sel){if(rngFull(k))continue;if(basic&&!['cost','pass','kmt','km','open','elLo','elHi','szk','hik','hut'].includes(k))continue;if(k==='fokus'&&S._fcut!=null){const v=val(r,t,k);if(!(v>=S._fcut))return false}const v=val(r,t,k);if(!isFinite(v))return false;const [lo,hi]=S.rng[k];if(v<lo||v>hi)return false}return true}
 const rngTxt=(k,v)=>{const M=MODES[k];return M.labels?(M.labels[Math.round(v-M.min)]??String(v)):(M.dec?(+v).toFixed(1).replace('.',DEC):Math.round(v))+(M.unit&&M.unit!=='%'&&M.unit!=='°C'?' ':'')+M.unit};
 function rngUI(){const b=$('rngBox');if(!S.sel.length){b.innerHTML='<div class="m" style="font-size:12px">Nichts gewählt: normale Karte (Punkte grün = offen, orange = geschlossen). Tippe oben Werte an – auch mehrere – und stelle hier jeweils Von–bis ein.</div>';return}
  b.innerHTML=(S.sel.length>1?'<div class="m rgHelp xpOnly" style="font-size:11.5px;margin-bottom:4px">Dargestellt wird das zuletzt Angetippte: höchstens eine Größe als Fläche (🗺 Neuschnee, Schneehöhe oder Temperatur) und eine als Säulen/Punkte (🎨) – z. B. Temperatur-Fläche + Kosten-Säulen. Alles mit ⚲ filtert nur. Zeile antippen = nach vorne holen.</div>':'')
   +S.sel.map((k,i)=>{const M=MODES[k],x=S.rng[k]||[M.min,M.max],shownC=k===S.mode,shownF=S.field&&k===S.fmode;return '<div class="rg'+(shownC||shownF?' pri':'')+'" data-k="'+k+'"><div class="row rgh" style="margin:0;cursor:'+(i?'pointer':'default')+'"><span style="font-size:13px;font-weight:600">'+(shownF&&shownC?'🗺🎨 ':shownF?'🗺 ':shownC?'🎨 ':'⚲ ')+M.name+'</span><span class="rgv">'+(rngFull(k)?'alle':rngTxt(k,x[0])+' – '+rngTxt(k,x[1]))+'</span></div>'
+  +(k==='fokus'?'<div class="fkChips">'+FOCUS.map(([f,ic,l])=>'<button data-fk="'+f+'"'+(S.focus===f?' class="on"':'')+'>'+ic+' <span>'+l+'</span></button>').join('')+'</div><div class="fkTop"><span class="m">Zeigen:</span>'+[[10,'Top 10'],[25,'Top 25'],[0,'Alle']].map(([n,l])=>'<button data-tn="'+n+'"'+(S.topN===n?' class="on"':'')+'>'+l+'</button>').join('')+'</div>':'')
   +'<div class="dual"><div class="dtrack"></div><input type="range" min="'+M.min+'" max="'+M.max+'" step="'+M.step+'" value="'+x[0]+'" data-e="0" aria-label="'+M.name+' von"><input type="range" min="'+M.min+'" max="'+M.max+'" step="'+M.step+'" value="'+x[1]+'" data-e="1" aria-label="'+M.name+' bis"></div></div>'}).join('');
+ b.querySelectorAll('[data-fk]').forEach(x=>x.onclick=e=>{e.stopPropagation();S.focus=x.dataset.fk;try{localStorage.setItem('asr_focus',S.focus)}catch(_){}rngUI();legend();render(false)});
+ b.querySelectorAll('[data-tn]').forEach(x=>x.onclick=e=>{e.stopPropagation();S.topN=+x.dataset.tn;try{localStorage.setItem('asr_topn',S.topN)}catch(_){}rngUI();render(false)});
  b.querySelectorAll('.rg').forEach(g=>{const k=g.dataset.k,M=MODES[k],[a,c]=g.querySelectorAll('input');
   g.querySelector('.rgh').onclick=()=>{const i=S.sel.indexOf(k);if(i>0){S.sel.splice(i,1);S.sel.unshift(k);modesUI()}};
   const upd=fire=>{let lo=+a.value,hi=+c.value;if(lo>hi){if(document.activeElement===a)a.value=lo=hi;else c.value=hi=lo}
@@ -4975,7 +5055,8 @@ const setMode=k=>{S.sel=k?[k]:[];modesUI()};
 const XPONLY=['fl','wind','base'];
 function setExpert(on,quiet){S.xp=!!on;S.pxOpen=undefined;document.body.classList.toggle('xp',S.xp);if(!quiet)try{localStorage.setItem('asr_expert',S.xp?'1':'0')}catch(e){}
  document.querySelectorAll('#xpSeg button').forEach(b=>{const a=(b.dataset.x==='1')===S.xp;b.classList.toggle('on',a);b.setAttribute('aria-checked',a)});
- if(!S.xp){if(S.model!=='mean'&&typeof setModel==='function'&&S.loaded)setModel('mean');if(S.sel.some(k=>XPONLY.includes(k))){S.sel=S.sel.filter(k=>!XPONLY.includes(k));if(!quiet)modesUI()}}
+ if(!S.xp){if(S.model!=='mean'&&typeof setModel==='function'&&S.loaded)setModel('mean');if(S.sel.some(k=>!EZK.has(k))){S.sel=S.sel.filter(k=>EZK.has(k));if(!S.sel.length)S.sel=['fokus'];if(!quiet)modesUI()}}
+ buildModes();
  if(map.getLayer&&map.getLayer('stx'))stxVis();if(!quiet&&popup&&popup.r)fillPopup(popup.r)}
 {let v=null;try{v=localStorage.getItem('asr_expert')}catch(e){}setExpert(v==='1',true)}
 $('xpSeg').onclick=e=>{const b=e.target.closest('button[data-x]');if(b)setExpert(b.dataset.x==='1')};
@@ -4991,6 +5072,7 @@ function resetAll(){S.rng={};try{localStorage.removeItem('asr_rng')}catch(e){}
  document.querySelectorAll('#countries button').forEach(b=>{if(!b.classList.contains('on'))b.click()});
  rngUI();render(false);drawField(true);msg('↺ Alle Filter zurückgesetzt',2000)}
 $('resetAll').onclick=resetAll;
+$('tipBox').onclick=()=>{const r=R[+$('tipBox').dataset.i]||R.find(x=>x.i===+$('tipBox').dataset.i);if(r){if(PHONE())sheet(false);pickResort(r)}};
 if(window.__nativeInput&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.skiInput){
  // iPad: Ein Fokus auf ein Web-Eingabefeld friert die Web-Ansicht ein (Tastatur-Dienst von iPadOS 17).
  // Darum bekommen Textfelder nie den Fokus: sie sind schreibgeschützt, ein Tipp öffnet das native Eingabefenster der App.
@@ -5173,7 +5255,7 @@ function mdlChips(){const main=MORDER.filter(k=>MK.includes(k)),more=MORDER.filt
  const isOn=k=>S.model==='mix'?(S.mix||[]).includes(k):k===S.model;
  const btn=k=>'<button data-mo="'+k+'"'+(isOn(k)?' class="on"':'')+' title="'+mdlName(k)+'"><span>'+(k==='mean'?'★ Empfohlen':MLAB[k])+'</span>'+(k==='mean'?'<small>alle Modelle zusammen</small>':'<small><span>'+String(MDAYS[k]).replace('.',DEC)+'</span> <span>Tage</span></small>')+'</button>';
  $('models').innerHTML=['mean',...main].map(btn).join('')+(open?more.map(btn).join(''):'')+'<button class="mdlMoreB" data-more="1">'+(open?'Weniger ▴':'Mehr Modelle ▾')+'</button>'
-  +'<label class="mdlMix"><input type="checkbox" id="mdlMixC"'+(S.mixOn?' checked':'')+'> <span>Mehrere Modelle kombinieren (Mittelwert)</span></label>'+(S.model==='mix'?'<div class="m" style="grid-column:1/-1;font-size:11.5px"><span>Eigene Auswahl:</span> <b class="notr">'+mdlName('mix')+'</b> <span>– je Wert und Stunde gemittelt über die Modelle, die dafür Daten haben.</span></div>':'');
+  +'<label class="mdlMix"><input type="checkbox" id="mdlMixC"'+(S.mixOn?' checked':'')+'> <span>Mehrere Modelle kombinieren (Mittelwert)</span></label>'+(S.model==='mix'?'<div class="m" style="grid-column:1/-1;font-size:11.5px"><span>Eigene Auswahl:</span> <b>'+(S.mix||[]).map(x=>'<span>'+(MLAB[x]||x)+'</span>').join(' + ')+'</b> <span>– je Wert und Stunde gemittelt über die Modelle, die dafür Daten haben.</span></div>':'');
  $('mdlHint').style.display=open?'block':'none'}
 async function setModel(k){if(!S.loaded)return;S.model=k;mdlChips();
  if(k==='mix'){for(const m of [...S.mix])if(!MK.includes(m)){const ok=await ensureModel(m,S.lvl);if(!ok)msg(mdlName(m)+' ist gerade nicht abrufbar.',4000)}}
@@ -5873,7 +5955,7 @@ window.__shotImpl=async function(n){const W=ms=>new Promise(r=>setTimeout(r,ms))
  return 'ok '+n};
 koUI();window.__KO={G,S,AV,aviAt:(r,t)=>aviAt(r,t),avaAt:(...a)=>avaAt(...a),render:x=>render(x),R,KO,openPopup:r=>openPopup(r),costOf,ptWx:(a,b)=>ptWx(a,b),rtSet:(a,b,c)=>rtSet(a,b,c),map,pisteClick:(f,l)=>pisteClick(f,l),tollAll:()=>tollAll(),sheet:x=>sheet(x),sideMini:x=>sideMini(x),rtSize:x=>rtSize(x),rtOpen:()=>rtOpen()};
 // Jeder Start: nur die Schneehöhe, keine Wolken (Wolkenbasis/Bewölkung aus) – Schwellenwerte bleiben gespeichert
-S.sel=['depth'];try{Object.assign(S.rng,JSON.parse(localStorage.getItem('asr_rng')||'{}'))}catch(e){}
+S.sel=S.xp?['depth']:['fokus'];try{Object.assign(S.rng,JSON.parse(localStorage.getItem('asr_rng')||'{}'))}catch(e){}
 modesUI();
 load().then(()=>loadGrid());
 loadDrive();
