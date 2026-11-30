@@ -231,8 +231,40 @@ def build(dst, date):
     log(len(ways), 'Wege,', len(blocks), 'Bereiche,', round(os.path.getsize(dst) / 1e6, 1), 'MB, Stand', date)
 
 
+RELEASE = 'https://github.com/lasselemmer2/skiradar/releases/latest/download/alpen-pisten.json.gz'
+
+
+def from_release(cached):
+    """Fertige Datei vom GitHub-Release (mit Höhen und Hütten) – beim Bauen der App bevorzugt."""
+    tmp = cached + '.dl'
+    p = curl(RELEASE)
+    data = p.stdout.read()
+    if p.wait() != 0 or len(data) < 1_000_000:
+        raise RuntimeError('Release nicht ladbar')
+    d = json.loads(gzip.decompress(data))
+    if len(d.get('blocks') or {}) < 300:
+        raise RuntimeError('Release-Datei ungültig')
+    open(tmp, 'wb').write(data)
+    os.replace(tmp, cached)
+    log('Release-Datei übernommen: Stand', d.get('date'), '·', len(d.get('huts') or []), 'Hütten')
+    return d.get('date') or ''
+
+
 def main(cache_dir, target_dir):
     os.makedirs(cache_dir, exist_ok=True)
+    if os.environ.get('GITHUB_ACTIONS') != 'true':      # Mac/Xcode: zuerst die fertige Datei vom Release
+        stamp = os.path.join(cache_dir, 'release.txt')
+        if not os.path.exists(stamp) or time.time() - os.path.getmtime(stamp) > 86400:
+            try:
+                open(stamp, 'w').write(from_release(os.path.join(cache_dir, NAME)))
+            except Exception as e:
+                log('Release nicht ladbar:', e, '– baue/nehme vorhandene Datei')
+        if os.path.exists(stamp) and os.path.exists(os.path.join(cache_dir, NAME)):
+            if target_dir:
+                os.makedirs(target_dir, exist_ok=True)
+                shutil.copy2(os.path.join(cache_dir, NAME), os.path.join(target_dir, NAME))
+                log('in die App gepackt')
+            return
     cached = os.path.join(cache_dir, NAME)
     stamp = os.path.join(cache_dir, 'stand.txt')
     fresh = os.path.exists(cached) and time.time() - os.path.getmtime(stamp if os.path.exists(stamp) else cached) < CHECK_DAYS * 86400
