@@ -4259,9 +4259,10 @@ setInterval(()=>{if(GO.planR&&popup&&popup.isOpen&&popup.isOpen()&&popup.getElem
 // Hochformat-Handy: Kartenknöpfe rechts dürfen die Knopfreihe über dem Blatt nicht überdecken – notfalls 3D-Regler kürzer
 function ctlFit(){try{const tc=document.querySelector('.maplibregl-ctrl-top-right'),pw=document.querySelector('.pitchCtl .pwrap'),inp=document.querySelector('.pitchCtl input');if(!tc||!pw)return;
  pw.style.height='';if(inp)inp.style.width='';if(!MOB.matches)return;
+ if(!$('side').classList.contains('closed'))return;   // Blatt offen: runde Knöpfe sind ausgeblendet → Regler in voller Größe lassen
  const sh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet'))||150,limit=innerHeight-sh-12-46-10,over=tc.getBoundingClientRect().bottom-limit;
  if(over>0){const h=Math.max(44,pw.getBoundingClientRect().height-over);pw.style.height=h+'px';if(inp)inp.style.width=(h-6)+'px'}}catch(e){}}
-addEventListener('resize',()=>setTimeout(ctlFit,60));try{new ResizeObserver(()=>ctlFit()).observe($('side'))}catch(e){}setTimeout(ctlFit,1500);setTimeout(ctlFit,5000);
+addEventListener('resize',()=>setTimeout(ctlFit,60));try{new ResizeObserver(()=>ctlFit()).observe($('side'));new MutationObserver(()=>setTimeout(ctlFit,320)).observe($('side'),{attributes:true,attributeFilter:['class','style']})}catch(e){}setTimeout(ctlFit,1500);setTimeout(ctlFit,5000);
 // ======================= Ziel mit Freunden teilen: Ankunftszeit live, Weg auf der Karte =======================
 // Wer seine Position teilt, kann sein Routen-Ziel teilen. Freunde in der Nähe bekommen eine Mitteilung,
 // alle Freunde sehen den restlichen Weg und die Ankunftszeit – die wird laufend aus dem echten Tempo neu berechnet.
