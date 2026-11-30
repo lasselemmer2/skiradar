@@ -11,6 +11,7 @@ services:
     environment:
       PUBLIC_URL: https://lasselemmer2.github.io/skiradar/freunde/
       APPLE_AUD: de.lasselemmer.skiradar
+      APNS_KEY_ID: ${APNS_KEY_ID:-}     # Push: Schlüssel-ID; Datei /srv/metasnow/data/apns.p8
       DEV_KEY: ${DEV_KEY:-}        # nur für Tests (server/.env auf dem Server), sonst leer = aus
     mem_limit: 256m
     logging:

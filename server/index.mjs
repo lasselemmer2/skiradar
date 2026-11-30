@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import http2 from 'node:http2';
 
 const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || '/data';
@@ -31,6 +32,8 @@ CREATE TABLE IF NOT EXISTS days(user_id TEXT REFERENCES users(id) ON DELETE CASC
 CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, t INTEGER, text TEXT, date TEXT, img TEXT, resort TEXT);
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, by_user TEXT, about_user TEXT, post_id TEXT, reason TEXT, t INTEGER);
 CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, t);
+CREATE TABLE IF NOT EXISTS devices(token TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, env TEXT, lang TEXT, updated INTEGER);
+CREATE TABLE IF NOT EXISTS pushlog(user_id TEXT, kind TEXT, day TEXT, PRIMARY KEY(user_id,kind,day));
 `);
 
 try { db.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch {}
@@ -109,6 +112,66 @@ function createUser(sub, name) {
 const R = [];
 const route = (m, re, f, open) => R.push({ m, re: new RegExp('^' + re + '$'), f, open });
 
+// ---------- Push-Nachrichten (Apple Push Notification service) ----------
+// Schlüssel: /data/apns.p8 (aus dem Apple-Developer-Konto, „Keys“ → APNs) + APNS_KEY_ID; Team-ID fest. Ohne Schlüssel: Push aus, alles andere läuft.
+const APNS = { team: process.env.APNS_TEAM || 'B46S6G6CSV', kid: process.env.APNS_KEY_ID || '', file: path.join(DATA, 'apns.p8'), jwt: null, jt: 0, conn: {} };
+const pushOn = () => !!APNS.kid && fs.existsSync(APNS.file);
+function apnsJwt() {
+  if (APNS.jwt && now() - APNS.jt < 40 * 60e3) return APNS.jwt;
+  const h = Buffer.from(JSON.stringify({ alg: 'ES256', kid: APNS.kid })).toString('base64url');
+  const p = Buffer.from(JSON.stringify({ iss: APNS.team, iat: Math.floor(now() / 1000) })).toString('base64url');
+  const sig = crypto.sign('sha256', Buffer.from(h + '.' + p), { key: fs.readFileSync(APNS.file), dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  APNS.jwt = h + '.' + p + '.' + sig; APNS.jt = now(); return APNS.jwt;
+}
+function apnsConn(env) {
+  const host = env === 'sandbox' ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com';
+  let c = APNS.conn[env];
+  if (!c || c.closed || c.destroyed) { c = http2.connect(host); c.on('error', () => {}); c.setTimeout(10 * 60e3, () => c.close()); APNS.conn[env] = c; }
+  return c;
+}
+function apnsSend(dev, payload) {
+  return new Promise(res => {
+    try {
+      const st = apnsConn(dev.env).request({ ':method': 'POST', ':path': '/3/device/' + dev.token, authorization: 'bearer ' + apnsJwt(),
+        'apns-topic': AUD[0], 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' });
+      let code = 0, out = '';
+      st.on('response', h => { code = h[':status']; }); st.on('data', d => out += d);
+      st.on('end', () => { if (code === 410 || /BadDeviceToken|Unregistered/.test(out)) q('DELETE FROM devices WHERE token=?').run(dev.token); res(code); });
+      st.on('error', () => res(0)); st.end(JSON.stringify(payload));
+    } catch (e) { res(0); }
+  });
+}
+const PT = {
+  accepted: { de: '{n} ist jetzt dein Freund in MetaSnow 🤝', en: '{n} is now your friend on MetaSnow 🤝', fr: '{n} est maintenant ton ami sur MetaSnow 🤝', it: '{n} ora è tuo amico su MetaSnow 🤝' },
+  live: { de: '📡 {n} teilt gerade live – schau, wo {n} fährt', en: '📡 {n} is sharing live – see where they ski', fr: '📡 {n} partage sa position en direct', it: '📡 {n} condivide la posizione dal vivo' },
+  day: { de: '⛷ {n}: {s} – vergleich dich!', en: '⛷ {n}: {s} – compare your day!', fr: '⛷ {n} : {s} – compare ta journée !', it: '⛷ {n}: {s} – confronta la tua giornata!' },
+  post: { de: '{n}: {t}', en: '{n}: {t}', fr: '{n} : {t}', it: '{n}: {t}' },
+};
+// an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
+async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
+  if (!pushOn()) return;
+  const day = new Date().toISOString().slice(0, 10);
+  if (once) { try { q('INSERT INTO pushlog VALUES(?,?,?)').run(uid, kind, day); } catch { return; } }
+  const devs = q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(uid);
+  for (const d of devs) {
+    const P = PT[kind.split(':')[0]], tpl = (P[d.lang] || P.de);
+    const body = tpl.replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
+    await apnsSend(d, { aps: { alert: { body }, sound: 'default', 'thread-id': 'friends' }, link });
+  }
+}
+async function pushUser(uid, kind, vars) {
+  if (!pushOn()) return;
+  for (const d of q('SELECT * FROM devices WHERE user_id=?').all(uid))
+    await apnsSend(d, { aps: { alert: { body: (PT[kind][d.lang] || PT[kind].de).replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '') }, sound: 'default', 'thread-id': 'friends' }, link: 'friends' });
+}
+route('PUT', '/v1/devices', async (req, u) => {
+  const b = await body(req);
+  if (!/^[0-9a-f]{32,200}$/i.test(String(b.token || ''))) throw Object.assign(new Error('token'), { code: 400 });
+  q('INSERT OR REPLACE INTO devices VALUES(?,?,?,?,?)').run(b.token, u.id, b.env === 'sandbox' ? 'sandbox' : 'prod', clean(b.lang, 2) || 'de', now());
+  return { ok: true, push: pushOn() };
+});
+route('DELETE', '/v1/devices/([0-9a-fA-F]+)', async (req, u, m) => { q('DELETE FROM devices WHERE token=? AND user_id=?').run(m[1], u.id); return { ok: true }; });
+
 route('GET', '/v1/health', async () => ({ ok: true, t: now() }), true);
 
 route('POST', '/v1/auth/apple', async (req) => {
@@ -176,6 +239,7 @@ route('PUT', '/v1/share', async (req, u) => {
   const to = Array.isArray(b.to) ? b.to.filter(x => isFriend(u.id, x)).slice(0, 200) : 'all';
   q('UPDATE users SET share_mode=?, share_until=?, share_to=? WHERE id=?').run(b.mode, until, JSON.stringify(to), u.id);
   if (b.mode === 'off' || b.mode === 'after') q('DELETE FROM live WHERE user_id=?').run(u.id);
+  if ((b.mode === 'today' || b.mode === 'always') && u.share_mode !== b.mode) pushFriends(u.id, 'live', { n: u.name }).catch(() => {});
   return me(q('SELECT * FROM users WHERE id=?').get(u.id));
 });
 
@@ -199,6 +263,7 @@ route('POST', '/v1/invites/([A-Za-z0-9]+)/accept', async (req, u, m) => {
   q('INSERT OR IGNORE INTO friends VALUES(?,?,?)').run(u.id, i.user_id, t);
   q('INSERT OR IGNORE INTO friends VALUES(?,?,?)').run(i.user_id, u.id, t);
   const f = q('SELECT id,name,emoji FROM users WHERE id=?').get(i.user_id);
+  pushUser(i.user_id, 'accepted', { n: u.name }).catch(() => {});
   return { friend: f };
 });
 
@@ -244,7 +309,13 @@ route('GET', '/v1/live', async (req, u) => {
 route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
   const b = await body(req, 900e3);
   const stats = JSON.stringify(b.stats || {}).slice(0, 4000), track = typeof b.track === 'string' ? b.track.slice(0, 800e3) : null;
+  const had = q('SELECT shared FROM days WHERE user_id=? AND date=?').get(u.id, m[1]);
   q('INSERT OR REPLACE INTO days VALUES(?,?,?,?,?,?,?)').run(u.id, m[1], stats, track, clean(b.resort, 60), b.shared ? 1 : 0, now());
+  if (b.shared && !(had && had.shared)) {
+    const st = b.stats || {}, parts = [];
+    if (st.runs) parts.push(st.runs + ' ⛷'); if (st.vert) parts.push(Math.round(st.vert) + ' Hm'); if (st.vmax) parts.push(Math.round(st.vmax) + ' km/h');
+    pushFriends(u.id, 'day:' + m[1], { n: u.name, s: parts.join(' · ') + (b.resort ? ' · ' + clean(b.resort, 40) : '') }, true, 'day:' + m[1]).catch(() => {});
+  }
   return { ok: true };
 });
 route('DELETE', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => { q('DELETE FROM days WHERE user_id=? AND date=?').run(u.id, m[1]); return { ok: true }; });
@@ -253,9 +324,9 @@ route('GET', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
   const ids = [u.id, ...friendIds(u.id)], withTrack = new URL(req.url, 'http://x').searchParams.get('track') === '1';
   const out = [];
   for (const id of ids) {
-    const d = q('SELECT d.*, u.name, u.emoji FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id=? AND d.date=?').get(id, m[1]);
+    const d = q('SELECT d.*, u.name, u.emoji, u.avatar FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id=? AND d.date=?').get(id, m[1]);
     if (!d || (id !== u.id && !d.shared)) continue;
-    out.push({ id, name: d.name, emoji: d.emoji, me: id === u.id, stats: JSON.parse(d.stats || '{}'), resort: d.resort, track: withTrack ? d.track : undefined });
+    out.push({ id, name: d.name, emoji: d.emoji, avatar: av(d), me: id === u.id, stats: JSON.parse(d.stats || '{}'), resort: d.resort, track: withTrack ? d.track : undefined });
   }
   return out;
 });
@@ -273,6 +344,7 @@ route('POST', '/v1/posts', async (req, u) => {
   if (!text && !img) throw Object.assign(new Error('leer'), { code: 400 });
   const id = rid(9);
   q('INSERT INTO posts VALUES(?,?,?,?,?,?,?)').run(id, u.id, now(), text, b.date ? clean(b.date, 10) : null, img, clean(b.resort, 60));
+  pushFriends(u.id, 'post', { n: u.name, t: (text || '📷').slice(0, 120) }, false, 'feed').catch(() => {});
   return { id };
 });
 route('DELETE', '/v1/posts/([A-Za-z0-9_-]+)', async (req, u, m) => {
@@ -284,11 +356,11 @@ route('DELETE', '/v1/posts/([A-Za-z0-9_-]+)', async (req, u, m) => {
 route('GET', '/v1/feed', async (req, u) => {
   const ids = [u.id, ...friendIds(u.id)];
   const ph = ids.map(() => '?').join(',');
-  const posts = q(`SELECT p.*, u.name, u.emoji FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id IN (${ph}) ORDER BY p.t DESC LIMIT 100`).all(...ids);
-  const days = q(`SELECT d.user_id,d.date,d.stats,d.resort,d.updated,u.name,u.emoji FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id IN (${ph}) AND (d.shared=1 OR d.user_id=?) ORDER BY d.date DESC LIMIT 60`).all(...ids, u.id);
+  const posts = q(`SELECT p.*, u.name, u.emoji, u.avatar FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id IN (${ph}) ORDER BY p.t DESC LIMIT 100`).all(...ids);
+  const days = q(`SELECT d.user_id,d.date,d.stats,d.resort,d.updated,u.name,u.emoji,u.avatar FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id IN (${ph}) AND (d.shared=1 OR d.user_id=?) ORDER BY d.date DESC LIMIT 60`).all(...ids, u.id);
   return {
-    posts: posts.map(p => ({ id: p.id, user: { id: p.user_id, name: p.name, emoji: p.emoji }, t: p.t, text: p.text, date: p.date, resort: p.resort, img: p.img ? '/v1/img/' + p.img : null, mine: p.user_id === u.id })),
-    days: days.map(d => ({ user: { id: d.user_id, name: d.name, emoji: d.emoji }, date: d.date, stats: JSON.parse(d.stats || '{}'), resort: d.resort, mine: d.user_id === u.id }))
+    posts: posts.map(p => ({ id: p.id, user: { id: p.user_id, name: p.name, emoji: p.emoji, avatar: av(p) }, t: p.t, text: p.text, date: p.date, resort: p.resort, img: p.img ? '/v1/img/' + p.img : null, mine: p.user_id === u.id })),
+    days: days.map(d => ({ user: { id: d.user_id, name: d.name, emoji: d.emoji, avatar: av(d) }, date: d.date, stats: JSON.parse(d.stats || '{}'), resort: d.resort, mine: d.user_id === u.id }))
   };
 });
 // Bilder: nur für Freunde des Erstellers
