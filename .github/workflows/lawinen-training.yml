@@ -69,4 +69,4 @@ jobs:
         run: |
           echo "Noch offen: ${{ needs.sammeln.outputs.offen }} – nächster Lauf in 5 h"
           sleep 18000
-          gh workflow run lawinen-training.yml -R "$GITHUB_REPOSITORY"
+          gh workflow run lawinen-training.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
