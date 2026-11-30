@@ -1,0 +1,65 @@
+Schneequalität ¦ Snow quality ¦ Qualité de la neige ¦ Qualità della neve
+Schneequalität auf der Piste (Schätzung) ¦ Snow quality on the slopes (estimate) ¦ Qualité de la neige sur les pistes (estimation) ¦ Qualità della neve sulle piste (stima)
+(Schätzung) ¦ (estimate) ¦ (estimation) ¦ (stima)
+Meist ¦ Mostly ¦ Surtout ¦ Per lo più
+Am besten: ¦ Best: ¦ Meilleure : ¦ Migliore:
+Am schlechtesten: ¦ Worst: ¦ Moins bonne : ¦ Peggiore:
+Nordhänge ¦ north slopes ¦ versants nord ¦ versanti nord
+Osthänge ¦ east slopes ¦ versants est ¦ versanti est
+Südhänge ¦ south slopes ¦ versants sud ¦ versanti sud
+Westhänge ¦ west slopes ¦ versants ouest ¦ versanti ovest
+Pulver ¦ powder ¦ poudreuse ¦ farina
+griffig mit Neuschnee ¦ grippy with fresh snow ¦ accrocheuse avec neige fraîche ¦ compatta con neve fresca
+schwerer Neuschnee ¦ heavy fresh snow ¦ neige fraîche lourde ¦ neve fresca pesante
+windgepresst ¦ wind-packed ¦ tassée par le vent ¦ pressata dal vento
+griffig ¦ grippy ¦ accrocheuse ¦ compatta
+fest / griffig ¦ firm / grippy ¦ ferme / accrocheuse ¦ dura / compatta
+Firn ¦ corn snow ¦ neige de printemps ¦ firn
+weich ¦ soft ¦ molle ¦ morbida
+hart ¦ hard ¦ dure ¦ dura
+eisig ¦ icy ¦ glacée ¦ ghiacciata
+sulzig ¦ slushy ¦ soupe ¦ marcia
+nass / schwer ¦ wet / heavy ¦ mouillée / lourde ¦ bagnata / pesante
+Regen – nass ¦ rain – wet ¦ pluie – mouillée ¦ pioggia – bagnata
+älterer Pistenschnee ¦ older packed snow ¦ neige damée ancienne ¦ neve battuta vecchia
+wenig Schnee ¦ little snow ¦ peu de neige ¦ poca neve
+Berechnet aus Neuschnee, Temperatur, Sonne auf dem Hang, Wind, Regen, nächtlichem Präparieren und Schneehöhe – kein Pistenbericht des Skigebiets. ¦ Calculated from new snow, temperature, sun on the slope, wind, rain, overnight grooming and snow depth – not the resort's slope report. ¦ Calculé à partir de la neige fraîche, de la température, du soleil sur la pente, du vent, de la pluie, du damage nocturne et de la hauteur de neige – pas le bulletin des pistes de la station. ¦ Calcolato da neve fresca, temperatura, sole sul pendio, vento, pioggia, battitura notturna e altezza neve – non è il bollettino piste del comprensorio.
+📐 Hangneigung (ab 30°, ab Zoom 10) ¦ 📐 Slope angle (from 30°, zoom 10+) ¦ 📐 Pente (dès 30°, zoom 10+) ¦ 📐 Pendenza (da 30°, zoom 10+)
+☀️ Sonne &amp; Schatten auf den Pisten (zur gewählten Zeit) ¦ ☀️ Sun & shade on the slopes (at the selected time) ¦ ☀️ Soleil et ombre sur les pistes (à l'heure choisie) ¦ ☀️ Sole e ombra sulle piste (all'ora scelta)
+Sonne & Schatten auf den Pisten (zur gewählten Zeit) ¦ Sun & shade on the slopes (at the selected time) ¦ Soleil et ombre sur les pistes (à l'heure choisie) ¦ Sole e ombra sulle piste (all'ora scelta)
+Hangneigung ¦ Slope angle ¦ Pente ¦ Pendenza
+Pisten ¦ Slopes ¦ Pistes ¦ Piste
+flach ¦ low sun ¦ rasant ¦ radente
+Schatten ¦ shade ¦ ombre ¦ ombra
+bei klarem Himmel, Berge werfen Schatten ¦ clear sky assumed, mountains cast shadows ¦ ciel dégagé supposé, les montagnes font de l'ombre ¦ cielo sereno, le montagne fanno ombra
+Sonne & Schatten: näher heranzoomen ¦ Sun & shade: zoom in closer ¦ Soleil et ombre : zoomez davantage ¦ Sole e ombra: avvicina lo zoom
+Sonne ist um diese Zeit nicht aufgegangen ¦ The sun is not up at this time ¦ Le soleil n'est pas levé à cette heure ¦ Il sole non è sorto a quest'ora
+Sonne &amp; ❄️ Schneequalität werden berechnet … ¦ sun & ❄️ snow quality are being calculated … ¦ soleil et ❄️ qualité de neige en calcul … ¦ sole e ❄️ qualità della neve in calcolo …
+(bei klarem Himmel) ¦ (clear sky) ¦ (ciel dégagé) ¦ (cielo sereno)
+ganztägig Schatten ¦ shade all day ¦ ombre toute la journée ¦ ombra tutto il giorno
+Jetzt: ¦ Now: ¦ Maintenant : ¦ Ora:
+Hang: ¦ Slope faces: ¦ Exposition : ¦ Esposizione:
+Gelände Ø ¦ terrain avg. ¦ terrain moy. ¦ terreno media
+steilste Stelle ¦ steepest point ¦ point le plus raide ¦ punto più ripido
+Wolken-Check ¦ Cloud check ¦ Vérif. nuages ¦ Controllo nuvole
+(Modell) ¦ (model) ¦ (modèle) ¦ (modello)
+☀️ Keine geschlossene Wolkenschicht über dem Gebiet ¦ ☀️ No closed cloud layer over the resort ¦ ☀️ Pas de couche nuageuse fermée sur la station ¦ ☀️ Nessuno strato nuvoloso compatto sul comprensorio
+Wolkenschicht erst ab ¦ Cloud layer only from ¦ Couche nuageuse seulement à partir de ¦ Strato nuvoloso solo da
+Wolkenschicht ¦ Cloud layer ¦ Couche nuageuse ¦ Strato nuvoloso
+über den Wolken ab ¦ above the clouds from ¦ au-dessus des nuages dès ¦ sopra le nuvole da
+freie Sicht unter ¦ clear view below ¦ bonne visibilité sous ¦ buona visibilità sotto
+oben voraussichtlich frei ab ¦ likely clear at the top from ¦ probablement dégagé en haut dès ¦ probabilmente sereno in alto da
+– im ganzen Gebiet ¦ – across the whole resort ¦ – sur toute la station ¦ – in tutto il comprensorio
+freie Sicht unter den Wolken ¦ clear view below the clouds ¦ bonne visibilité sous les nuages ¦ buona visibilità sotto le nuvole
+Wolken nur unten im Tal (bis ¦ Clouds only down in the valley (up to ¦ Nuages seulement dans la vallée (jusqu’à ¦ Nuvole solo a valle (fino a
+im Gebiet über den Wolken ¦ above the clouds in the resort ¦ au-dessus des nuages sur la station ¦ sopra le nuvole nel comprensorio
+über den Wolken ¦ above the clouds ¦ au-dessus des nuages ¦ sopra le nuvole
+Das Gebiet steckt in den Wolken ¦ The resort is in the clouds ¦ La station est dans les nuages ¦ Il comprensorio è nelle nuvole
+freie Sicht ¦ clear view ¦ bonne visibilité ¦ buona visibilità
+oben voraussichtlich frei ¦ likely clear at the top ¦ probablement dégagé en haut ¦ probabilmente sereno in alto
+🗺 Zone auf der Karte ¦ 🗺 Show zone on map ¦ 🗺 Zone sur la carte ¦ 🗺 Zona sulla mappa
+🧭 Raus aus den Wolken ¦ 🧭 Get above the clouds ¦ 🧭 Sortir des nuages ¦ 🧭 Esci dalle nuvole
+keine Wolkenschicht ¦ no cloud layer ¦ pas de couche nuageuse ¦ nessuno strato nuvoloso
+in der Wolke (ab ¦ in the cloud (from ¦ dans le nuage (dès ¦ nella nuvola (da
+Kein Lift im Gebiet reicht über die Wolken ¦ No lift in the resort reaches above the clouds ¦ Aucune remontée de la station ne dépasse les nuages ¦ Nessun impianto del comprensorio arriva sopra le nuvole
+in der Wolke ab ¦ in the cloud from ¦ dans le nuage dès ¦ nella nuvola da
