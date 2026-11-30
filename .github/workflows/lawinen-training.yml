@@ -51,7 +51,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Trainingsdaten $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
-          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:lawinen-training
+          # Hat inzwischen ein anderer Lauf gespeichert, dessen Stand holen und unseren obendrauf setzen (bei Konflikt gewinnen die neuen Daten dieses Laufs)
+          U="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for i in 1 2 3 4 5; do
+            git push -q "$U" HEAD:lawinen-training && exit 0
+            echo "Push abgelehnt – hole neuen Stand (Versuch $i)"
+            git fetch -q "$U" lawinen-training && (git rebase -q -X theirs FETCH_HEAD || (git rebase --abort; git merge -q -X ours --no-edit FETCH_HEAD))
+            sleep $((i * 5))
+          done
+          exit 1
       - name: Stand
         id: stand
         if: always()
