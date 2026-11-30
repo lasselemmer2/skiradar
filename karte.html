@@ -3859,13 +3859,14 @@ function wolkLegend(){let el=$('wkLeg');if(!WOLK.on){if(el)el.style.display='non
  el.innerHTML='<b>☁️ '+W.r.n+' '+hm+'</b><br>'+(W.b>=9000?'keine Wolkenschicht':'<span class="tlC" style="background:#fff4b0"></span>über den Wolken'+(W.tp!=null?' ab ~'+rnd50(W.tp)+' m':'')+' <span class="tlC" style="background:#768294"></span>in der Wolke ab ~'+rnd50(Math.max(0,W.b))+' m')+'<button id="wkX">✕</button>';
  el.style.display='block';$('wkX').onclick=()=>wolkSet(W.r,false)}
 async function wolkGo(r){const t=S.loaded?S.t:(S.now||0),w=wolkAt(r,t);if(!w||w.tp==null)return;wolkSet(r,true);if(popup)popup.remove();if(PHONE())sheet(false);
- const goal=w.tp+60;map.flyTo({center:[r.lon,r.lat],zoom:12.6,pitch:55,duration:1500,essential:true});
+ const goal=w.tp+60;map.stop();map.flyTo({center:[r.lon,r.lat],zoom:12.6,pitch:55,duration:1500,essential:true});
  for(let k=0;k<24;k++){await new Promise(z=>setTimeout(z,400));if([...PI.feat.values()].some(f=>f.properties.k==='l'&&rtHv(f.geometry.coordinates[0],[r.lon,r.lat])<12000))break}
  await terPrep([r.lon-.15,r.lat-.1,r.lon+.15,r.lat+.1],12);
  const from=ME.fix&&rtHv([ME.fix.lon,ME.fix.lat],[r.lon,r.lat])<15000?[ME.fix.lon,ME.fix.lat]:null,ref=from||[r.lon,r.lat];let best=null,bd=1e12;
  for(const f of PI.feat.values()){if(f.properties.k!=='l')continue;const c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat();if(c.length<2)continue;
   const a=c[0],b=c[c.length-1];if(rtHv(a,[r.lon,r.lat])>12000)continue;const ea=terAt(a[0],a[1],12),eb=terAt(b[0],b[1],12),topP=(eb>=ea?b:a),et=Math.max(ea,eb),eu=Math.min(ea,eb);
   if(!(et>=goal))continue;const d=rtHv(ref,topP)+(eu<goal?0:-300);if(d<bd){bd=d;best={ll:topP,n:f.properties.n||'Lift',e:et}}}
+ if(!best){let bd2=1e12;for(let dy=-4000;dy<=4000;dy+=150)for(let dx=-4000;dx<=4000;dx+=150){const ll=[ref[0]+dx/(111320*Math.cos(ref[1]*Math.PI/180)),ref[1]+dy/110540],e=terAt(ll[0],ll[1],12);if(e>=goal){const d=Math.hypot(dx,dy);if(d<bd2){bd2=d;best={ll,n:'Gelände',e}}}}}
  if(!best){const el=$('wkLeg');if(el)el.insertAdjacentHTML('beforeend','<div class="m">Kein Lift im Gebiet reicht über die Wolken (~'+rnd50(w.tp)+' m).</div>');return}
  if(from)RT.A={ll:from,label:'📍 Mein Standort'};rtSet('B',best.ll,'☀️ '+best.n+' (~'+rnd50(best.e)+' m, über den Wolken)')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wk]');if(!b)return;const r=R[+b.dataset.r];if(!r)return;
