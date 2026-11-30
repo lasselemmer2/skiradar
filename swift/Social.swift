@@ -42,11 +42,11 @@ private let NTX: [String: [String: String]] = [
     "snowT": ["de": "Yo, let's go! ❄️", "en": "Yo, let's go! ❄️", "fr": "Yo, let's go ! ❄️", "it": "Yo, let's go! ❄️"],
     "snowNow": ["de": "%@ cm Neuschnee heute in %@", "en": "%@ cm of fresh snow today in %@", "fr": "%@ cm de neige fraîche aujourd'hui à %@", "it": "%@ cm di neve fresca oggi a %@"],
     "snowSoon": ["de": "%@ cm Neuschnee in den nächsten Tagen in %@", "en": "%@ cm of fresh snow coming to %@ in the next days", "fr": "%@ cm de neige fraîche attendus à %@ ces prochains jours", "it": "%@ cm di neve fresca in arrivo a %@ nei prossimi giorni"],
-    "snowMore": ["de": " – und in %d weiteren Favoriten", "en": " – and at %d more favourites", "fr": " – et dans %d autres favoris", "it": " – e in altri %d preferiti"],
+    "snowMore": ["de": " – und in %ld weiteren Favoriten", "en": " – and at %ld more favourites", "fr": " – et dans %ld autres favoris", "it": " – e in altri %ld preferiti"],
     "hiT": ["de": "Servus in %@! 🏔", "en": "Welcome to %@! 🏔", "fr": "Bienvenue à %@ ! 🏔", "it": "Benvenuto a %@! 🏔"],
     "hiB": ["de": "Drive safe – und fahr heute mit deinen Freunden. Tracker an und viel Spaß auf der Piste!", "en": "Drive safe – and ski with your friends today. Start the tracker and have fun out there!", "fr": "Roule prudemment – et skie avec tes amis aujourd'hui. Lance le tracker et amuse-toi !", "it": "Guida con prudenza – e scia con i tuoi amici oggi. Avvia il tracker e divertiti!"],
     "byeT": ["de": "Was für ein Tag! 🔥", "en": "What a day! 🔥", "fr": "Quelle journée ! 🔥", "it": "Che giornata! 🔥"],
-    "byeStats": ["de": "%d Abfahrten · %@ Hm in %@. Danke fürs Tracken – komm gut heim 🚗", "en": "%d runs · %@ m vertical in %@. Thanks for tracking – get home safe 🚗", "fr": "%d descentes · %@ m de dénivelé à %@. Merci d'avoir suivi ta journée – bon retour 🚗", "it": "%d discese · %@ m di dislivello a %@. Grazie per il tracking – buon rientro 🚗"],
+    "byeStats": ["de": "%ld Abfahrten · %@ Hm in %@. Danke fürs Tracken – komm gut heim 🚗", "en": "%ld runs · %@ m vertical in %@. Thanks for tracking – get home safe 🚗", "fr": "%ld descentes · %@ m de dénivelé à %@. Merci d'avoir suivi ta journée – bon retour 🚗", "it": "%ld discese · %@ m di dislivello a %@. Grazie per il tracking – buon rientro 🚗"],
     "byeB": ["de": "Danke für den Tag in %@! Komm gut heim 🚗", "en": "Thanks for the day in %@! Get home safe 🚗", "fr": "Merci pour cette journée à %@ ! Bon retour 🚗", "it": "Grazie per la giornata a %@! Buon rientro 🚗"],
     "s0T": ["de": "Die Saison ist da! ❄️", "en": "The season is on! ❄️", "fr": "La saison est lancée ! ❄️", "it": "La stagione è iniziata! ❄️"],
     "s0B": ["de": "Pisten checken, Freunde einladen, Tracker an – ski safe und viel Spaß!", "en": "Check the slopes, invite your friends, start tracking – ski safe and have fun!", "fr": "Consulte les pistes, invite tes amis, lance le tracker – skie prudemment et amuse-toi !", "it": "Controlla le piste, invita gli amici, avvia il tracker – scia sicuro e divertiti!"],
@@ -71,7 +71,6 @@ private let NTX: [String: [String: String]] = [
     }
 
     func js(_ s: String) { SharedWeb.shared.view?.evaluateJavaScript(s, completionHandler: nil) }
-    private func jsArg(_ v: Any) -> String { (try? JSONSerialization.data(withJSONObject: [v])).flatMap { String(data: $0, encoding: .utf8) } ?? "[null]" }
 
     // MARK: Nachrichten aus der Karte
 
@@ -143,7 +142,8 @@ private let NTX: [String: [String: String]] = [
         rq.httpMethod = m
         rq.setValue("Bearer " + t, forHTTPHeaderField: "Authorization")
         if let body { rq.setValue("application/json", forHTTPHeaderField: "Content-Type"); rq.httpBody = try? JSONSerialization.data(withJSONObject: body) }
-        guard let (d, r) = try? await URLSession.shared.data(for: rq) else { return (0, nil) }
+        guard let res = try? await URLSession.shared.data(for: rq) else { return (0, nil) }
+        let (d, r) = res
         let code = (r as? HTTPURLResponse)?.statusCode ?? 0
         if code == 401 { KC.set(nil, "ms_tok") }    // abgemeldet / Konto gelöscht
         return (code, d)
@@ -190,8 +190,18 @@ private let NTX: [String: [String: String]] = [
         liveBusy = true
         lastLive = (p.la, p.lo, now, state)
         let body: [String: Any] = ["lat": (p.la * 1e5).rounded() / 1e5, "lon": (p.lo * 1e5).rounded() / 1e5, "alt": p.al.rounded(),
-                                   "spd": max(0, p.sp), "acc": p.ha.rounded(), "state": state.rawValue, "resort": Notifier.shared.resortNear(p.la, p.lo) ?? ""]
+                                   "spd": max(0, p.sp), "acc": p.ha.rounded(), "state": state.rawValue, "resort": Notifier.shared.resortNear(p.la, p.lo) ?? "",
+                                   "stats": Social.liveStats(Recorder.shared)]
         Task { await call("POST", "/v1/live", body); liveBusy = false }
+    }
+
+    /// Kennzahlen des laufenden Tages für die Live-Ansicht der Freunde (wer ist heute am schnellsten …)
+    static func liveStats(_ rec: Recorder) -> [String: Any] {
+        let st = rec.result.stats
+        let lastV = rec.result.segments.last(where: { $0.kind == .run })?.vmax ?? 0
+        let date = rec.points.first.map { DayStore.id(for: Date(timeIntervalSince1970: $0.t)) } ?? DayStore.id(for: Date())
+        return ["runs": st.runs, "km": (st.skiDist / 100).rounded() / 10, "vert": st.vertDown.rounded(), "vmax": (st.vmax * 3.6).rounded(),
+                "lastV": (lastV * 3.6).rounded(), "lifts": st.lifts, "date": date]
     }
 
     // MARK: Skitag teilen
@@ -233,15 +243,15 @@ private let NTX: [String: [String: String]] = [
         guard let c = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "c" })?.value,
               c.range(of: "^[A-Za-z0-9_-]{4,40}$", options: .regularExpression) != nil else { return }
         NotificationCenter.default.post(name: .msGoMap, object: nil)
-        deliver("window.msInvite", arg: c)
+        deliver("window.msInvite", [c])
     }
     /// Ruft eine Karten-Funktion auf, sobald die Karte bereit ist (bis 15 s)
-    func deliver(_ fn: String, arg: Any?, tries: Int = 30) {
-        let a = arg.map { jsArg($0) } ?? "[]"
+    func deliver(_ fn: String, _ args: [Any], tries: Int = 30) {
+        let a = (try? JSONSerialization.data(withJSONObject: args)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         SharedWeb.shared.view?.evaluateJavaScript("(function(a){if(!(\(fn))||!window.__KO||!__KO.map)return 0;\(fn).apply(null,a);return 1})(\(a))") { [weak self] r, _ in
             let ok = (r as? Int) == 1 || (r as? Bool) == true
             guard !ok, tries > 0 else { return }
-            Task { @MainActor in try? await Task.sleep(nanoseconds: 500_000_000); self?.deliver(fn, arg: arg, tries: tries - 1) }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: 500_000_000); self?.deliver(fn, args, tries: tries - 1) }
         }
     }
 }
@@ -253,7 +263,7 @@ extension Social: ASAuthorizationControllerDelegate, ASAuthorizationControllerPr
         guard let c = auth.credential as? ASAuthorizationAppleIDCredential, let d = c.identityToken, let tok = String(data: d, encoding: .utf8) else { return }
         let name = c.fullName?.givenName ?? ""
         Task { @MainActor in
-            self.deliver("window.msAppleDone", arg: [tok, name] as [Any])
+            self.deliver("window.msAppleDone", [tok, name])
             self.appleCtl = nil
         }
     }
@@ -261,7 +271,7 @@ extension Social: ASAuthorizationControllerDelegate, ASAuthorizationControllerPr
         let cancelled = (error as? ASAuthorizationError)?.code == .canceled
         let m = error.localizedDescription
         Task { @MainActor in
-            if !cancelled { self.deliver("window.msAppleFail", arg: m) }
+            if !cancelled { self.deliver("window.msAppleFail", [m]) }
             self.appleCtl = nil
         }
     }
@@ -370,8 +380,8 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
     func checkSnow() async {
         ud.set(Date().timeIntervalSince1970, forKey: "n_lastSnowCheck")
         guard let base = Bundle.main.object(forInfoDictionaryKey: "WetterBaseURL") as? String, let u = URL(string: base + "widget.json"),
-              let (data, _) = try? await URLSession.shared.data(from: u),
-              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let rs = j["r"] as? [[String: Any]] else { return }
+              let res = try? await URLSession.shared.data(from: u),
+              let j = try? JSONSerialization.jsonObject(with: res.0) as? [String: Any], let rs = j["r"] as? [[String: Any]] else { return }
         let list: [Ort] = rs.compactMap { x in
             guard let n = x["n"] as? String, let la = x["lat"] as? Double, let lo = x["lon"] as? Double else { return nil }
             return Ort(n: n, lat: la, lon: lo, d: (x["d"] as? [Any])?.map { ($0 as? Double) ?? Double(($0 as? Int) ?? 0) })
@@ -536,11 +546,11 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
         case "days": NotificationCenter.default.post(name: .msGoTab, object: 2)
         case "friends", "feed":
             NotificationCenter.default.post(name: .msGoTab, object: 0)
-            Social.shared.deliver("window.msOpenFriends", arg: link == "feed" ? "feed" : "freunde")
+            Social.shared.deliver("window.msOpenFriends", [link == "feed" ? "feed" : "freunde"])
         default:
             NotificationCenter.default.post(name: .msGoTab, object: 0)
-            if link.hasPrefix("day:") { Social.shared.deliver("window.msOpenFriends", arg: "tag:" + link.dropFirst(4)) }
-            if link.hasPrefix("resort:") { Social.shared.deliver("window.msOpenResort", arg: String(link.dropFirst(7))) }
+            if link.hasPrefix("day:") { Social.shared.deliver("window.msOpenFriends", ["tag:" + String(link.dropFirst(4))]) }
+            if link.hasPrefix("resort:") { Social.shared.deliver("window.msOpenResort", [String(link.dropFirst(7))]) }
         }
     }
 }

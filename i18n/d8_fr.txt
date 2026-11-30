@@ -77,3 +77,8 @@ Einladungscode ¦ Invite code ¦ Code d'invitation ¦ Codice invito
 Wie war der Tag? (sehen nur deine Freunde) ¦ How was your day? (only your friends see this) ¦ C'était comment ? (visible seulement par tes amis) ¦ Com'è andata? (lo vedono solo i tuoi amici)
 Skitag ¦ Ski day ¦ Journée de ski ¦ Giornata sugli sci
 =Vergleich ¦ Compare ¦ Comparer ¦ Confronta
+⚡ schnellster heute! ¦ ⚡ fastest today! ¦ ⚡ le plus rapide aujourd'hui ! ¦ ⚡ il più veloce oggi!
+🏁 Heute live ¦ 🏁 Live today ¦ 🏁 En direct aujourd'hui ¦ 🏁 Oggi dal vivo
+=Letzte ¦ Last ¦ Dernière ¦ Ultima
+🏆 grün = Tagesbester · aktualisiert nach jeder Abfahrt. ¦ 🏆 green = best of the day · updated after every run. ¦ 🏆 vert = meilleur du jour · mis à jour après chaque descente. ¦ 🏆 verde = migliore del giorno · aggiornato dopo ogni discesa.
+(ich) ¦ (me) ¦ (moi) ¦ (io)
