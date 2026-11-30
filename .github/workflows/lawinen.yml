@@ -1,0 +1,33 @@
+# Holt die offiziellen Lawinenlageberichte (EAWS, alle Alpen-Warndienste) und legt sie als kleine Datei
+# im Zweig „lawinen-daten“ ab. Die App lädt: https://raw.githubusercontent.com/lasselemmer2/skiradar/lawinen-daten/lawinen.json
+name: Lawinenberichte aktualisieren
+on:
+  schedule:
+    - cron: '7,37 5-19 * * *'      # alle 30 Minuten tagsüber (UTC) – SLF 8/17 Uhr, andere morgens/abends
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: lawinen
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bibliotheken
+        run: pip install -q pmtiles mapbox-vector-tile
+      - name: Berichte abrufen
+        run: python3 tools/lawinen_bauen.py ausgabe
+      - name: Als Datei-Zweig ablegen (ein einziger Commit, wird überschrieben)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/ld && cp ausgabe/lawinen.json /tmp/ld/
+          cd /tmp/ld
+          git init -q -b lawinen-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Lawinen $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lawinen-daten
