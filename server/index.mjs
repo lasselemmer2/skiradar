@@ -589,7 +589,7 @@ route('GET', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
 
 // ---------- Rangliste: Saison / gesamt – ich + Freunde, die ihre Skitage teilen ----------
 // Kennzahlen je Skitag (von der App): runs, km, vert, vmax (km/h), kmN/kmB/kmR/kmS/kmF (grün/blau/rot/schwarz/Skiroute), lifts
-const RK_SUM = ['runs', 'km', 'vert', 'lifts', 'kmN', 'kmB', 'kmR', 'kmS', 'kmF', 'tNet', 'tRun', 'tLift', 'tQueue', 'tPause'];
+const RK_SUM = ['runs', 'km', 'vert', 'lifts', 'kmN', 'kmB', 'kmR', 'kmS', 'kmF', 'tNet', 'tRun', 'tLift', 'tQueue', 'tPause', 'climb', 'tClimb'];
 function seasonStart(d = new Date()) { const y = d.getUTCMonth() >= 9 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; return y + '-10-01'; }   // Saison ab 1. Oktober (wie in der App)
 route('GET', '/v1/ranking', async (req, u) => {
   const sp = new URL(req.url, 'http://x').searchParams, scope = sp.get('scope') === 'all' ? 'all' : 'season', from = scope === 'all' ? '0000' : seasonStart();
