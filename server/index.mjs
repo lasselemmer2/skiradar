@@ -562,8 +562,9 @@ route('GET', '/v1/live', async (req, u) => {
 // Skitage: Statistik + Spur; „shared“ = für Freunde sichtbar (bei „after“ erst nach Tagesende hochgeladen)
 route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
   const b = await body(req, 900e3);
-  const stats = JSON.stringify(b.stats || {}).slice(0, 4000), track = typeof b.track === 'string' ? b.track.slice(0, 800e3) : null;
-  const had = q('SELECT shared FROM days WHERE user_id=? AND date=?').get(u.id, m[1]);
+  const had = q('SELECT shared, track FROM days WHERE user_id=? AND date=?').get(u.id, m[1]);
+  // ohne Strecke (z. B. alte Skitage nur für die Rangliste) bleibt eine schon gespeicherte Strecke erhalten
+  const stats = JSON.stringify(b.stats || {}).slice(0, 4000), track = typeof b.track === 'string' ? b.track.slice(0, 800e3) : (had ? had.track : null);
   q('INSERT OR REPLACE INTO days VALUES(?,?,?,?,?,?,?)').run(u.id, m[1], stats, track, clean(b.resort, 60), b.shared ? 1 : 0, now());
   if (b.shared && b.final !== false) {   // App lädt tagsüber Zwischenstände (final:false) – Push erst beim Tagesabschluss, einmal je Tag
     const st = b.stats || {}, parts = [];
@@ -583,6 +584,30 @@ route('GET', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
     out.push({ id, name: d.name, emoji: d.emoji, avatar: av(d), me: id === u.id, stats: JSON.parse(d.stats || '{}'), resort: d.resort, track: withTrack ? d.track : undefined });
   }
   return out;
+});
+
+
+// ---------- Rangliste: Saison / gesamt – ich + Freunde, die ihre Skitage teilen ----------
+// Kennzahlen je Skitag (von der App): runs, km, vert, vmax (km/h), kmN/kmB/kmR/kmS/kmF (grün/blau/rot/schwarz/Skiroute), lifts
+const RK_SUM = ['runs', 'km', 'vert', 'lifts', 'kmN', 'kmB', 'kmR', 'kmS', 'kmF'];
+function seasonStart(d = new Date()) { const y = d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; return y + '-08-01'; }   // Saison ab 1. August
+route('GET', '/v1/ranking', async (req, u) => {
+  const sp = new URL(req.url, 'http://x').searchParams, scope = sp.get('scope') === 'all' ? 'all' : 'season', from = scope === 'all' ? '0000' : seasonStart();
+  const out = [];
+  for (const id of [u.id, ...friendIds(u.id)]) {
+    const usr = q('SELECT id,name,emoji,avatar FROM users WHERE id=?').get(id); if (!usr) continue;
+    const rows = q('SELECT date, stats, resort FROM days WHERE user_id=? AND date>=?' + (id === u.id ? '' : ' AND shared=1')).all(id, from);
+    if (!rows.length && id !== u.id) continue;
+    const t = { days: 0, vmax: 0, resorts: new Set() }; for (const k of RK_SUM) t[k] = 0;
+    for (const r of rows) {
+      let st = {}; try { st = JSON.parse(r.stats || '{}'); } catch {}
+      if (!(+st.runs > 0)) continue;
+      t.days++; for (const k of RK_SUM) t[k] += +st[k] || 0; t.vmax = Math.max(t.vmax, +st.vmax || 0); if (r.resort) t.resorts.add(r.resort);
+    }
+    for (const k of ['km', 'kmN', 'kmB', 'kmR', 'kmS', 'kmF']) t[k] = Math.round(t[k] * 10) / 10;
+    out.push({ id, name: usr.name, emoji: usr.emoji, avatar: av(usr), me: id === u.id, ...t, resorts: t.resorts.size });
+  }
+  return { scope, from: scope === 'all' ? null : from, rows: out };
 });
 
 // Posts (nur für Freunde sichtbar)
