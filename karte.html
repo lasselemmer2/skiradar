@@ -3725,7 +3725,7 @@ function hutLayer(){if(map.getSource('huts'))return;
 // ======================= Gelände: Hangneigung, Sonne & Schatten auf den Pisten =======================
 // Geländemodell-Kacheln (Terrarium, dieselben wie fürs 3D-Gelände) werden selbst dekodiert und gecacht.
 const DT={c:new Map(),p:new Map(),max:260};
-async function demTile(z,x,y){const k=z+'/'+x+'/'+y;if(DT.c.has(k)){const v=DT.c.get(k);DT.c.delete(k);DT.c.set(k,v);return v}
+async function terTile(z,x,y){const k=z+'/'+x+'/'+y;if(DT.c.has(k)){const v=DT.c.get(k);DT.c.delete(k);DT.c.set(k,v);return v}
  if(DT.p.has(k))return DT.p.get(k);
  const pr=(async()=>{const u=DEM.replace('{z}',z).replace('{x}',x).replace('{y}',y);let b=null;
   try{const r=await fetch(u);if(r.ok)b=await r.arrayBuffer()}catch(e){}
@@ -3738,7 +3738,7 @@ async function demTile(z,x,y){const k=z+'/'+x+'/'+y;if(DT.c.has(k)){const v=DT.c
 const demTX=(lon,z)=>(lon+180)/360*2**z,demTY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*2**z};
 // Kacheln für ein Gebiet (lon0,lat0,lon1,lat1) laden
 async function demPrep(bb,z){const x0=Math.floor(demTX(bb[0],z)),x1=Math.floor(demTX(bb[2],z)),y0=Math.floor(demTY(bb[3],z)),y1=Math.floor(demTY(bb[1],z));const J=[];
- if((x1-x0+1)*(y1-y0+1)>64)return false;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)J.push(demTile(z,x,y));await Promise.all(J);return true}
+ if((x1-x0+1)*(y1-y0+1)>64)return false;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)J.push(terTile(z,x,y));await Promise.all(J);return true}
 // Höhe (bilinear) aus dem Cache – nur synchron, vorher demPrep
 function demAt(lon,lat,z){const X=demTX(lon,z)*256-.5,Y=demTY(lat,z)*256-.5,ix=Math.floor(X),iy=Math.floor(Y),fx=X-ix,fy=Y-iy;
  const g=(px,py)=>{const tx=px>>8,ty=py>>8,t=DT.c.get(z+'/'+tx+'/'+ty);return t?t[(py&255)*256+(px&255)]:NaN};
@@ -3756,7 +3756,7 @@ function demSun(lon,lat,h0,sl,sp,z){if(sp.el<=0)return 0;if(demShade(lon,lat,h0,
 // ---------- Hangneigung als Kartenebene (eigene Kachelquelle „neig://“) ----------
 const NEIG=[[27,[255,236,80,0]],[30,[255,230,0,150]],[35,[255,140,0,165]],[40,[235,30,30,175]],[45,[150,40,200,185]]];
 try{maplibregl.addProtocol('neig',async(p,ac)=>{const [z,x,y]=p.url.replace('neig://','').split('/').map(Number);
- const t=await demTile(z,x,y);const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');
+ const t=await terTile(z,x,y);const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');
  if(t){const im=cx.createImageData(256,256),o=im.data,n=2**z,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI,m=40075016.7*Math.cos(lat*Math.PI/180)/(256*n);
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const L=i?i-1:i,Rr=i<255?i+1:i,U=j?j-1:j,D=j<255?j+1:j;
    const gx=(t[j*256+Rr]-t[j*256+L])/((Rr-L)*m),gy=(t[D*256+i]-t[U*256+i])/((D-U)*m),a=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
