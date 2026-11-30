@@ -3613,7 +3613,7 @@ function hutPopup(i){const h=HUT.d&&HUT.d[i];if(!h)return;const ar=hutAreas()[i]
 function hutWire(el,ref){el.querySelectorAll('ul.hutL').forEach(ul=>ul.onclick=ev=>{const li=ev.target.closest('li[data-h]');if(li)hutGo(+li.dataset.h)});
  el.querySelectorAll('[data-a="hall"]').forEach(b=>b.onclick=()=>hutShowAll(JSON.parse(b.dataset.l)))}
 function hutGo(i){const h=HUT.d[i];if(!h)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
- map.flyTo({center:[h[1],h[2]],zoom:13.4,pitch:48,duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
+ map.flyTo({center:[h[1],h[2]],zoom:13.8,pitch:50,duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
 function hutShowAll(L){if(!L.length)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
  const b=new maplibregl.LngLatBounds();L.forEach(i=>b.extend([HUT.d[i][1],HUT.d[i][2]]));
  const sd=$('side'),sl=!PHONE()&&sd&&!sd.classList.contains('closed')?sd.getBoundingClientRect().right:0;
@@ -4615,6 +4615,9 @@ $('sugg').addEventListener('mousedown',()=>{if(MOB.matches)setTimeout(()=>sheet(
 const ME={on:false,fix:null,first:true};
 const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:20000,maximumAge:15000},trackUserLocation:true,showUserLocation:true,showAccuracyCircle:true,fitBoundsOptions:{maxZoom:13}});
 map.addControl(geoCtl,'top-right');
+// MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
+// War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
+map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}},0)});
 function meCard(){const c=$('meCard');if(!ME.on||!ME.fix||ME.hide){c.style.display='none';return}const {lon,lat,alt,acc}=ME.fix;
  let el=alt;if(el==null)el=absElev([lon,lat]);
  const hv=(a,b,c,d)=>{const k=Math.PI/180,x=Math.sin((c-a)*k/2)**2+Math.cos(a*k)*Math.cos(c*k)*Math.sin((d-b)*k/2)**2;return 12742*Math.asin(Math.sqrt(x))};
