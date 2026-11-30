@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS days(user_id TEXT REFERENCES users(id) ON DELETE CASC
 CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, t INTEGER, text TEXT, date TEXT, img TEXT, resort TEXT);
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, by_user TEXT, about_user TEXT, post_id TEXT, reason TEXT, t INTEGER);
 CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, t);
+CREATE TABLE IF NOT EXISTS groups(id TEXT PRIMARY KEY, owner TEXT REFERENCES users(id) ON DELETE CASCADE, name TEXT, emoji TEXT, created INTEGER);
+CREATE TABLE IF NOT EXISTS group_members(group_id TEXT REFERENCES groups(id) ON DELETE CASCADE, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(group_id,user_id));
 CREATE TABLE IF NOT EXISTS devices(token TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, env TEXT, lang TEXT, updated INTEGER);
 CREATE TABLE IF NOT EXISTS pushlog(user_id TEXT, kind TEXT, day TEXT, PRIMARY KEY(user_id,kind,day));
 `);
@@ -100,7 +102,11 @@ function me(u) { return { id: u.id, name: u.name, emoji: u.emoji, avatar: av(u),
 function liveVisible(u, viewer) {
   const m = u.share_mode, to = toOf(u);
   if (!(m === 'always' || (m === 'today' && u.share_until > now()))) return false;
-  return to === 'all' || (Array.isArray(to) && to.includes(viewer));
+  if (to === 'all') return true;
+  if (!Array.isArray(to)) return false;
+  if (to.includes(viewer)) return true;
+  // Freigabe an eine Gruppe: Betrachter muss in dieser Gruppe sein (und Gruppe muss dem Teilenden noch gehören oder er Mitglied sein)
+  return to.some(x => typeof x === 'string' && x.startsWith('g:') && q('SELECT 1 FROM group_members a JOIN group_members b ON a.group_id=b.group_id WHERE a.group_id=? AND a.user_id=? AND b.user_id=?').get(x.slice(2), viewer, u.id));
 }
 function newSession(uid) { const tok = rid(32); q('INSERT INTO sessions VALUES(?,?,?,?)').run(sha(tok), uid, now(), now()); return tok; }
 function createUser(sub, name) {
@@ -148,6 +154,7 @@ const PT = {
   live: { de: '📡 {n} teilt gerade live – schau, wo {n} fährt', en: '📡 {n} is sharing live – see where they ski', fr: '📡 {n} partage sa position en direct', it: '📡 {n} condivide la posizione dal vivo' },
   day: { de: '⛷ {n}: {s} – vergleich dich!', en: '⛷ {n}: {s} – compare your day!', fr: '⛷ {n} : {s} – compare ta journée !', it: '⛷ {n}: {s} – confronta la tua giornata!' },
   post: { de: '{n}: {t}', en: '{n}: {t}', fr: '{n} : {t}', it: '{n}: {t}' },
+  group: { de: '{n} hat dich zur Gruppe „{g}“ hinzugefügt 👥', en: '{n} added you to the group “{g}” 👥', fr: '{n} t’a ajouté au groupe « {g} » 👥', it: '{n} ti ha aggiunto al gruppo “{g}” 👥' },
   fast: { de: '⚡ {n} ist heute am schnellsten: {v} km/h – wer toppt das?', en: '⚡ {n} is fastest today: {v} km/h – who can beat it?', fr: '⚡ {n} est le plus rapide aujourd’hui : {v} km/h – qui fait mieux ?', it: '⚡ {n} è il più veloce oggi: {v} km/h – chi fa meglio?' },
 };
 // an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
@@ -285,7 +292,7 @@ route('PUT', '/v1/share', async (req, u) => {
   const b = await body(req);
   if (!['off', 'today', 'always', 'after'].includes(b.mode)) throw Object.assign(new Error('mode'), { code: 400 });
   const until = b.mode === 'today' ? Math.min(now() + 26 * 3600e3, num(b.until, now(), now() + 26 * 3600e3) ?? now() + 12 * 3600e3) : 0;
-  const to = Array.isArray(b.to) ? b.to.filter(x => isFriend(u.id, x)).slice(0, 200) : 'all';
+  const to = Array.isArray(b.to) ? b.to.filter(x => typeof x === 'string' && (x.startsWith('g:') ? q('SELECT 1 FROM group_members WHERE group_id=? AND user_id=?').get(x.slice(2), u.id) : isFriend(u.id, x))).slice(0, 200) : 'all';
   q('UPDATE users SET share_mode=?, share_until=?, share_to=? WHERE id=?').run(b.mode, until, JSON.stringify(to), u.id);
   if (b.mode === 'off' || b.mode === 'after') q('DELETE FROM live WHERE user_id=?').run(u.id);
   if ((b.mode === 'today' || b.mode === 'always') && u.share_mode !== b.mode) pushFriends(u.id, 'live', { n: u.name }).catch(() => {});
@@ -316,6 +323,46 @@ route('POST', '/v1/invites/([A-Za-z0-9]+)/accept', async (req, u, m) => {
   return { friend: f };
 });
 
+
+// ---------- Gruppen (z. B. „Familie“, „Freunde 1“) ----------
+// Eine Gruppe legt man aus seinen Freunden an; alle Mitglieder sehen die Gruppe (Filter für Karte, Rangliste, Vergleich)
+// und man kann den Standort nur mit einer Gruppe teilen. Live sieht man weiterhin nur Freunde bzw. wer mit einem teilt.
+function groupOut(g, uid) {
+  const mem = q('SELECT u.id,u.name,u.emoji,u.avatar FROM group_members m JOIN users u ON u.id=m.user_id WHERE m.group_id=? ORDER BY u.name').all(g.id);
+  return { id: g.id, name: g.name, emoji: g.emoji, owner: g.owner, mine: g.owner === uid, members: mem.map(x => ({ id: x.id, name: x.name, emoji: x.emoji, avatar: av(x), friend: x.id === uid || isFriend(uid, x.id), me: x.id === uid })) };
+}
+route('GET', '/v1/groups', async (req, u) => q('SELECT g.* FROM groups g JOIN group_members m ON m.group_id=g.id WHERE m.user_id=? ORDER BY g.created').all(u.id).map(g => groupOut(g, u.id)));
+route('POST', '/v1/groups', async (req, u) => {
+  const b = await body(req);
+  const name = clean(b.name, 40); if (!name) throw Object.assign(new Error('Name fehlt'), { code: 400 });
+  if (q('SELECT COUNT(*) n FROM groups WHERE owner=?').get(u.id).n >= 20) throw Object.assign(new Error('höchstens 20 Gruppen'), { code: 400 });
+  const id = rid(10);
+  q('INSERT INTO groups VALUES(?,?,?,?,?)').run(id, u.id, name, clean(b.emoji, 8) || '👥', now());
+  q('INSERT INTO group_members VALUES(?,?)').run(id, u.id);
+  for (const m of (Array.isArray(b.members) ? b.members : []).slice(0, 100)) if (isFriend(u.id, m)) { q('INSERT OR IGNORE INTO group_members VALUES(?,?)').run(id, m); pushUser(m, 'group', { n: u.name, g: name }).catch(() => {}); }
+  return groupOut(q('SELECT * FROM groups WHERE id=?').get(id), u.id);
+});
+route('PATCH', '/v1/groups/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  const g = q('SELECT * FROM groups WHERE id=?').get(m[1]);
+  if (!g || g.owner !== u.id) throw Object.assign(new Error('nur der Ersteller kann die Gruppe ändern'), { code: 403 });
+  const b = await body(req);
+  if (b.name) q('UPDATE groups SET name=? WHERE id=?').run(clean(b.name, 40), g.id);
+  if (b.emoji) q('UPDATE groups SET emoji=? WHERE id=?').run(clean(b.emoji, 8), g.id);
+  if (Array.isArray(b.members)) {
+    const want = new Set(b.members.filter(x => isFriend(u.id, x)).slice(0, 100)); want.add(u.id);
+    const have = new Set(q('SELECT user_id FROM group_members WHERE group_id=?').all(g.id).map(x => x.user_id));
+    for (const x of have) if (!want.has(x)) q('DELETE FROM group_members WHERE group_id=? AND user_id=?').run(g.id, x);
+    for (const x of want) if (!have.has(x)) { q('INSERT OR IGNORE INTO group_members VALUES(?,?)').run(g.id, x); pushUser(x, 'group', { n: u.name, g: clean(b.name, 40) || g.name }).catch(() => {}); }
+  }
+  return groupOut(q('SELECT * FROM groups WHERE id=?').get(g.id), u.id);
+});
+// Ersteller löscht die Gruppe, Mitglieder verlassen sie
+route('DELETE', '/v1/groups/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  const g = q('SELECT * FROM groups WHERE id=?').get(m[1]);
+  if (!g) return { ok: true };
+  if (g.owner === u.id) q('DELETE FROM groups WHERE id=?').run(g.id); else q('DELETE FROM group_members WHERE group_id=? AND user_id=?').run(g.id, u.id);
+  return { ok: true };
+});
 route('GET', '/v1/friends', async (req, u) => {
   const rows = q(`SELECT u.id,u.name,u.emoji,u.avatar,u.share_mode,u.share_until,u.share_to,f.created FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? ORDER BY u.name`).all(u.id);
   return rows.map(r => ({ id: r.id, name: r.name, emoji: r.emoji, avatar: av(r), since: r.created, sharesLive: liveVisible(r, u.id), shareMode: r.share_mode }));
