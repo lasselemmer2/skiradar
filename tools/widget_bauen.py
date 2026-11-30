@@ -8,7 +8,7 @@ Ausgabe widget.json: {"ts":…, "tage":["2026-12-01",…], "r":[{"n":"Ischgl","l
 Aufruf: widget_bauen.py <wetter-berg.json.gz> <widget.json> [altes widget.json]
 Verlauf: je Ort der Neuschnee der vergangenen Tage („hist“, aus den früheren Läufen fortgeschrieben) → „p“ = Summe der letzten 6 Tage vor heute.
 """
-import datetime as dt, gzip, json, os, statistics, sys
+import datetime as dt, gzip, json, os, statistics, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +28,55 @@ def snow_ratio(t):
 def med(a):
     a = [x for x in a if x is not None]
     return statistics.median(a) if a else None
+
+
+def tag_cm(t, pr, tp, tage):
+    """Neuschnee je Tag aus Stundenwerten eines Modells (nur volle Tage)."""
+    s = {d: 0.0 for d in tage}
+    n = {d: 0 for d in tage}
+    for k, ts in enumerate(t):
+        d = dt.datetime.fromtimestamp(ts, TZ).date().isoformat()
+        if d not in s or pr[k] is None:
+            continue
+        s[d] += pr[k] * snow_frac(tp[k]) * snow_ratio(tp[k])
+        n[d] += 1
+    return {d: s[d] for d in tage if n[d] >= 18}
+
+
+def vergangen(tage_v):
+    """Neuschnee der letzten Tage je Ort (eigener kleiner Abruf mit past_days, gleiche Rechnung wie vorne)."""
+    out = {}
+    fehl = 0
+    for i in range(0, len(ORTE), 30):
+        if fehl >= 2:          # Wetterdienst nicht erreichbar: nicht ewig warten, Verlauf kommt dann aus den früheren Läufen
+            break
+        ch = ORTE[i:i + 30]
+        u = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(o['lat']) for o in ch) + '&longitude=' + ','.join(str(o['lon']) for o in ch)
+             + '&elevation=' + ','.join(str(o['el']) for o in ch) + '&hourly=precipitation,temperature_2m&models=' + ','.join(MODELS)
+             + '&past_days=%d&forecast_days=1&timeformat=unixtime&timezone=GMT' % (len(tage_v) + 1))
+        js = None
+        for versuch in range(2):
+            try:
+                js = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'MetaSnow-Widget'}), timeout=25))
+                break
+            except Exception as e:
+                print('Verlauf-Abruf:', e)
+                time.sleep(4)
+        if js is None:
+            fehl += 1
+            continue
+        for o, x in zip(ch, js if isinstance(js, list) else [js]):
+            h = x.get('hourly') or {}
+            t = h.get('time') or []
+            per = {d: [] for d in tage_v}
+            for m in MODELS:
+                pr, tp = h.get('precipitation_' + m), h.get('temperature_2m_' + m)
+                if not pr or not tp or all(p is None for p in pr):
+                    continue
+                for d, v in tag_cm(t, pr, tp, tage_v).items():
+                    per[d].append(v)
+            out[o['n']] = {d: round(med(per[d])) for d in tage_v if per[d]}
+    return out
 
 
 def main(src, ziel, alt=None):
@@ -94,7 +143,16 @@ def main(src, ziel, alt=None):
         werte = [w for w in werte if w is not None]
         o['p'] = round(sum(werte)) if werte else None
         o['pn'] = len(werte)
-    js = {'ts': P['ts'], 'quelle': 'Open-Meteo.com (CC BY 4.0)', 'tage': tage, 'r': out, 'hist': hist}
+    # vergangene 3 Tage je Ort (für das Widget: heute in der Mitte, davor und danach je ein paar Tage)
+    vt = [(today - dt.timedelta(days=k)).isoformat() for k in (3, 2, 1)]
+    try:
+        vg = vergangen(vt)
+    except Exception as e:
+        print('Verlauf übersprungen:', e)
+        vg = {}
+    for o in out:
+        o['dp'] = [vg.get(o['n'], {}).get(d, hist.get(d, {}).get(o['n'])) for d in vt]
+    js = {'ts': P['ts'], 'quelle': 'Open-Meteo.com (CC BY 4.0)', 'tage': tage, 'vt': vt, 'r': out, 'hist': hist}
     json.dump(js, open(ziel, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('Widget:', len(out), 'Orte,', os.path.getsize(ziel), 'Bytes')
 
