@@ -379,7 +379,7 @@ body.tkon #startBox{display:none!important}
  </div>
  <label class="chk"><input type="checkbox" id="hide"> Orte darunter ganz ausblenden</label>
  <label class="chk"><input type="checkbox" id="favAll"> ★ Favoriten immer anzeigen, auch wenn ein Filter sie ausblendet</label>
- <label class="t" id="ltitle">Legende</label><div class="bar" id="lbar"></div><div class="ticks" id="lticks"></div><div id="lnote" style="font-size:11.5px;color:#ffb3cf;margin-top:4px;display:none"><div class="disc ava" style="margin:0 0 6px">⚠️ <b>Experimentelles Modell – keine Lawinenwarnung.</b> Die Werte können falsch sein. Vor jeder Tour abseits gesicherter Pisten den <a href="https://www.avalanches.org" target="_blank">offiziellen Lawinenlagebericht</a> lesen und die Lage vor Ort selbst beurteilen.</div>Eigener Lawinen-Rechner (keine Lawinenwarnung): je Höhe, Hangrichtung und Uhrzeit aus Neuschnee, Triebschnee (Wind in Kammhöhe), Nassschnee (Sonne, Wärme, Regen) und Altschnee – zusammengeführt wie bei den Warndiensten über die EAWS-Matrix. Die Fläche ändert sich mit der Zeitleiste; nah dran (ab Zoom 11) sind die Hänge ab 30° Steilheit eingefärbt. Rose: Stufe je Exposition (N oben). Offizielle Stufen: „Lawinengefahr einblenden“ (nur heute).</div>
+ <label class="t" id="ltitle">Legende</label><div class="bar" id="lbar"></div><div class="ticks" id="lticks"></div><div id="lnote" style="font-size:11.5px;color:#ffb3cf;margin-top:4px;display:none"><div class="disc ava" style="margin:0 0 6px">⚠️ <b>Offizielle Stufen, danach eigene Prognose.</b> Solange es einen offiziellen Lawinenlagebericht gibt (meist heute, ab 17 Uhr auch morgen), zeigt die Karte genau ihn – auch je Hang (gefährliche Hangrichtungen in voller Stufe, übrige eine darunter). Danach rechnet das eigene Modell weiter, geeicht am letzten Bericht – das ist keine Lawinenwarnung und kann falsch sein. Vor jeder Tour abseits gesicherter Pisten den <a href="https://www.avalanches.org" target="_blank">offiziellen Lawinenlagebericht</a> lesen und die Lage vor Ort selbst beurteilen.</div>Prognose für spätere Tage: je Höhe, Hangrichtung und Uhrzeit aus Neuschnee, Triebschnee (Wind in Kammhöhe), Nassschnee (Sonne, Wärme, Regen) und Altschnee – zusammengeführt wie bei den Warndiensten über die EAWS-Matrix. Die Fläche ändert sich mit der Zeitleiste; nah dran (ab Zoom 11) sind die Hänge ab 30° Steilheit eingefärbt. Rose: Stufe je Exposition (N oben). Offizielle Stufen: „Lawinengefahr einblenden“ (nur heute).</div>
  <label class="t">Karte</label>
  <div class="seg" id="bases"><button data-b="sat" class="on">Satellit</button><button data-b="relief">⛰ Relief</button><button data-b="winter">❄ Winter</button><button data-b="wnow">🛰 Aktuell</button><button data-b="dark">Nacht</button><button data-b="topo">Topo</button></div>
  <div id="baseNote" style="font-size:11.5px;color:var(--mut);margin:4px 0 0;display:none"></div>
@@ -2372,7 +2372,7 @@ const MODES={
  wind:{name:"Windböen am Berg",short:"Böen",unit:"km/h",min:0,max:150,step:5,def:0,stops:[[0,'#7cc4ff'],[30,'#eef6ff'],[50,'#ffd34d'],[70,'#ff7a3d'],[100,'#ff4f9a']],desc:false,dec:0,hmax:120},
  view:{name:"Gipfel frei?",short:"Gipfel frei?",unit:"",min:0,max:3,step:1,def:0,stops:[[0,'#55606e'],[1,'#9fb3c8'],[2,'#ffd34d'],[3,'#fff2b3']],desc:true,dec:0,hmax:3,labels:['Nebel','unter Wolken','über Wolken','klar']},
  base:{name:"Wolkenuntergrenze",short:"Wolkenbasis",unit:"m",min:0,max:9000,step:100,def:0,stops:[[500,'#4a5565'],[1500,'#8796a8'],[2500,'#e6eef7'],[4000,'#ffd34d'],[9000,'#fff2b3']],desc:true,dec:0,hmax:9000},
- avi:{name:"Lawinen-Rechner (eigene Berechnung)",short:"Lawinen-Prognose",unit:"",min:1,max:5,step:1,def:1,stops:[[1,'#ccff66'],[2,'#ffff00'],[3,'#ff9900'],[4,'#ff0000'],[5,'#7a0019']],desc:true,dec:0,hmin:0,hmax:5,labels:['1 gering','2 mäßig','3 erheblich','4 groß','5 sehr groß']},
+ avi:{name:"Lawinengefahr (offiziell + Prognose)",short:"Lawinengefahr",unit:"",min:1,max:5,step:1,def:1,stops:[[1,'#ccff66'],[2,'#ffff00'],[3,'#ff9900'],[4,'#ff0000'],[5,'#7a0019']],desc:true,dec:0,hmin:0,hmax:5,labels:['1 gering','2 mäßig','3 erheblich','4 groß','5 sehr groß']},
  open:{name:"Skigebiet offen am gewählten Tag",short:"Offen?",unit:"",min:0,max:1,step:1,def:0,stops:[[0,'#ff7a3d'],[1,'#3fbf6a']],desc:true,dec:0,hmin:0,hmax:1,labels:['zu','offen']},
  elLo:{name:"Tiefster Punkt (niedrigster Liftstart)",short:"⬇ Tiefster Punkt",unit:"m",min:400,max:3000,step:50,def:400,stops:[[600,'#55606e'],[1000,'#9fd3ff'],[1500,'#5aa8ff'],[2000,'#2f7bff'],[2500,'#7a2bd6']],desc:true,dec:0,hmin:400,hmax:3000},
  elHi:{name:"Höchster Punkt (höchste Bergstation)",short:"⬆ Höchster Punkt",unit:"m",min:1000,max:3900,step:50,def:1000,stops:[[1500,'#55606e'],[2000,'#9fd3ff'],[2500,'#5aa8ff'],[3000,'#2f7bff'],[3500,'#7a2bd6']],desc:true,dec:0,hmin:1000,hmax:3900},
@@ -3161,12 +3161,17 @@ function drawField(force){
 // Lawinen-Fläche über die Alpen: je Bildpunkt Höhe + Exposition aus dem Höhenmodell, Stufe aus dem Rechner (Zeitleisten-Zeit)
 const AVA_A={1:70,2:120,3:165,4:195,5:215};
 function drawAvaField(FR){const tg=gIdx(S.T[S.t]);if(tg<0||!G.W8.length)return;
- const n=GRID.length,tbl=new Int8Array(n*NB*8);
- for(let c=0;c<n;c++){if(!G.P[c])continue;for(let b=2;b<=17;b++){const r=avaCalc(c,b*BAND,tg,false);if(!r)continue;for(let k=0;k<8;k++)tbl[(c*NB+b)*8+k]=r.lv[k]}}
+ const n=GRID.length,mk=t=>{const tbl=new Int8Array(n*NB*8);for(let c=0;c<n;c++){if(!G.P[c])continue;for(let b=2;b<=17;b++){const r=avaCalc(c,b*BAND,t,false);if(!r)continue;for(let k=0;k<8;k++)tbl[(c*NB+b)*8+k]=r.lv[k]}}return tbl};
+ const tbl=mk(tg),ms=S.T[S.t];
+ // Mikroregion je Bildpunkt (einmal je Lawinen-Datei)
+ if(LAW.d&&!SF.reg){SF.reg=new Int16Array(FW*FH);const nn=2**FZ;for(let j=0;j<FH;j++){const yy=(FY0+(j+.5)/128)/nn,lat=Math.atan(Math.sinh(Math.PI*(1-2*yy)))*180/Math.PI;for(let i=0;i<FW;i++)SF.reg[j*FW+i]=lawReg(lat,(FX0+(i+.5)/128)/nn*360-180)}}
+ const refs=new Map(),refOf=g=>{if(!refs.has(g))refs.set(g,lawRefT(g,ms));return refs.get(g)},tbls=new Map(),tblAt=rt=>{const tt=gIdx(rt);if(tt<0)return null;if(!tbls.has(tt))tbls.set(tt,mk(tt));return tbls.get(tt)};
+ const mod=(T,p,b,k)=>{let v=0,ws=0;for(let q=0;q<4;q++){const c=SF.nb[p*4+q],w=SF.nw[p*4+q],l=T[(c*NB+b)*8+k];if(l){v+=l*w;ws+=w}}return ws?Math.round(v/ws):0};
  const ctx=SF.cv.getContext('2d'),img=ctx.createImageData(FW,FH),px=img.data,cols={};
  for(let p=0;p<FW*FH;p++){const z=SF.elev[p];if(z<700||SF.slp[p]<6){continue}const b=Math.max(2,Math.min(17,Math.round(z/BAND))),k=SF.asp[p];
-  let v=0,ws=0;for(let q=0;q<4;q++){const c=SF.nb[p*4+q],w=SF.nw[p*4+q],l=tbl[(c*NB+b)*8+k];if(l){v+=l*w;ws+=w}}
-  if(!ws)continue;const l=Math.round(v/ws);if(!l||(FR&&(l<FR[0]||l>FR[1])))continue;
+  let l=0;const g=SF.reg?SF.reg[p]:-1,o=g>=0?lawPix(g,z,k,ms):null;
+  if(o)l=o;else{l=mod(tbl,p,b,k);if(l&&g>=0){const rt=refOf(g);if(rt){const T=tblAt(rt),ro=lawPix(g,z,k,rt);if(T&&ro){const rm=mod(T,p,b,k);if(rm)l=Math.max(1,Math.min(5,l+ro-rm))}}}}
+  if(!l||(FR&&(l<FR[0]||l>FR[1])))continue;
   const col=cols[l]||(cols[l]=hex(AVA_COL[l]));px[p*4]=col[0];px[p*4+1]=col[1];px[p*4+2]=col[2];px[p*4+3]=AVA_A[l]*Math.min(1,(SF.slp[p]-4)/8)*SF.fade[p]}
  ctx.putImageData(img,0,0);map.getSource('snowfield').updateImage({url:SF.cv.toDataURL()})}
 // Nah dran (ab Zoom 11): echte Hänge aus dem feinen Höhenmodell (~25 m), eingefärbt ab 30° Neigung – dort gehen Lawinen ab
@@ -3175,7 +3180,7 @@ function avaHi(){clearTimeout(AH.tm);AH.tm=setTimeout(avaHiRun,250)}
 async function avaHiRun(){const on=S.field&&!S.none&&S.fmode==='avi'&&map.getZoom()>=11&&G.ready;
  if(map.getLayer('avahi'))map.setLayoutProperty('avahi','visibility',on?'visible':'none');if(!on||AH.busy)return;
  const Z=map.getZoom()>=13.5?13:12,c=map.getCenter(),n=2**Z;const cx=Math.floor((c.lng+180)/360*n),cy=Math.floor((1-Math.log(Math.tan(c.lat*Math.PI/180)+1/Math.cos(c.lat*Math.PI/180))/Math.PI)/2*n);
- const R=Z===13?2:1,x0=cx-R,x1=cx+R,y0=cy-R,y1=cy+R,tg=gIdx(S.T[S.t]),FR=rngFull('avi')?null:S.rng.avi;const key=Z+'/'+x0+'/'+y0+'|'+tg+'|'+(FR?FR.join(','):'');if(key===AH.key)return;
+ const R=Z===13?2:1,x0=cx-R,x1=cx+R,y0=cy-R,y1=cy+R,tg=gIdx(S.T[S.t]),FR=rngFull('avi')?null:S.rng.avi;const key=Z+'/'+x0+'/'+y0+'|'+tg+'|'+(FR?FR.join(','):'')+'|'+LAW.at;if(key===AH.key)return;
  AH.busy=true;try{
   const N=(x1-x0+1)*256,M=(y1-y0+1)*256,cv=document.createElement('canvas');cv.width=N;cv.height=M;const cx2=cv.getContext('2d',{willReadFrequently:true});
   await Promise.all((()=>{const arr=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)arr.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{cx2.drawImage(im,(x-x0)*256,(y-y0)*256);res()};im.onerror=()=>res();im.src=DEM.replace('{z}',Z).replace('{x}',x).replace('{y}',y)}));return arr})());
@@ -3184,10 +3189,16 @@ async function avaHiRun(){const on=S.field&&!S.none&&S.fmode==='avi'&&map.getZoo
   const mpp=40075016*Math.cos((lat0+lat1)/2*Math.PI/180)/(n*256);
   // Stufen-Tabelle für die Mitte des Ausschnitts (Wetterraster ist grob, ~40 km)
   const near=GRID.map((g,k)=>[(g.lat-c.lat)**2+((g.lng??g.lon)-c.lng)**2*.49,k]).sort((a,b)=>a[0]-b[0]).slice(0,4);const tb={};
-  const lvAt=(b,k)=>{const kk=b*8+k;if(tb[kk]!=null)return tb[kk];let v=0,ws=0;for(const [dd,ci] of near){const r=avaCalc(ci,b*100,tg,false);if(!r||!r.lv[k])continue;const w=1/(dd+1e-4);v+=r.lv[k]*w;ws+=w}return tb[kk]=ws?Math.round(v/ws):0};
+  const lvT=(tt,TB)=>(b,k)=>{const kk=b*8+k;if(TB[kk]!=null)return TB[kk];let v=0,ws=0;for(const [dd,ci] of near){const r=avaCalc(ci,b*100,tt,false);if(!r||!r.lv[k])continue;const w=1/(dd+1e-4);v+=r.lv[k]*w;ws+=w}return TB[kk]=ws?Math.round(v/ws):0};
+  const lvM=lvT(tg,tb),ms=S.T[S.t],RF={},OF={},refL={};
+  // offizieller Bericht je Mikroregion, sonst Modell + Eichung am letzten Bericht
+  const lvAt=(b,k,g)=>{const kk=g+'|'+b+'|'+k;if(OF[kk]!==undefined)return OF[kk];let l=0;const o=g>=0?lawPix(g,b*100,k,ms):null;
+   if(o)l=o;else{l=lvM(b,k);if(l&&g>=0){if(!(g in RF))RF[g]=lawRefT(g,ms);const rt=RF[g];if(rt){const tt=gIdx(rt);if(tt>=0){const f=refL[tt]||(refL[tt]=lvT(tt,{}));const ro=lawPix(g,b*100,k,rt),rm=f(b,k);if(ro&&rm)l=Math.max(1,Math.min(5,l+ro-rm))}}}}
+   return OF[kk]=l};
+  const rowLat=j=>{const yy=(y0+(j+.5)/256)/n;return Math.atan(Math.sinh(Math.PI*(1-2*yy)))*180/Math.PI};
   const img=cx2.createImageData(N,M),px=img.data,cols={};
   for(let j=1;j<M-1;j++)for(let i=1;i<N-1;i++){const p=j*N+i,gx=(el[p+1]-el[p-1])/(2*mpp),gy=(el[p+N]-el[p-N])/(2*mpp),sl=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
-   if(sl<28||sl>60)continue;const k=Math.round(((Math.atan2(-gx,gy)*180/Math.PI+360)%360)/45)%8,b=Math.round(el[p]/100);const l=lvAt(b,k);if(!l||(FR&&(l<FR[0]||l>FR[1])))continue;
+   if(sl<28||sl>60)continue;const k=Math.round(((Math.atan2(-gx,gy)*180/Math.PI+360)%360)/45)%8,b=Math.round(el[p]/100);const l=lvAt(b,k,LAW.rows?lawReg(rowLat(j),lon0+(i+.5)/N*(lon1-lon0)):-1);if(!l||(FR&&(l<FR[0]||l>FR[1])))continue;
    const col=cols[l]||(cols[l]=hex(AVA_COL[l]));px[p*4]=col[0];px[p*4+1]=col[1];px[p*4+2]=col[2];px[p*4+3]=Math.min(235,(AVA_A[l]+30)*(sl<30?.5:sl<35?.8:1))}
   cx2.putImageData(img,0,0);const url=cv.toDataURL(),C=[[lon0,lat0],[lon1,lat0],[lon1,lat1],[lon0,lat1]];
   if(map.getSource('avahi'))map.getSource('avahi').updateImage({url,coordinates:C});
@@ -3266,7 +3277,9 @@ function avaAt(lat,lon,z,tm,why){if(!G.ready||!G.W8||!G.W8.length)return null;co
 // Pro Exposition (N,NO,O,SO,S,SW,W,NW) aus: Neuschnee 72 h, Triebschnee (Wind + Richtung -> Leehänge),
 // Erwärmung/Regen (v. a. Südhänge), Sonne nach Neuschnee (Südhänge), Setzung bei Kälte ohne Neuschnee.
 const ASP=['N','NO','O','SO','S','SW','W','NW'];
-function aviAt(r,t){try{const a=avaAt(r.lat,r.lon,lvlEl(r),S.T[t],true);if(a){if(!a.max)return {lv:[1,1,1,1,1,1,1,1],max:1,hs:a.hs,why:a.why};return a}}catch(e){}return aviAtOld(r,t)}
+function aviModel(r,t){try{const a=avaAt(r.lat,r.lon,lvlEl(r),S.T[t],true);if(a){if(!a.max)return {lv:[1,1,1,1,1,1,1,1],max:1,hs:a.hs,why:a.why};return a}}catch(e){}return aviAtOld(r,t)}
+// Offizieller Bericht, wo vorhanden; sonst eigenes Modell, geeicht am letzten offiziellen Bericht
+function aviAt(r,t){const ms=S.T[t];const o=lawFor(r,ms);if(o)return o;const m=aviModel(r,t);if(!m)return m;const c=lawCal(r,ms);if(!c)return m;const lv=m.lv.map(v=>v?Math.max(1,Math.min(5,v+c)):v);return Object.assign({},m,{lv,max:Math.max(...lv),cal:c})}
 function aviAtOld(r,t){const h=r.h;if(!h||!S.T.length)return null;
  const d=new Date(S.T[t]);const dayKey=d.toDateString()+S.lvl;if(h.avi[dayKey])return h.avi[dayKey];
  // Tagesfenster (lokaler Tag) und 72-h-Fenster bis Tagesende
@@ -3559,6 +3572,62 @@ function stxList(r){if(!STX.d)return [];const z=r.pt?r.el:lvlEl(r),cl=Math.cos(r
  L.sort((a,b)=>(a[1]+Math.abs((a[0][2]??z)-z)/150)-(b[1]+Math.abs((b[0][2]??z)-z)/150));return L}
 const stxLine=([x,d])=>x[3]+' <span class="m">('+(x[2]!=null?x[2]+' m, ':'')+d.toFixed(0)+' km)</span>: <b>'+x[4]+' cm</b>'+(x[5]!=null&&Math.abs(x[5])>=1?' <span class="m">('+(x[5]>0?'+':'')+Math.round(x[5])+' cm in 24 h)</span>':'')+' <span class="m">· '+stxAgo(x[7])+'</span>';
 function stxNear(r){popExtras(r)}
+// ---------- Offizielle Lawinenlageberichte (EAWS: SLF, Tirol, Südtirol, Trentino, Frankreich, Italien …) ----------
+// Datei vom eigenen GitHub-Job (tools/lawinen_bauen.py, alle 30 min). Wo es einen offiziellen Bericht gibt, gilt er –
+// für Skiorte, Punkte und die Hänge auf der Karte. Danach: eigenes Modell, geeicht am letzten offiziellen Bericht.
+const LAW={url:'https://raw.githubusercontent.com/lasselemmer2/skiradar/lawinen-daten/lawinen.json',d:null,at:0,busy:null,rows:null,cal:new Map(),tl:1900};
+const LAW_ASP=['N','NE','E','SE','S','SW','W','NW'];
+const LAW_PR={new_snow:'Neuschnee',wind_slab:'Triebschnee',persistent_weak_layers:'Altschnee',wet_snow:'Nassschnee',gliding_snow:'Gleitschnee',cornices:'Wechten',favourable_situation:'Günstige Situation',no_distinct_avalanche_problem:'Kein ausgeprägtes Lawinenproblem'};
+const LAW_TD={increasing:'↗ Tendenz: zunehmend',steady:'→ Tendenz: gleichbleibend',decreasing:'↘ Tendenz: abnehmend'};
+async function lawLoad(force){if(LAW.busy)return LAW.busy;if(!force&&LAW.d&&Date.now()-LAW.at<20*60e3)return LAW.d;
+ return LAW.busy=(async()=>{try{if(!LAW.d){const c=await idb.get('lawinen');if(c&&c.d&&c.d.days)lawSet(c.d,c.at)}
+  const r=await fetch(LAW.url+'?t='+Math.floor(Date.now()/300e3),{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.days&&j.grid){const at=Date.now();lawSet(j,at);idb.set('lawinen',{d:j,at})}}}catch(e){console.warn('Lawinen',e)}
+  LAW.busy=null;return LAW.d})()}
+function lawSet(j,at){const g=j.grid,nx=Math.round((17-g.w)/g.st);LAW.rows=g.rows.map(row=>{const a=new Int16Array(nx).fill(-1);let i=0;for(let k=0;k<row.length;k+=2){a.fill(row[k],i,i+row[k+1]);i+=row[k+1]}return a});
+ LAW.d=j;LAW.at=at;LAW.cal.clear();SF.reg=null;AH.key='';
+ try{R.forEach(r=>{if(r.h)r.h.avi={}});if(S.loaded)render(false);if(popup&&popup.r)fillPopup(popup.r)}catch(e){}}
+function lawReg(lat,lon){if(!LAW.rows)return -1;const g=LAW.d.grid,j=Math.floor((lat-g.s)/g.st),i=Math.floor((lon-g.w)/g.st);const row=LAW.rows[j];return row&&i>=0&&i<row.length?row[i]:-1}
+function lawDay(reg,ms){if(!LAW.d||reg==null||reg<0)return null;for(const [day,D] of Object.entries(LAW.d.days)){const bi=D.r[reg];if(bi==null)continue;const b=D.b[bi];
+  if(b.t0&&b.t1){if(ms>=Date.parse(b.t0)&&ms<Date.parse(b.t1))return {b,day}}else if(isoDay(ms)===day)return {b,day}}return null}
+const lawB=v=>v==='tl'?LAW.tl:v;
+const lawPer=(e,ms)=>{const p=e[3]||0;if(!p)return true;const h=new Date(ms).getHours();return p===1?h<12:h>=12};
+const lawOkZ=(lo,hi,z)=>(lo==null||z>=lawB(lo))&&(hi==null||z<lawB(hi));
+// Stufe in einer Höhe: [Stufe, Unterteilung (−1/0/+1)]
+function lawLvZ(b,z,ms){let best=null;for(const e of b.lv){if(!lawPer(e,ms)||!lawOkZ(e[1],e[2],z))continue;if(!best||e[0]>best[0])best=e}
+ if(!best)for(const e of b.lv)if(lawPer(e,ms)&&(!best||e[0]>best[0]))best=e;return best?[best[0],best[4]||0]:[0,0]}
+function lawProbs(b,z,ms){return (b.pr||[]).filter(p=>lawPer([0,0,0,p[4]],ms)&&(z==null||lawOkZ(p[2],p[3],z)))}
+// Stufe je Hangrichtung k (0=N … 7=NW): in den Hangrichtungen der Lawinenprobleme volle Stufe, sonst eine darunter
+function lawAsp(b,z,k,ms){const [l]=lawLvZ(b,z,ms);if(!l)return 0;const P=lawProbs(b,z,ms).filter(p=>p[0]!=='favourable_situation'&&p[0]!=='no_distinct_avalanche_problem');if(!P.length)return l;
+ return P.some(p=>!p[1].length||p[1].includes(LAW_ASP[k]))?l:Math.max(1,l-1)}
+const lawSub=s=>s<0?'−':s>0?'+':'';
+function lawZs(r){const e=!r.pt&&BUNDLE.elev&&BUNDLE.elev[r.n];return r.pt?[r.el,r.el]:[e?e[0]:(r.elT||Math.max(800,r.el-800)),e?e[1]:r.el]}
+function lawFor(r,ms){if(!LAW.d)return null;const reg=r.pt?lawReg(r.lat,r.lon):(LAW.d.res[r.n]??lawReg(r.lat,r.lon));const x=lawDay(reg,ms);if(!x)return null;
+ const b=x.b,[zLo,zHi]=lawZs(r),hi=lawLvZ(b,zHi,ms),lo=lawLvZ(b,zLo,ms),mx=Math.max(hi[0],lo[0]);if(!mx)return null;
+ const lv=[0,1,2,3,4,5,6,7].map(k=>lawAsp(b,zHi,k,ms)||mx);return {off:1,b,day:x.day,reg:LAW.d.ids[reg],lv,max:mx,hi,lo,zHi,zLo,why:[]}}
+// Eichung: Unterschied offizieller Bericht − eigenes Modell am letzten Tag mit Bericht (Mittag)
+function lawCal(r,ms){if(!LAW.d)return 0;const reg=r.pt?lawReg(r.lat,r.lon):(LAW.d.res[r.n]??lawReg(r.lat,r.lon));if(reg==null||reg<0)return 0;let ref=null;
+ for(const D of Object.values(LAW.d.days)){const bi=D.r[reg];if(bi==null)continue;const b=D.b[bi];if(!b.t1)continue;const t1=Date.parse(b.t1);if(t1<=ms&&(!ref||t1>ref))ref=t1}
+ if(!ref)return 0;const key=(r.pt?r.lat.toFixed(3)+','+r.lon.toFixed(3):r.n)+'|'+ref+'|'+S.lvl;if(LAW.cal.has(key))return LAW.cal.get(key);
+ const tr=ref-5*3600e3,o=lawFor(r,tr);let c=0;if(o){let ti=-1;for(let i=0;i<S.T.length;i++)if(S.T[i]<=tr)ti=i;if(ti>=0){const m=aviModel(r,ti);if(m&&m.max)c=o.max-m.max}}
+ LAW.cal.set(key,c);return c}
+// Feld/Hänge: Stufe für Ort+Höhe+Hangrichtung nach Bericht (oder null)
+function lawPix(reg,z,k,ms){const x=lawDay(reg,ms);if(!x)return null;return lawAsp(x.b,z,k,ms)||null}
+function lawRefT(reg,ms){if(!LAW.d||reg<0)return null;let ref=null;for(const D of Object.values(LAW.d.days)){const bi=D.r[reg];if(bi==null)continue;const b=D.b[bi];if(!b.t1)continue;const t1=Date.parse(b.t1);if(t1<=ms&&(!ref||t1>ref))ref=t1}return ref?ref-5*3600e3:null}
+// Kasten im Ortsfenster
+function lawBlock(r,t){let a=null;if(!r.pt||r.el>=1000)try{a=aviAt(r,t)}catch(e){}if(!a)return '';
+ const box=(inner)=>'<div class="lawBox" style="margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;gap:10px;align-items:center">'+roseSVG(a.lv,70)+'<div style="font-size:12.5px;min-width:0">'+inner+'</div></div>';
+ if(a.off){const b=a.b,ms=S.T[t],[l1,s1]=a.hi,[l0,s0]=a.lo,thr=(()=>{for(const e of b.lv){const v=e[1]??e[2];if(v!=null)return lawB(v)}return null})();
+  const P=lawProbs(b,null,ms);const dt=d=>d?new Date(d).toLocaleString(LOC,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const lvTxt=(l,s)=>'<span class="ava-b" style="background:'+(AVA_COL[l]||'#55606e')+';color:'+(l>=4?'#fff':'#111')+'">'+l+lawSub(s)+' '+(AVA_TXT[l]||'').replace(/^\d – /,'')+'</span>';
+  return box('<b>Lawinengefahr – offizieller Bericht</b><br>'+(l1===l0?lvTxt(l1,s1):'Oben ('+a.zHi+' m): '+lvTxt(l1,s1)+'<br>Unten ('+a.zLo+' m): '+lvTxt(l0,s0))
+   +(thr&&l1!==l0?'<br><span class="m">Höhengrenze '+thr+' m</span>':'')
+   +(P.length?'<br>'+P.map(p=>'• '+(LAW_PR[p[0]]||p[0])+(p[1].length&&p[1].length<8?' <span class="m">'+p[1].map(x=>x.replace('E','O')).join(' ')+'</span>':'')+(p[2]!=null?' <span class="m">über '+lawB(p[2])+' m</span>':p[3]!=null?' <span class="m">unter '+lawB(p[3])+' m</span>':'')).join('<br>'):'')
+   +(b.td&&LAW_TD[b.td]?'<br>'+LAW_TD[b.td]:'')
+   +'<br><span class="m">'+(b.by||'Warndienst')+(b.pub?' · Ausgabe '+dt(b.pub):'')+(b.nx?' · nächstes Update '+dt(b.nx):'')+'</span>'
+   +(b.url?'<br><a href="'+esc(b.url)+'" target="_blank" rel="noopener">Ganzen Lagebericht öffnen</a>':'')
+   +'<br><span class="m">Gefährliche Hangrichtungen (Rose) in voller Stufe, übrige eine Stufe darunter.</span>')}
+ return box('<b>Lawinen-Prognose: bis Stufe '+a.max+'</b> <span class="m">(eigene Berechnung'+(a.cal?', geeicht am letzten offiziellen Bericht: '+(a.cal>0?'+':'')+a.cal+' Stufe':'')+')</span><br>'+a.why.map(x=>'• '+x).join('<br>')+'<br><span class="m">Keine Lawinenwarnung – für diesen Zeitpunkt gibt es noch keinen offiziellen Bericht. Vor Ort zählt nur der offizielle Lagebericht.</span>')}
+
 // ---------- Hütten & Bergrestaurants (OpenStreetMap, in der Pistendatei) ----------
 // Eintrag: [Name, Länge, Breite, Art, Höhe|null, Webseite|null] · Art: r Restaurant/Hütte, c Café, b Bar, s Imbiss, h Berghütte
 const HUT={d:null,fc:null,area:null};
@@ -3743,7 +3812,7 @@ function fillPopup0(r){const t=S.t,h=r.h;
  if(ptl.length>1)svg+='<polyline points="'+ptl.join(' ')+'" fill="none" stroke="#eaf3ff" stroke-width="1.6" stroke-dasharray="3 2"/>';
  svg+='</g><text x="2" y="10" font-size="10" fill="#9fb3c8">Neuschnee in cm pro Tag · Linie: Schneehöhe (max '+Math.round(md)+' cm)</text></svg>';
  const c=h.cloud[t],sky=(c<20?'☀ ':c<60?'⛅ ':'☁ ')+Math.round(c)+'\u202f%';
- let avl='';if(map.getLayoutProperty('ava','visibility')==='visible'&&S.ava){const f=map.queryRenderedFeatures(map.project([r.lon,r.lat]),{layers:['ava']})[0];if(f){const id=f.properties.id,el=f.properties.elevation;avl='<div style="margin:6px 0">Lawinengefahr: '+avaBadge(S.ava[el==='low_high'?id:id+':high']??S.ava[id]??0)+(f.properties.threshold?' <span class="m">(über '+f.properties.threshold+' m)</span>':'')+'</div>'}}
+ let avl='';if(!lawFor(r,S.T[t])&&map.getLayoutProperty('ava','visibility')==='visible'&&S.ava){const f=map.queryRenderedFeatures(map.project([r.lon,r.lat]),{layers:['ava']})[0];if(f){const id=f.properties.id,el=f.properties.elevation;avl='<div style="margin:6px 0">Lawinengefahr: '+avaBadge(S.ava[el==='low_high'?id:id+':high']??S.ava[id]??0)+(f.properties.threshold?' <span class="m">(über '+f.properties.threshold+' m)</span>':'')+'</div>'}}
  // Wolken-Höhenprofil (Zeit × Höhe) über dem Ort
  let wsvg='';if(r.pl){const W2=272,H2=120,ymax=6000,n=S.T.length,y=m=>H2-12-(m/ymax)*(H2-16),cw=W2/n;
   wsvg='<div class="m" style="margin-top:8px">Wolken über '+r.n+' (Höhe × Zeit)</div><svg width="'+W2+'" height="'+H2+'" style="display:block;background:linear-gradient(#16365e,#2c5d8f);border-radius:6px">';
@@ -3755,7 +3824,7 @@ function fillPopup0(r){const t=S.t,h=r.h;
   [1000,3000,5000].forEach(m=>wsvg+='<text x="3" y="'+(y(m)+3)+'" font-size="9" fill="#cfe0f0">'+m/1000+'k</text>');
   S.T.forEach((ms,i)=>{const d=new Date(ms);if(d.getHours()===0&&d.getDate()%2===0)wsvg+='<text x="'+(i*cw)+'" y="'+(H2-2)+'" font-size="9" fill="#cfe0f0">'+d.getDate()+(LANG==='de'?'.':'')+'</text>'});
   wsvg+='</svg>'}
- popup.setHTML('<div class="pp"><h3>'+r.n+favBtn(r)+'</h3><div class="m">'+(r.pt?'📍 Gewählter Punkt · '+r.el+' m · '+r.lat.toFixed(3)+', '+r.lon.toFixed(3)+' · ':FLAG[r.c]+' · '+(S.lvl==='berg'?'Bergstation ':'Tal/Ort ca. ')+lvlEl(r)+' m · '+(BUNDLE.elev&&BUNDLE.elev[r.n]?elSpan(r)+' · ':''))+dtf.format(S.T[t])+'</div>'+(!r.pt&&r.dur!=null?'<div class="pxDrive" style="margin-top:6px">🚗 ab '+homeLink()+': <b>ca. '+fmtDrive(r)+'</b> · '+Math.round(r.dist/1000)+' km <span class="m">(ohne Stau/Pausen)</span></div>':'')+(r.pt?'':(()=>{const L=liftInfo(r,t),x=RES[r.n],col={open:'#3fbf6a',plan:'#3fbf6a',closed:'#ff7a3d',pre:'#ff7a3d',post:'#9fb3c8',unknown:'#9fb3c8'}[L.state];return '<div class="pxStatus" style="margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.05);border-left:3px solid '+col+'">🎿 '+L.txt+osmLine(r.n,x)+(x&&(x[6]!=null||x[7]!=null)?'<br><span class="m">Gemeldete Schneehöhe (Gebiet, '+fD(RES_DATE)+'): Berg '+(x[6]??'–')+' cm · Tal '+(x[7]??'–')+' cm</span>':'')+'</div>'})())+(()=>{let a=null;if(!r.pt||r.el>=1000)try{a=aviAt(r,t)}catch(e){}if(!a)return '';return '<div style="margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;gap:10px;align-items:center">'+roseSVG(a.lv,70)+'<div style="font-size:12.5px"><b>Lawinen-Indikator: bis Stufe '+a.max+'</b> <span class="m">(eigene Schätzung)</span><br>'+a.why.map(x=>'• '+x).join('<br>')+'<br><span class="m">Keine Lawinenwarnung. Kennt die Schneedecke nicht (Altschnee-Schwachschichten!). Vor Ort zählt nur der offizielle Lagebericht.</span></div></div>'})()+avl+'<div class="g"><div>Neuschnee 24 h<b>'+fmt(val(r,t,'d24'),'d24')+'</b></div><div>Schneehöhe (ber.)<b>'+fmt(val(r,t,'depth'),'depth')+'</b></div><div>Temperatur<b>'+fmt(h.temp[t],'temp')+'</b></div><div>Himmel<b>'+sky+''+fbm(r,'cloud')+'</b></div><div>0°-Grenze<b>'+fmt(h.fl[t],'fl')+''+fbm(r,'fl')+'</b></div><div>Böen<b>'+fmt(h.gust[t],'wind')+''+fbm(r,'wind')+'</b></div><div>Wetter<b>'+fmt(val(r,t,'wx'),'wx')+''+fbm(r,'wx')+'</b></div><div>Niederschlag 24 h<b>'+fmt(val(r,t,'pre24'),'pre24')+'</b></div><div>Sonne (Tag)<b>'+fmt(val(r,t,'sun'),'sun')+''+fbm(r,'sun')+'</b></div><div>Niederschlag jetzt<b>'+fmt(val(r,t,'precip'),'precip')+'</b></div><div>Gewitter<b>'+fmt(val(r,t,'storm'),'storm')+''+fbm(r,'storm')+'</b></div><div>Wolken<b>'+(h.top[t]?Math.round(h.base[t]/100)*100+'–'+h.top[t]+'\u202fm':h.base[t]>=9000?'keine':'–')+'</b></div><div>'+(r.pt?'Am Punkt':'Gipfel')+'<b>'+fmt(h.view[t],'view')+'</b></div></div>'+svg+'<div class="m" style="margin-top:4px">Balken: Neuschnee pro Tag (pink = gewählter Tag) · Modell: '+mdlName(r.mdl||S.model)+'<br>Schneehöhe berechnet: Start '+h.dsrc+', + Neuschnee × 0,6 (Setzung), − Schmelze</div>'+wsvg+'</div>')}
+ popup.setHTML('<div class="pp"><h3>'+r.n+favBtn(r)+'</h3><div class="m">'+(r.pt?'📍 Gewählter Punkt · '+r.el+' m · '+r.lat.toFixed(3)+', '+r.lon.toFixed(3)+' · ':FLAG[r.c]+' · '+(S.lvl==='berg'?'Bergstation ':'Tal/Ort ca. ')+lvlEl(r)+' m · '+(BUNDLE.elev&&BUNDLE.elev[r.n]?elSpan(r)+' · ':''))+dtf.format(S.T[t])+'</div>'+(!r.pt&&r.dur!=null?'<div class="pxDrive" style="margin-top:6px">🚗 ab '+homeLink()+': <b>ca. '+fmtDrive(r)+'</b> · '+Math.round(r.dist/1000)+' km <span class="m">(ohne Stau/Pausen)</span></div>':'')+(r.pt?'':(()=>{const L=liftInfo(r,t),x=RES[r.n],col={open:'#3fbf6a',plan:'#3fbf6a',closed:'#ff7a3d',pre:'#ff7a3d',post:'#9fb3c8',unknown:'#9fb3c8'}[L.state];return '<div class="pxStatus" style="margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.05);border-left:3px solid '+col+'">🎿 '+L.txt+osmLine(r.n,x)+(x&&(x[6]!=null||x[7]!=null)?'<br><span class="m">Gemeldete Schneehöhe (Gebiet, '+fD(RES_DATE)+'): Berg '+(x[6]??'–')+' cm · Tal '+(x[7]??'–')+' cm</span>':'')+'</div>'})())+lawBlock(r,t)+avl+'<div class="g"><div>Neuschnee 24 h<b>'+fmt(val(r,t,'d24'),'d24')+'</b></div><div>Schneehöhe (ber.)<b>'+fmt(val(r,t,'depth'),'depth')+'</b></div><div>Temperatur<b>'+fmt(h.temp[t],'temp')+'</b></div><div>Himmel<b>'+sky+''+fbm(r,'cloud')+'</b></div><div>0°-Grenze<b>'+fmt(h.fl[t],'fl')+''+fbm(r,'fl')+'</b></div><div>Böen<b>'+fmt(h.gust[t],'wind')+''+fbm(r,'wind')+'</b></div><div>Wetter<b>'+fmt(val(r,t,'wx'),'wx')+''+fbm(r,'wx')+'</b></div><div>Niederschlag 24 h<b>'+fmt(val(r,t,'pre24'),'pre24')+'</b></div><div>Sonne (Tag)<b>'+fmt(val(r,t,'sun'),'sun')+''+fbm(r,'sun')+'</b></div><div>Niederschlag jetzt<b>'+fmt(val(r,t,'precip'),'precip')+'</b></div><div>Gewitter<b>'+fmt(val(r,t,'storm'),'storm')+''+fbm(r,'storm')+'</b></div><div>Wolken<b>'+(h.top[t]?Math.round(h.base[t]/100)*100+'–'+h.top[t]+'\u202fm':h.base[t]>=9000?'keine':'–')+'</b></div><div>'+(r.pt?'Am Punkt':'Gipfel')+'<b>'+fmt(h.view[t],'view')+'</b></div></div>'+svg+'<div class="m" style="margin-top:4px">Balken: Neuschnee pro Tag (pink = gewählter Tag) · Modell: '+mdlName(r.mdl||S.model)+'<br>Schneehöhe berechnet: Start '+h.dsrc+', + Neuschnee × 0,6 (Setzung), − Schmelze</div>'+wsvg+'</div>')}
 
 // ======================= KOSTENRECHNER: Skipass + Sprit + Vignette + Maut =======================
 // Skipass: Tageskarte Erwachsene, Hauptsaison 2026/27 (Quellen: urlaubshamster.at, deinskigebiet.ch, alti-mag/ski-nordique, neveitalia, Assoutenti u. a.).
@@ -4338,7 +4407,7 @@ map.on('load',()=>{
  {const on=localStorage.getItem('asr_stx')!=='0';$('stxOn').checked=on;stxVis()}
  hutLayer();
  $('stxOn').onchange=()=>{const on=$('stxOn').checked;try{localStorage.setItem('asr_stx',on?'1':'0')}catch(e){}stxVis()};
- stxLoad();document.addEventListener('visibilitychange',()=>{if(!document.hidden)stxLoad()});
+ stxLoad();lawLoad();document.addEventListener('visibilitychange',()=>{if(!document.hidden){stxLoad();lawLoad()}});setInterval(()=>{if(!document.hidden)lawLoad()},20*60e3);
  map.addSource('elx',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'elx-dot',type:'circle',source:'elx',minzoom:7.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,3,12,5],'circle-color':['match',['get','k'],'h','#ffd34d','#7cc4ff'],'circle-stroke-color':'#0b1726','circle-stroke-width':1.5,'circle-pitch-alignment':'viewport'}},map.getLayer('dots')?'dots':undefined);
  map.addLayer({id:'elx-lbl',type:'symbol',source:'elx',minzoom:7.5,layout:{'text-field':['get','t'],'text-font':WK_FONTB,'text-size':['interpolate',['linear'],['zoom'],8,11,12,13],'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.7,'symbol-sort-key':['get','s'],'text-padding':2},paint:{'text-color':['match',['get','k'],'h','#ffe48a','#bfe3ff'],'text-halo-color':'rgba(11,23,38,.92)','text-halo-width':1.5}},map.getLayer('dots')?'dots':undefined);
