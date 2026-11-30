@@ -115,6 +115,7 @@ const route = (m, re, f, open) => R.push({ m, re: new RegExp('^' + re + '$'), f,
 // ---------- Push-Nachrichten (Apple Push Notification service) ----------
 // Schlüssel: /data/apns.p8 (aus dem Apple-Developer-Konto, „Keys“ → APNs) + APNS_KEY_ID; Team-ID fest. Ohne Schlüssel: Push aus, alles andere läuft.
 const APNS = { team: process.env.APNS_TEAM || 'B46S6G6CSV', kid: process.env.APNS_KEY_ID || '', file: path.join(DATA, 'apns.p8'), jwt: null, jt: 0, conn: {} };
+try { APNS.kid = APNS.kid || JSON.parse(fs.readFileSync(path.join(DATA, 'apns.json'), 'utf8')).kid || ''; } catch {}
 const pushOn = () => !!APNS.kid && fs.existsSync(APNS.file);
 function apnsJwt() {
   if (APNS.jwt && now() - APNS.jt < 40 * 60e3) return APNS.jwt;
@@ -172,7 +173,53 @@ route('PUT', '/v1/devices', async (req, u) => {
 });
 route('DELETE', '/v1/devices/([0-9a-fA-F]+)', async (req, u, m) => { q('DELETE FROM devices WHERE token=? AND user_id=?').run(m[1], u.id); return { ok: true }; });
 
-route('GET', '/v1/health', async () => ({ ok: true, t: now() }), true);
+route('GET', '/v1/health', async () => ({ ok: true, push: pushOn(), t: now() }), true);
+
+// ---------- Einmalige Einrichtung des Push-Schlüssels ----------
+// Seite /setup/apns: Schlüssel-Datei (.p8) aus dem Apple-Developer-Konto hochladen. Funktioniert nur, solange noch kein Schlüssel
+// hinterlegt ist, und nur mit einem Schlüssel, den Apple für dieses Team (B46S6G6CSV) annimmt – danach ist die Seite zu.
+const SETUP_HTML = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MetaSnow – Push einrichten</title>
+<style>body{margin:0;background:#0b1726;color:#eaf3ff;font:16px/1.5 -apple-system,system-ui,sans-serif}main{max-width:460px;margin:0 auto;padding:36px 20px}
+h1{font-size:24px}label{display:block;margin:16px 0 6px;color:#9fb3c8}input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2c4560;background:#10223a;color:#eaf3ff;font-size:16px}
+button{margin-top:20px;width:100%;padding:14px;border:0;border-radius:12px;background:#7cc4ff;color:#06121f;font-weight:700;font-size:17px}#m{margin-top:16px}</style></head>
+<body><main><h1>🔔 Push-Nachrichten einrichten</h1><p>Schlüssel-Datei <b>AuthKey_XXXXXXXXXX.p8</b> aus dem Apple-Developer-Konto wählen. Die Schlüssel-ID steht im Dateinamen und wird automatisch übernommen.</p>
+<label>Schlüssel-Datei (.p8)</label><input type="file" id="f" accept=".p8"><label>Schlüssel-ID (10 Zeichen)</label><input id="k" maxlength="10" autocapitalize="characters">
+<button id="b">Speichern &amp; bei Apple prüfen</button><div id="m"></div></main><script>
+const $=i=>document.getElementById(i);$('f').onchange=()=>{const n=($('f').files[0]||{}).name||'';const m=n.match(/AuthKey_([A-Z0-9]{10})/);if(m)$('k').value=m[1]};
+$('b').onclick=async()=>{const f=$('f').files[0];if(!f){$('m').textContent='Bitte Datei wählen.';return}$('m').textContent='Prüfe bei Apple …';
+const r=await fetch('/v1/setup/apns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kid:$('k').value.trim(),p8:await f.text()})});
+const j=await r.json().catch(()=>({}));$('m').innerHTML=r.ok?'✅ Fertig – Push-Nachrichten sind aktiv. Diese Seite ist jetzt geschlossen.':'⚠ '+(j.error||r.status)};</script></body></html>`;
+route('GET', '/setup/apns', async (req, u, m, res) => {
+  if (pushOn()) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<p style="font:16px system-ui">✅ Push-Schlüssel ist schon eingerichtet.</p>'); }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(SETUP_HTML);
+}, true);
+route('POST', '/v1/setup/apns', async (req) => {
+  if (pushOn()) throw Object.assign(new Error('schon eingerichtet'), { code: 409 });
+  const b = await body(req, 20e3);
+  const kid = String(b.kid || '').trim().toUpperCase(), p8 = String(b.p8 || '');
+  if (!/^[A-Z0-9]{10}$/.test(kid)) throw Object.assign(new Error('Schlüssel-ID: 10 Zeichen'), { code: 400 });
+  if (!/-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----/.test(p8) || p8.length > 2000) throw Object.assign(new Error('keine .p8-Schlüsseldatei'), { code: 400 });
+  try { crypto.createPrivateKey(p8); } catch { throw Object.assign(new Error('Schlüssel nicht lesbar'), { code: 400 }); }
+  // bei Apple prüfen: mit einer Fantasie-Gerätekennung antwortet Apple „BadDeviceToken“, wenn der Schlüssel stimmt
+  const tmp = path.join(DATA, 'apns.p8.neu'); fs.writeFileSync(tmp, p8, { mode: 0o600 });
+  const old = { kid: APNS.kid, file: APNS.file }; APNS.kid = kid; APNS.file = tmp; APNS.jwt = null;
+  const reason = await new Promise(resv => {
+    try {
+      const st = apnsConn('sandbox').request({ ':method': 'POST', ':path': '/3/device/' + '0'.repeat(64), authorization: 'bearer ' + apnsJwt(),
+        'apns-topic': AUD[0], 'apns-push-type': 'alert', 'content-type': 'application/json' });
+      let out = ''; st.on('data', d => out += d); st.on('end', () => { try { resv(JSON.parse(out).reason || 'ok'); } catch { resv('?'); } });
+      st.on('error', e => resv('Netz: ' + e.message)); st.end(JSON.stringify({ aps: { alert: 'test' } }));
+    } catch (e) { resv('Fehler: ' + e.message); }
+  });
+  if (reason !== 'BadDeviceToken') {
+    fs.rmSync(tmp, { force: true }); APNS.kid = old.kid; APNS.file = old.file; APNS.jwt = null;
+    throw Object.assign(new Error('Apple lehnt den Schlüssel ab (' + reason + '). Richtige Datei und Schlüssel-ID?'), { code: 400 });
+  }
+  fs.renameSync(tmp, old.file); APNS.file = old.file; APNS.jwt = null;
+  fs.writeFileSync(path.join(DATA, 'apns.json'), JSON.stringify({ kid }));
+  return { ok: true };
+}, true);
+
 
 route('POST', '/v1/auth/apple', async (req) => {
   const b = await body(req);
