@@ -140,7 +140,7 @@ svg.gram .gd{text-anchor:middle;font-size:9.5px;fill:#dfe8f3;font-weight:600}svg
 .avl{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:4px}.avl span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-4px}
 .ava-b{display:inline-block;padding:1px 7px;border-radius:5px;color:#111;font-weight:700}
 #rtBtn{position:fixed;z-index:11;right:12px;bottom:calc(var(--tbd,0px) + 86px);width:52px;height:52px;border-radius:50%;font-size:22px;display:grid;place-items:center;padding:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#routeBox .rtHead{position:sticky;top:-12px;z-index:2;margin:-12px -14px 6px;padding:12px 14px 8px;background:rgba(13,24,40,.96);border-radius:14px 14px 0 0}
+#routeBox .rtHead{position:sticky;top:-12px;z-index:2;margin:-12px -14px 6px;padding:12px 14px 8px;background:#0d1828;border-radius:14px 14px 0 0}
 .rtGrab{display:none;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:-4px auto 8px}.rtMini{display:none}
 #routeBox{position:fixed;z-index:12;right:76px;bottom:calc(var(--tbd,0px) + 12px);width:340px;max-height:calc(100dvh - var(--tbd,0px) - 40px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overflow:auto;padding:12px 14px;display:none}
 .rtDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -3032,7 +3032,11 @@ function camGuard(){try{if(!map.terrain||!map.transform.getCameraPosition)return
  for(let n=0;n<14;n++){const c=tr.getCameraPosition(),z=Math.max(0,Math.min(14,Math.floor(map.getZoom())));let g=0;
   for(const[dx,dy]of[[0,0],[.004,0],[-.004,0],[0,.003],[0,-.003]])g=Math.max(g,map.terrain.getElevationForLngLatZoom(new maplibregl.LngLat(c.lngLat.lng+dx,c.lngLat.lat+dy),z)||0);
   if(c.altitude>g+150)return;if(n%2&&map.getPitch()>35)map.setPitch(map.getPitch()-5);else map.setZoom(map.getZoom()-.25)}}catch(e){}}
-map.on('moveend',camGuard);map.on('terrain',()=>setTimeout(camGuard,500));map.on('idle',camGuard);setInterval(()=>{if(!map.isMoving())camGuard()},800);
+map.on('moveend',camGuard);map.on('terrain',()=>setTimeout(camGuard,500));map.on('idle',camGuard);
+// Alle Marker (A/B, Hütten, Freunde, Schilder …) nach dem Nachladen des Geländes neu auf die Höhe setzen – sonst schweben sie in 3D neben der Linie
+{const ALLMK=new Set(),pA=maplibregl.Marker.prototype.addTo,pR=maplibregl.Marker.prototype.remove;
+ maplibregl.Marker.prototype.addTo=function(m){ALLMK.add(this);return pA.call(this,m)};maplibregl.Marker.prototype.remove=function(){ALLMK.delete(this);return pR.call(this)};
+ let mkT=0;map.on('idle',()=>{const n=performance.now();if(n-mkT<400)return;mkT=n;for(const k of ALLMK){try{if(k._map&&!k._isDragging)k.setLngLat(k.getLngLat())}catch(e){}}})}setInterval(()=>{if(!map.isMoving())camGuard()},800);
 function piPrune(){const lim=matchMedia('(pointer:coarse)').matches?(BUNDLE.blocks?30000:12000):40000;if(PI.feat.size<=lim)return;const c=map.getCenter();
  const RY=BUNDLE.blocks?1.1:.5,RX=BUNDLE.blocks?1.6:.75;for(const [id,f] of PI.feat){const g=f.geometry.coordinates[0];if(Math.abs(g[1]-c.lat)>RY||Math.abs(g[0]-c.lng)>RX)PI.feat.delete(id)}
  for(const k of [...PI.done]){const [la,lo]=k.split(',').map(Number);if(Math.abs(la+PB/2-c.lat)>RY||Math.abs(lo+PB/2-c.lng)>RX)PI.done.delete(k)}}
@@ -4203,7 +4207,8 @@ async function goClear(r){if(GO.busy)return;GO.busy=true;try{const t=S.loaded?S.
  const [lo,hi]=wolkRange(r);if(wkFree(w,hi)&&wkFree(w,lo)&&wkFree(w,(lo+hi)/2)){msg('☀️ Gerade hängt in '+esc(r.n)+' nichts in den Wolken – freie Sicht überall.',4500);return}
  const from=goFrom(r),ref=from||[r.lon,r.lat],L=await goPistes(r,ref);let best=null;
  for(const x of L){if(x.ofp)continue;for(let i=0;i<x.c.length;i+=Math.max(1,x.c.length>>4)){const c=x.c[i],z=terAt(c[0],c[1],12);if(!isFinite(z)||!wkFree(w,z))continue;
-  const above=w.tp!=null&&z>w.tp+60,d=rtHv(ref,c)-(above?400:0);if(!best||d<best.d)best={d,c,z,x,above}}}
+  // mit Startpunkt: nächster freier Punkt; ohne: möglichst viel freies Gelände – über den Wolken, sonst knapp unter der Wolkengrenze (statt unten im Ort)
+  const above=w.tp!=null&&z>w.tp+60,d=from?rtHv(ref,c)-(above?400:0):-(z+(above?5000:0));if(!best||d<best.d)best={d,c,z,x,above}}}
  if(!best){let nx=null;for(let k=t+1;k<Math.min(S.T.length,t+12);k++){const y=wolkAt(r,k);if(L.some(x=>wkFree(y,x.zt)||wkFree(y,x.zb))){nx=k;break}}
   msg('☁️ Gerade hängt das ganze Gebiet in den Wolken.'+(nx!=null?' Probier es ab ca. '+new Date(S.T[nx]).getHours()+':00 nochmal – Details im Wolkenfrei-Plan.':' Heute wird es dort voraussichtlich nicht mehr frei – der Wolkenfrei-Plan zeigt den besten Versuch.'),7000);return}
  // wie lange bleibt es dort frei?
@@ -5659,14 +5664,17 @@ async function rtRun(){
  let tSki=0,tLift=0,dSki=0,dLift=0,nL=0;
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
-  if(s.kind==='piste'){dSki+=s.len;tSki+=s.len/(RT_SPEED[s.diff]||9)}if(s.kind==='skin')tSki+=s.len+s.dz*9;if(s.kind==='nordic'){dSki+=s.len;tSki+=s.len/4.2}if(s.kind==='lift'){dLift+=s.len;nL++;const L=Object.values(RT_LIFT).find(x=>x[2]===s.type)||[4,120];tLift+=s.len/L[0]+L[1]}}
+  if(s.kind==='piste'){dSki+=s.len;tSki+=s.len/(RT_SPEED[s.diff]||9)}if(s.kind==='skin')tSki+=s.len+s.dz*9;if(s.kind==='walk')tSki+=s.len/1.1;   /* zu Fuß in Skischuhen ≈ 4 km/h */if(s.kind==='nordic'){dSki+=s.len;tSki+=s.len/4.2}if(s.kind==='lift'){dLift+=s.len;nL++;const L=Object.values(RT_LIFT).find(x=>x[2]===s.type)||[4,120];tLift+=s.len/L[0]+L[1]}}
  RT.sec=tSki+tLift;RT.steps=S2.filter(st=>!(st.kind==='walk'&&st.len<25));rtAnimStart();if(PHONE())rtSize(LAND.matches?'full':'half');map.getSource('route').setData({type:'FeatureCollection',features:feats});
  const all=feats.flatMap(f=>f.geometry.coordinates);if(all.length){const rb=$('routeBox').getBoundingClientRect();
   const pad=MOB.matches?{top:Math.max(90,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh'))||90),bottom:Math.min(innerHeight*.62,innerHeight-(innerHeight-parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet')||'150')-10-Math.min($('routeBox').scrollHeight,innerHeight*.42))+24),left:30,right:30}
    :LAND.matches?{top:70,bottom:70,left:30,right:Math.max(60,innerWidth-rb.left+16)}:{top:80,bottom:160,left:380,right:380};
   const a=all[0],z=all[all.length-1],az=Math.atan2((z[0]-a[0])*Math.cos(a[1]*Math.PI/180),z[1]-a[1])*180/Math.PI;
   const wide=(innerWidth-pad.left-pad.right)>(innerHeight-pad.top-pad.bottom);let br=wide?az-90:az;br=((br+540)%360)-180;
-  try{map.fitBounds([[Math.min(...all.map(c=>c[0])),Math.min(...all.map(c=>c[1]))],[Math.max(...all.map(c=>c[0])),Math.max(...all.map(c=>c[1]))]],{padding:pad,bearing:br,maxZoom:14.5,pitch:50,duration:1200})}catch(e){}}
+  const bb=[[Math.min(...all.map(c=>c[0])),Math.min(...all.map(c=>c[1]))],[Math.max(...all.map(c=>c[0])),Math.max(...all.map(c=>c[1]))]];
+  try{map.fitBounds(bb,{padding:pad,bearing:br,maxZoom:14.5,pitch:50,duration:1200})}catch(e){}
+  // Handy: Routenfenster ist erst nach dem Aufbau fertig groß → mit der echten Fensterkante nachjustieren, damit die Route nicht darunter verschwindet
+  if(MOB.matches&&!LAND.matches)setTimeout(()=>{const b2=$('routeBox').getBoundingClientRect();if(!b2.height||!RT.steps)return;const bot=Math.max(pad.bottom,innerHeight-b2.top+16);if(innerHeight-pad.top-bot<140)return;try{map.fitBounds(bb,{padding:{...pad,bottom:bot},bearing:br,maxZoom:14.5,pitch:50,duration:700})}catch(e){}},1300)}
  const dn={novice:'grün',easy:'blau',intermediate:'rot',advanced:'schwarz',expert:'schwarz',freeride:'Skiroute'};
  const fm=s=>Math.round(s/60)+' min';
  setTimeout(()=>{const b=$('routeBox'),o=$('rtOut');if(b&&o)b.scrollTo({top:Math.max(0,o.offsetTop-60),behavior:'smooth'})},50);
