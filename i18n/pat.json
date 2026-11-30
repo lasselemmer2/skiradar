@@ -1,1 +1,1 @@
-[["\\bin ([\\d.,]+) Tagen\\b", "in $1 days", "dans $1 jours", "tra $1 giorni"], ["\\bin (\\d+) Std\\.", "in $1 h", "dans $1 h", "tra $1 h"]]
+[["\\bin ([\\d.,]+) Tagen\\b", "in $1 days", "dans $1 jours", "tra $1 giorni"], ["\\bin (\\d+) Std\\.", "in $1 h", "dans $1 h", "tra $1 h"], ["🎉 Du bist jetzt mit (.+?) befreundet\\.", "🎉 You're now friends with $1.", "🎉 Tu es maintenant ami avec $1.", "🎉 Ora sei amico di $1."], ["\\bvor (\\d+) min\\b", "$1 min ago", "il y a $1 min", "$1 min fa"], ["\\bvor (\\d+) h\\b", "$1 h ago", "il y a $1 h", "$1 h fa"]]

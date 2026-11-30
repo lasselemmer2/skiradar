@@ -1,0 +1,79 @@
+=Freunde ¦ Friends ¦ Amis ¦ Amici
+👥 Freunde ¦ 👥 Friends ¦ 👥 Amis ¦ 👥 Amici
+=Tag ¦ Day ¦ Jour ¦ Giorno
+=Feed ¦ Feed ¦ Fil ¦ Bacheca
+=Profil ¦ Profile ¦ Profil ¦ Profilo
+=Aus ¦ Off ¦ Désactivé ¦ Off
+=Dauerhaft ¦ Always ¦ Toujours ¦ Sempre
+=Nach dem Skitag ¦ After skiing ¦ Après le ski ¦ Dopo lo sci
+=Zeigen ¦ Show ¦ Voir ¦ Mostra
+=Vergleichen ¦ Compare ¦ Comparer ¦ Confronta
+=Melden ¦ Report ¦ Signaler ¦ Segnala
+=Abmelden ¦ Sign out ¦ Se déconnecter ¦ Esci
+=Speichern ¦ Save ¦ Enregistrer ¦ Salva
+=Posten ¦ Post ¦ Publier ¦ Pubblica
+=Code ¦ Code ¦ Code ¦ Codice
+=Abf. ¦ Runs ¦ Desc. ¦ Disc.
+Tag vergleichen ¦ Compare day ¦ Comparer ¦ Confronta
+📍 Mein Standort ¦ 📍 My location ¦ 📍 Ma position ¦ 📍 La mia posizione
+Mein Standort: ¦ My location: ¦ Ma position : ¦ La mia posizione:
+wird geteilt ¦ is shared ¦ est partagée ¦ è condivisa
+nicht geteilt ¦ not shared ¦ non partagée ¦ non condivisa
+erst nach dem Skitag ¦ only after skiing ¦ seulement après le ski ¦ solo dopo lo sci
+Freunde sehen dich live – bis Mitternacht, dann aus. ¦ Friends see you live – until midnight, then off. ¦ Tes amis te voient en direct – jusqu'à minuit, puis c'est coupé. ¦ Gli amici ti vedono dal vivo – fino a mezzanotte, poi si spegne.
+Freunde sehen dich live, wann immer du aufzeichnest. ¦ Friends see you live whenever you're tracking. ¦ Tes amis te voient en direct chaque fois que tu enregistres. ¦ Gli amici ti vedono dal vivo ogni volta che registri.
+Kein Live-Standort. Wenn du die Aufzeichnung beendest, sehen Freunde deinen Tag (Strecke & Stats). ¦ No live location. When you stop tracking, friends see your day (track & stats). ¦ Pas de position en direct. Quand tu arrêtes l'enregistrement, tes amis voient ta journée (tracé et stats). ¦ Nessuna posizione dal vivo. Quando termini la registrazione, gli amici vedono la tua giornata (traccia e statistiche).
+Niemand sieht dich. ¦ Nobody can see you. ¦ Personne ne te voit. ¦ Nessuno ti vede.
+Gesendet wird nur, während du einen Skitag aufzeichnest. ¦ Only sent while you're tracking a ski day. ¦ Envoyé uniquement pendant l'enregistrement d'une journée de ski. ¦ Inviata solo mentre registri una giornata.
+Dauerhaft teilen? ¦ Share always? ¦ Partager toujours ? ¦ Condividere sempre?
+Deine Freunde sehen deinen Standort jedes Mal live, wenn du einen Skitag aufzeichnest – auch an künftigen Tagen. Du kannst das jederzeit wieder ausschalten. ¦ Your friends will see your location live every time you track a ski day – on future days too. You can turn this off at any time. ¦ Tes amis verront ta position en direct à chaque journée de ski enregistrée – aussi les jours suivants. Tu peux désactiver cela à tout moment. ¦ I tuoi amici vedranno la tua posizione dal vivo ogni volta che registri una giornata – anche nei giorni futuri. Puoi disattivarlo in qualsiasi momento.
+Fahr mit Freunden: Ihr seht euch live auf der Karte, vergleicht am Abend eure Stats und Strecken und teilt kurze Posts. ¦ Ski with friends: see each other live on the map, compare stats and tracks in the evening and share short posts. ¦ Skie avec tes amis : voyez-vous en direct sur la carte, comparez vos stats et tracés le soir et partagez de courts posts. ¦ Scia con gli amici: vi vedete dal vivo sulla mappa, la sera confrontate statistiche e tracce e condividete brevi post.
+Fahr mit mir in MetaSnow! ⛷ Einladung ¦ Ski with me on MetaSnow! ⛷ Invite ¦ Skie avec moi sur MetaSnow ! ⛷ Invitation ¦ Scia con me su MetaSnow! ⛷ Invito
+Foto entfernen ¦ Remove photo ¦ Supprimer la photo ¦ Rimuovi foto
+📷 Foto ¦ 📷 Photo ¦ 📷 Photo ¦ 📷 Foto
+Freunde gibt es in der MetaSnow-App fürs iPhone. ¦ Friends is available in the MetaSnow iPhone app. ¦ Les amis sont disponibles dans l'app MetaSnow pour iPhone. ¦ Gli amici sono disponibili nell'app MetaSnow per iPhone.
+Für diesen Tag hat noch niemand einen Skitag geteilt. ¦ Nobody has shared a ski day for this date yet. ¦ Personne n'a encore partagé de journée pour cette date. ¦ Nessuno ha ancora condiviso una giornata per questa data.
+Keine Strecken für diesen Tag. ¦ No tracks for this day. ¦ Aucun tracé pour ce jour. ¦ Nessuna traccia per questo giorno.
+Konto gelöscht. ¦ Account deleted. ¦ Compte supprimé. ¦ Account eliminato.
+Konto löschen entfernt sofort alles: Profil, Freundschaften, Positionen, Skitage, Posts und Bilder. ¦ Deleting your account removes everything immediately: profile, friendships, locations, ski days, posts and images. ¦ Supprimer le compte efface tout immédiatement : profil, amitiés, positions, journées, posts et images. ¦ Eliminando l'account si cancella subito tutto: profilo, amicizie, posizioni, giornate, post e immagini.
+Konto wirklich löschen? ¦ Really delete your account? ¦ Vraiment supprimer le compte ? ¦ Eliminare davvero l'account?
+Alles wird sofort und endgültig gelöscht: Profil, Freunde, Positionen, Skitage, Posts und Bilder. ¦ Everything is deleted immediately and permanently: profile, friends, locations, ski days, posts and images. ¦ Tout est supprimé immédiatement et définitivement : profil, amis, positions, journées, posts et images. ¦ Tutto viene eliminato subito e per sempre: profilo, amici, posizioni, giornate, post e immagini.
+Konto löschen ¦ Delete account ¦ Supprimer le compte ¦ Elimina account
+Lädt … ¦ Loading … ¦ Chargement … ¦ Caricamento …
+Melde dich an, dann wird die Einladung angenommen. ¦ Sign in and the invitation will be accepted. ¦ Connecte-toi et l'invitation sera acceptée. ¦ Accedi e l'invito verrà accettato.
+Mit Apple anmelden ¦ Sign in with Apple ¦ Se connecter avec Apple ¦ Accedi con Apple
+Noch keine Freunde. Lade jemanden ein – der Link öffnet MetaSnow direkt. ¦ No friends yet. Invite someone – the link opens MetaSnow directly. ¦ Pas encore d'amis. Invite quelqu'un – le lien ouvre directement MetaSnow. ¦ Ancora nessun amico. Invita qualcuno – il link apre direttamente MetaSnow.
+Noch nichts los. Teile deinen ersten Skitag oder schreib einen Post. ¦ Nothing here yet. Share your first ski day or write a post. ¦ Rien pour l'instant. Partage ta première journée ou écris un post. ¦ Ancora niente. Condividi la tua prima giornata o scrivi un post.
+Post löschen? ¦ Delete post? ¦ Supprimer le post ? ¦ Eliminare il post?
+Vorname (steht auf der Live-Karte) ¦ First name (shown on the live map) ¦ Prénom (affiché sur la carte en direct) ¦ Nome (mostrato sulla mappa dal vivo)
+Warum meldest du diesen Post? ¦ Why are you reporting this post? ¦ Pourquoi signales-tu ce post ? ¦ Perché segnali questo post?
+Was ist los? (geht an den Betreiber) ¦ What's happening? (goes to the operator) ¦ Que se passe-t-il ? (envoyé à l'exploitant) ¦ Cosa succede? (va al gestore)
+Wir speichern nur deinen Vornamen und eine Apple-Kennung – keine E-Mail, kein Passwort. Konto jederzeit löschbar. ¦ We only store your first name and an Apple ID token – no email, no password. Delete your account any time. ¦ Nous enregistrons uniquement ton prénom et un identifiant Apple – pas d'e-mail, pas de mot de passe. Compte supprimable à tout moment. ¦ Salviamo solo il tuo nome e un identificativo Apple – niente e-mail, niente password. Account eliminabile in qualsiasi momento.
+1 = Freund entfernen ¦ 1 = Remove friend ¦ 1 = Retirer l'ami ¦ 1 = Rimuovi amico
+2 = Blockieren (und entfernen) ¦ 2 = Block (and remove) ¦ 2 = Bloquer (et retirer) ¦ 2 = Blocca (e rimuovi)
+3 = Melden (unangemessene Inhalte) ¦ 3 = Report (inappropriate content) ¦ 3 = Signaler (contenu inapproprié) ¦ 3 = Segnala (contenuti inappropriati)
+blockieren? Ihr seid dann keine Freunde mehr und könnt euch nicht mehr einladen. ¦ – block? You will no longer be friends and can't invite each other again. ¦ – bloquer ? Vous ne serez plus amis et ne pourrez plus vous inviter. ¦ – bloccare? Non sarete più amici e non potrete più invitarvi.
+Danke – wir schauen uns das an. ¦ Thanks – we'll look into it. ¦ Merci – nous allons vérifier. ¦ Grazie – lo verificheremo.
+Bild nicht lesbar ¦ Image can't be read ¦ Image illisible ¦ Immagine non leggibile
+teilt – gerade keine Position ¦ sharing – no position right now ¦ partage – pas de position pour l'instant ¦ condivide – nessuna posizione al momento
+teilt nicht ¦ not sharing ¦ ne partage pas ¦ non condivide
+gerade eben ¦ just now ¦ à l'instant ¦ proprio ora
+☕ Pause ¦ ☕ Break ¦ ☕ Pause ¦ ☕ Pausa
+⛷ fährt ab ¦ ⛷ skiing down ¦ ⛷ en descente ¦ ⛷ in discesa
+🚡 im Lift ¦ 🚡 on a lift ¦ 🚡 sur une remontée ¦ 🚡 in seggiovia
+🥾 steigt auf ¦ 🥾 climbing ¦ 🥾 en montée ¦ 🥾 in salita
+🟢 live ¦ 🟢 live ¦ 🟢 en direct ¦ 🟢 live
+🧭 Route zu ¦ 🧭 Route to ¦ 🧭 Itinéraire vers ¦ 🧭 Percorso verso
+🗺 Strecken auf der Karte ¦ 🗺 Tracks on the map ¦ 🗺 Tracés sur la carte ¦ 🗺 Tracce sulla mappa
+➕ Freund einladen ¦ ➕ Invite a friend ¦ ➕ Inviter un ami ¦ ➕ Invita un amico
+✓ Einladung kopiert – schick sie deinem Freund. ¦ ✓ Invitation copied – send it to your friend. ¦ ✓ Invitation copiée – envoie-la à ton ami. ¦ ✓ Invito copiato – invialo al tuo amico.
+✓ Gespeichert ¦ ✓ Saved ¦ ✓ Enregistré ¦ ✓ Salvato
+🏆 grün = Tagesbester. ¦ 🏆 green = best of the day. ¦ 🏆 vert = meilleur du jour. ¦ 🏆 verde = migliore del giorno.
+⚠ Anmeldung mit Apple: ¦ ⚠ Sign in with Apple: ¦ ⚠ Connexion avec Apple : ¦ ⚠ Accesso con Apple:
+⚠ Anmeldung: ¦ ⚠ Sign-in: ¦ ⚠ Connexion : ¦ ⚠ Accesso:
+Hm · max ¦ m · max ¦ m · max ¦ m · max
+entfernen? ¦ – remove? ¦ – retirer ? ¦ – rimuovere?
+Einladungscode ¦ Invite code ¦ Code d'invitation ¦ Codice invito
+Wie war der Tag? (sehen nur deine Freunde) ¦ How was your day? (only your friends see this) ¦ C'était comment ? (visible seulement par tes amis) ¦ Com'è andata? (lo vedono solo i tuoi amici)
+Skitag ¦ Ski day ¦ Journée de ski ¦ Giornata sugli sci
+=Vergleich ¦ Compare ¦ Comparer ¦ Confronta
