@@ -412,3 +412,6 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =wieder dazu ¦ add back ¦ réactiver ¦ riattiva
 =Anfänger ¦ Beginners ¦ Débutants ¦ Principianti
 =leichte Pisten ¦ easy slopes ¦ pistes faciles ¦ piste facili
+=Ab ca. ¦ From about ¦ À partir de ¦ Da circa
+=Nebel auf Pistenhöhe – der Plan zeigt, wo es dann frei bleibt ¦ fog at slope level – the plan shows where it stays clear ¦ brouillard au niveau des pistes – le plan montre où ça reste dégagé ¦ nebbia all'altezza delle piste – il piano mostra dove resta sereno
+=Nebel ab ca. ¦ fog from about ¦ brouillard vers ¦ nebbia da circa
