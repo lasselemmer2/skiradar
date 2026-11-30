@@ -82,3 +82,22 @@ Skitag ¦ Ski day ¦ Journée de ski ¦ Giornata sugli sci
 =Letzte ¦ Last ¦ Dernière ¦ Ultima
 🏆 grün = Tagesbester · aktualisiert nach jeder Abfahrt. ¦ 🏆 green = best of the day · updated after every run. ¦ 🏆 vert = meilleur du jour · mis à jour après chaque descente. ¦ 🏆 verde = migliore del giorno · aggiornato dopo ogni discesa.
 (ich) ¦ (me) ¦ (moi) ¦ (io)
+=Alle ¦ All ¦ Tous ¦ Tutti
+＋ Gruppe ¦ ＋ Group ¦ ＋ Groupe ¦ ＋ Gruppo
+Gruppe bearbeiten ¦ Edit group ¦ Modifier le groupe ¦ Modifica gruppo
+Neue Gruppe ¦ New group ¦ Nouveau groupe ¦ Nuovo gruppo
+=Gruppe ¦ Group ¦ Groupe ¦ Gruppo
+Erstellt von ¦ Created by ¦ Créé par ¦ Creato da
+Nur der Ersteller kann Mitglieder ändern. ¦ Only the creator can change members. ¦ Seul le créateur peut modifier les membres. ¦ Solo il creatore può modificare i membri.
+Name, z. B. Familie ¦ Name, e.g. Family ¦ Nom, p. ex. Famille ¦ Nome, ad es. Famiglia
+=Mitglieder ¦ Members ¦ Membres ¦ Membri
+Lade zuerst Freunde ein. ¦ Invite friends first. ¦ Invite d'abord des amis. ¦ Invita prima degli amici.
+=Abbrechen ¦ Cancel ¦ Annuler ¦ Annulla
+Gruppe löschen ¦ Delete group ¦ Supprimer le groupe ¦ Elimina gruppo
+Gruppe verlassen ¦ Leave group ¦ Quitter le groupe ¦ Lascia il gruppo
+Teilen mit: ¦ Share with: ¦ Partager avec : ¦ Condividi con:
+Alle Freunde ¦ All friends ¦ Tous les amis ¦ Tutti gli amici
+Bitte einen Namen eingeben. ¦ Please enter a name. ¦ Saisis un nom. ¦ Inserisci un nome.
+✓ Gruppe gespeichert ¦ ✓ Group saved ¦ ✓ Groupe enregistré ¦ ✓ Gruppo salvato
+Gruppe löschen? ¦ Delete group? ¦ Supprimer le groupe ? ¦ Eliminare il gruppo?
+Gruppe verlassen? ¦ Leave group? ¦ Quitter le groupe ? ¦ Lasciare il gruppo?
