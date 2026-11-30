@@ -3585,7 +3585,7 @@ async function lawLoad(force){if(LAW.busy)return LAW.busy;if(!force&&LAW.d&&Date
   LAW.busy=null;return LAW.d})()}
 function lawSet(j,at){const g=j.grid,nx=Math.round((17-g.w)/g.st);LAW.rows=g.rows.map(row=>{const a=new Int16Array(nx).fill(-1);let i=0;for(let k=0;k<row.length;k+=2){a.fill(row[k],i,i+row[k+1]);i+=row[k+1]}return a});
  LAW.d=j;LAW.at=at;LAW.cal.clear();SF.reg=null;AH.key='';
- try{R.forEach(r=>{if(r.h)r.h.avi={}});if(S.loaded)render(false);if(popup&&popup.r)fillPopup(popup.r)}catch(e){}}
+ try{R.forEach(r=>{if(r.h)r.h.avi={}});if(S.loaded)render(false);if(S.fmode==='avi'&&typeof drawField==='function')drawField(true);if(popup&&popup.r)fillPopup(popup.r)}catch(e){}}
 function lawReg(lat,lon){if(!LAW.rows)return -1;const g=LAW.d.grid,j=Math.floor((lat-g.s)/g.st),i=Math.floor((lon-g.w)/g.st);const row=LAW.rows[j];return row&&i>=0&&i<row.length?row[i]:-1}
 function lawDay(reg,ms){if(!LAW.d||reg==null||reg<0)return null;for(const [day,D] of Object.entries(LAW.d.days)){const bi=D.r[reg];if(bi==null)continue;const b=D.b[bi];
   if(b.t0&&b.t1){if(ms>=Date.parse(b.t0)&&ms<Date.parse(b.t1))return {b,day}}else if(isoDay(ms)===day)return {b,day}}return null}
