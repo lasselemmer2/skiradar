@@ -4300,6 +4300,7 @@ function popExtras(r){const el=popup&&popup.getElement&&popup.getElement(),pp=el
  {const hm=pp.querySelector(':scope>.m');if(hm&&!pp.querySelector('.pxSeg')){const d=document.createElement('div');d.className='seg pxSeg';d.innerHTML='<button data-x="0"'+(S.xp?'':' class="on"')+'>Einfach</button><button data-x="1"'+(S.xp?' class="on"':'')+'>🔬 Experte</button>';hm.after(d)}}
  // Reihenfolge: zuerst Wetter (Werte, 7-Tage-Verlauf), dann Lawinen & Co.; „Anfahrt & Kosten“ eingeklappt weiter unten
  {const st=pp.querySelector('.pxStatus');if(g&&st)st.after(g)}
+ {const st=pp.querySelector('.pxStatus'),go=pp.querySelector('.goRow');if(st&&go)st.after(go)}   // „Bring mich hin“ gleich unter den Gebietsstatus
  if(top){const d=document.createElement('div');d.className='pxTop';d.innerHTML=top;if(g)g.before(d);else pp.appendChild(d)}
  {const gs=gramSvg(r);if(gs){const d=document.createElement('details');d.className='pxGram';if(S.gramOpen??true)d.open=true;d.ontoggle=()=>{S.gramOpen=d.open};d.innerHTML='<summary>📊 Nächste 7 Tage</summary><div class="gBody">'+gs+'</div>';if(g)g.after(d);else pp.appendChild(d)}}
  if(!r.pt)tripBody(pp,r);
