@@ -68,7 +68,7 @@ def punkte(d):
 def labels(d, P, today):
     os.makedirs(os.path.join(d, 'labels'), exist_ok=True)
     want = set(P['regionen'])
-    n = 0
+    n, fails = 0, [0]
     for s in SEASONS:
         f = os.path.join(d, 'labels', s + '.csv')
         a, b = season_days(s, today)
@@ -82,7 +82,16 @@ def labels(d, P, today):
         while day <= b:
             ds = day.isoformat()
             if ds not in have:
-                raw = LB.get(f'{LB.BASE}/eaws_bulletins/{ds}/{ds}.ratings.json')
+                try:
+                    raw = LB.get(f'{LB.BASE}/eaws_bulletins/{ds}/{ds}.ratings.json')
+                except Exception as e:
+                    log('Archiv nicht erreichbar (', e, ') – nächster Lauf macht weiter')
+                    fails[0] += 1
+                    if fails[0] >= 3:
+                        break
+                    time.sleep(60)
+                    day += dt.timedelta(days=1)
+                    continue
                 if raw:
                     m = json.loads(raw).get('maxDangerRatings') or {}
                     per = {}
@@ -104,12 +113,14 @@ def labels(d, P, today):
                         if hi or lo:
                             rows.append([ds, rid, hi, lo])
                     n += 1
-                time.sleep(.15)
+                time.sleep(.6)
             day += dt.timedelta(days=1)
         if rows:
             with open(f, 'a', newline='') as fh:
                 csv.writer(fh).writerows(rows)
         log('Labels Saison', s, ':', len(rows), 'neue Zeilen')
+        if fails[0] >= 3:
+            break
     return n
 
 
