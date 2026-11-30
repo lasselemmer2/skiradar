@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MetaSnow – Einladung</title>
+<meta name="robots" content="noindex"><meta property="og:title" content="Fahr mit mir in MetaSnow ⛷"><meta property="og:description" content="Live auf der Karte, Skitage vergleichen, Posts teilen.">
+<style>
+:root{--bg:#0b1726;--ink:#eaf3ff;--mut:#9fb3c8;--acc:#7cc4ff;--line:rgba(160,200,255,.18)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 0,#173252,#0b1726 60%);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;width:100%;padding:32px 22px;text-align:center}
+.av{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:#1f7cff;display:grid;place-items:center;font-size:46px;box-shadow:0 0 0 6px rgba(31,124,255,.25),0 0 0 14px rgba(31,124,255,.1)}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}p{color:var(--mut);margin:0 0 22px}
+a.b{display:block;padding:15px;border-radius:14px;background:var(--acc);color:#06121f;font-weight:700;text-decoration:none;font-size:17px;margin:10px 0}
+a.b2{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line)}
+.code{margin-top:22px;font-size:14px;color:var(--mut)}.code b{display:inline-block;margin-top:6px;font:700 22px ui-monospace,Menlo,monospace;letter-spacing:2px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:6px 14px;user-select:all}
+</style></head><body><main>
+<div class="av">⛷</div>
+<h1 id="t">Fahr mit mir in MetaSnow!</h1>
+<p id="s">Ihr seht euch live auf der Karte, vergleicht eure Skitage und teilt Posts.</p>
+<a class="b" id="open" href="#">In MetaSnow öffnen</a>
+<a class="b b2" id="store" href="https://apps.apple.com/" target="_blank" rel="noopener">MetaSnow laden</a>
+<div class="code" id="cw"><span id="cl">Oder in der App unter „Freunde“ den Code eingeben:</span><br><b id="c"></b></div>
+</main><script>
+const L=(navigator.language||'de').slice(0,2),T={
+de:['Fahr mit mir in MetaSnow!','Ihr seht euch live auf der Karte, vergleicht eure Skitage und teilt Posts.','In MetaSnow öffnen','MetaSnow im App Store laden','Oder in der App unter „Freunde“ den Code eingeben:','Einladung ungültig – bitte neu schicken lassen.'],
+en:['Ski with me on MetaSnow!','See each other live on the map, compare your ski days and share posts.','Open in MetaSnow','Get MetaSnow on the App Store','Or enter the code in the app under “Friends”:','Invalid invitation – please ask for a new one.'],
+fr:['Skie avec moi sur MetaSnow !','Voyez-vous en direct sur la carte, comparez vos journées et partagez des posts.','Ouvrir dans MetaSnow','Télécharger MetaSnow sur l’App Store','Ou saisis le code dans l’app sous « Amis » :','Invitation invalide – demande-en une nouvelle.'],
+it:['Scia con me su MetaSnow!','Vi vedete dal vivo sulla mappa, confrontate le giornate e condividete post.','Apri in MetaSnow','Scarica MetaSnow dall’App Store','Oppure inserisci il codice nell’app in “Amici”:','Invito non valido – chiedine uno nuovo.']}[L]||null;
+const X=T||[...document.querySelectorAll('#t,#s,#open,#store,#cl')].map(e=>e.textContent);
+const c=(new URLSearchParams(location.search).get('c')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);
+const $=i=>document.getElementById(i);
+if(T){document.documentElement.lang=L;$('t').textContent=T[0];$('s').textContent=T[1];$('open').textContent=T[2];$('store').textContent=T[3];$('cl').textContent=T[4]}
+if(!c){$('open').style.display='none';$('cw').style.display='none';if(T)$('s').textContent=T[5]}
+else{$('c').textContent=c;const u='metasnow://invite?c='+encodeURIComponent(c);$('open').href=u;
+ // auf dem iPhone direkt versuchen, die App zu öffnen
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href=u},350)}
+fetch('../config.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.appStore)$('store').href=j.appStore}).catch(()=>{});
+</script></body></html>
