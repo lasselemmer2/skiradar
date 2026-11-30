@@ -6,7 +6,8 @@ siehe huetten.yml); für Pistenkacheln außerhalb des Auszugs (Schwarzwald, Voge
 eine kleine Overpass-Abfrage. Danach bleibt nur, was höchstens ~250 m von einer Alpinpiste
 oder einem Lift entfernt liegt.
 
-Aufruf: huetten_bauen.py <alpen-pisten.json.gz> [<poi.geojsonseq> <alps.poly>]
+Aufruf: huetten_bauen.py <alpen-pisten.json.gz> [<poi.geojsonseq> <alps.poly> <ort.geojsonseq>]
+Restaurants & Bars in Ortschaften (landuse=residential/commercial/retail) zählen nicht – nur Hütten am Berg.
 Ergebnis: Schlüssel "huts" in derselben Datei – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None]
   Art: r Restaurant/Hütte · c Café · b Bar/Après-Ski · s Imbiss · h Alpenhütte (bewirtschaftet)
 """
@@ -107,6 +108,41 @@ def read_seq(path):
                'lon': (min(xs) + max(xs)) / 2, 'lat': (min(ys) + max(ys)) / 2}
 
 
+def read_land(path, cells):
+    """Ortsflächen (äußere Ringe) in ein 0,01°-Raster einsortieren – nur in der Nähe von Pistenkacheln."""
+    idx, n = {}, 0
+    for ln in open(path, encoding='utf-8'):
+        ln = ln.strip().lstrip('\x1e')
+        if not ln:
+            continue
+        try:
+            g = json.loads(ln).get('geometry') or {}
+        except Exception:
+            continue
+        polys = [g['coordinates']] if g.get('type') == 'Polygon' else g.get('coordinates') or [] if g.get('type') == 'MultiPolygon' else []
+        for pl in polys:
+            if not pl or len(pl[0]) < 4:
+                continue
+            r = [(c[0], c[1]) for c in pl[0]]
+            xs, ys = [c[0] for c in r], [c[1] for c in r]
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            if not any((math.floor(y / Q), math.floor(x / Q)) in cells for x in (x0, x1) for y in (y0, y1)):
+                continue
+            n += 1
+            for gy in range(math.floor(y0 * 100), math.floor(y1 * 100) + 1):
+                for gx in range(math.floor(x0 * 100), math.floor(x1 * 100) + 1):
+                    idx.setdefault((gy, gx), []).append((x0, y0, x1, y1, r))
+    log(n, 'Ortsflächen an Pisten')
+    return idx
+
+
+def in_town(idx, lo, la):
+    for x0, y0, x1, y1, r in idx.get((math.floor(la * 100), math.floor(lo * 100)), ()):
+        if x0 <= lo <= x1 and y0 <= la <= y1 and in_ring(lo, la, r):
+            return True
+    return False
+
+
 def overpass(q):
     body = urllib.parse.urlencode({'data': q}).encode()
     last = None
@@ -131,7 +167,7 @@ def overpass(q):
     raise RuntimeError(last)
 
 
-def main(path, seq=None, poly=None):
+def main(path, seq=None, poly=None, land=None):
     d = json.loads(gzip.open(path).read())
     near, cells = set(), set()
     for pts in ways(d):
@@ -146,12 +182,13 @@ def main(path, seq=None, poly=None):
                 cells.add((math.floor(b / Q), math.floor(a / Q)))
     log(len(cells), 'Abfragekacheln,', len(near), 'Nähe-Zellen')
     # Kacheln zeilenweise zu Rechtecken zusammenfassen
-    found = {}
+    found, town = {}, {}
     if seq:
         for e in read_seq(seq):
             found[('x', e['id'], e['lon'], e['lat'])] = e
         log(len(found), 'Objekte aus dem Geofabrik-Auszug')
         rings = read_poly(poly)
+        town = read_land(land, cells) if land else {}
         cells = {c for c in cells if not in_poly((c[1] + .5) * Q, (c[0] + .5) * Q, rings)}
         log(len(cells), 'Pistenkacheln liegen außerhalb des Auszugs – Overpass')
     rects = []
@@ -174,8 +211,10 @@ def main(path, seq=None, poly=None):
     for k in range(parts):
         sub = rects[k * len(rects) // parts:(k + 1) * len(rects) // parts]
         bb = [','.join('%.2f' % v for v in b) for b in sub]
-        q = '[out:json][timeout:300][maxsize:536870912];(' + ''.join(
-            'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);nwr["tourism"="alpine_hut"](%s);' % (b, b) for b in bb) + ');out center tags;'
+        q = ('[out:json][timeout:300][maxsize:536870912];(' + ''.join(
+            'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);' % b for b in bb) + ')->.p;('
+            + ''.join('way["landuse"~"^(residential|commercial|retail)$"](%s);rel["landuse"~"^(residential|commercial|retail)$"](%s);' % (b, b) for b in bb)
+            + ')->.l;.l map_to_area->.o;nwr.p(area.o)->.in;((.p; - .in;);' + ''.join('nwr["tourism"="alpine_hut"](%s);' % b for b in bb) + ');out center tags;')
         try:
             res = overpass(q)
         except Exception as e:
@@ -188,7 +227,7 @@ def main(path, seq=None, poly=None):
         for e in els:
             found[(e['type'], e['id'])] = e
         time.sleep(5)
-    out, skip, seen = [], 0, set()
+    out, skip, seen, intown = [], 0, set(), 0
     for e in found.values():
         t = e.get('tags') or {}
         name = (t.get('name') or '').strip()
@@ -208,6 +247,9 @@ def main(path, seq=None, poly=None):
         if not any((gy + i, gx + j) in near for i in (-1, 0, 1) for j in (-1, 0, 1)):
             skip += 1
             continue
+        if kd != 'h' and town and in_town(town, lo, la):
+            intown += 1
+            continue
         ele = t.get('ele')
         try:
             ele = int(round(float(ele.replace(',', '.').split()[0])))
@@ -220,7 +262,7 @@ def main(path, seq=None, poly=None):
         seen.add(dk)
         out.append([name, round(lo, 5), round(la, 5), kd, ele, web])
     out.sort(key=lambda h: (h[2], h[1]))
-    log(len(out), 'Hütten/Restaurants an Pisten,', skip, 'verworfen')
+    log(len(out), 'Hütten/Restaurants an Pisten,', intown, 'im Ort,', skip, 'weiter weg/ohne Namen')
     if len(out) < 500:
         raise SystemExit('zu wenige Treffer – Datei bleibt unverändert')
     d['huts'] = out
@@ -233,4 +275,4 @@ def main(path, seq=None, poly=None):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
