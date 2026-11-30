@@ -1,0 +1,314 @@
+// MetaSnow – Freunde-Dienst (Konten, Einladungen, Live-Standort, Skitage, Posts)
+// Läuft ohne Fremdpakete: Node ≥ 22 (http, crypto, node:sqlite). Daten: /data/metasnow.db
+//
+// Anmeldung: nur „Mit Apple anmelden“ (das identityToken wird mit Apples öffentlichen Schlüsseln geprüft) → eigenes Sitzungs-Token.
+// Datenschutz: Live-Positionen werden nach 24 h gelöscht; ein Konto lässt sich jederzeit komplett löschen (DELETE /v1/me).
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+const PORT = +process.env.PORT || 8787;
+const DATA = process.env.DATA_DIR || '/data';
+const AUD = (process.env.APPLE_AUD || 'de.lasselemmer.skiradar').split(',');
+const ORIGINS = (process.env.ORIGINS || 'https://lasselemmer2.github.io').split(',');
+const DEV_KEY = process.env.DEV_KEY || '';           // nur für Tests: Konten ohne Apple anlegen (leer = aus)
+const PUBLIC_URL = process.env.PUBLIC_URL || 'https://lasselemmer2.github.io/skiradar/freunde/';
+
+fs.mkdirSync(path.join(DATA, 'img'), { recursive: true });
+const db = new DatabaseSync(path.join(DATA, 'metasnow.db'));
+db.exec(`
+PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, apple_sub TEXT UNIQUE, name TEXT, emoji TEXT, created INTEGER,
+  share_mode TEXT DEFAULT 'off', share_until INTEGER DEFAULT 0, share_to TEXT DEFAULT 'all');
+CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, created INTEGER, seen INTEGER);
+CREATE TABLE IF NOT EXISTS friends(a TEXT REFERENCES users(id) ON DELETE CASCADE, b TEXT REFERENCES users(id) ON DELETE CASCADE, created INTEGER, PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS blocks(a TEXT REFERENCES users(id) ON DELETE CASCADE, b TEXT, created INTEGER, PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, created INTEGER, expires INTEGER);
+CREATE TABLE IF NOT EXISTS live(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, t INTEGER, lat REAL, lon REAL, alt REAL, spd REAL, acc REAL, state TEXT, resort TEXT);
+CREATE TABLE IF NOT EXISTS days(user_id TEXT REFERENCES users(id) ON DELETE CASCADE, date TEXT, stats TEXT, track TEXT, resort TEXT, shared INTEGER DEFAULT 0, updated INTEGER, PRIMARY KEY(user_id,date));
+CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, t INTEGER, text TEXT, date TEXT, img TEXT, resort TEXT);
+CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, by_user TEXT, about_user TEXT, post_id TEXT, reason TEXT, t INTEGER);
+CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, t);
+`);
+
+const now = () => Date.now();
+const rid = (n = 12) => crypto.randomBytes(n).toString('base64url');
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const q = (sql) => db.prepare(sql);
+
+// ---------- Apple-Anmeldung ----------
+let JWKS = { t: 0, keys: [] };
+async function appleKeys() {
+  if (now() - JWKS.t < 6 * 3600e3 && JWKS.keys.length) return JWKS.keys;
+  const r = await fetch('https://appleid.apple.com/auth/keys');
+  if (!r.ok) throw new Error('apple keys ' + r.status);
+  JWKS = { t: now(), keys: (await r.json()).keys };
+  return JWKS.keys;
+}
+async function verifyApple(token) {
+  const [h, p, s] = String(token).split('.');
+  if (!s) throw new Error('token');
+  const head = JSON.parse(Buffer.from(h, 'base64url')), pl = JSON.parse(Buffer.from(p, 'base64url'));
+  const jwk = (await appleKeys()).find(k => k.kid === head.kid);
+  if (!jwk || head.alg !== 'RS256') throw new Error('kid');
+  const ok = crypto.verify('RSA-SHA256', Buffer.from(h + '.' + p), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(s, 'base64url'));
+  if (!ok) throw new Error('signature');
+  if (pl.iss !== 'https://appleid.apple.com' || !AUD.includes(pl.aud) || pl.exp * 1000 < now()) throw new Error('claims');
+  return pl.sub;
+}
+
+// ---------- Hilfen ----------
+const LIM = new Map();   // einfache Bremse je IP
+function limited(ip, n = 240) {
+  const k = ip + ':' + Math.floor(now() / 60e3), c = (LIM.get(k) || 0) + 1;
+  LIM.set(k, c); if (LIM.size > 5000) LIM.clear();
+  return c > n;
+}
+function send(res, code, obj, req) {
+  const o = req && req.headers.origin;
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (o && ORIGINS.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Vary'] = 'Origin'; }
+  res.writeHead(code, h); res.end(obj === undefined ? '' : JSON.stringify(obj));
+}
+async function body(req, max = 600e3) {
+  let n = 0; const ch = [];
+  for await (const c of req) { n += c.length; if (n > max) throw Object.assign(new Error('zu groß'), { code: 413 }); ch.push(c); }
+  if (!n) return {};
+  try { return JSON.parse(Buffer.concat(ch)); } catch { throw Object.assign(new Error('JSON'), { code: 400 }); }
+}
+function auth(req) {
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+  if (!m) return null;
+  const s = q('SELECT user_id FROM sessions WHERE hash=?').get(sha(m[1]));
+  if (!s) return null;
+  q('UPDATE sessions SET seen=? WHERE hash=?').run(now(), sha(m[1]));
+  return q('SELECT * FROM users WHERE id=?').get(s.user_id);
+}
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+const num = (x, lo, hi) => { const v = +x; return Number.isFinite(v) && v >= lo && v <= hi ? v : null; };
+const isFriend = (a, b) => !!q('SELECT 1 FROM friends WHERE a=? AND b=?').get(a, b);
+function friendIds(u) { return q('SELECT b FROM friends WHERE a=?').all(u).map(r => r.b); }
+const toOf = u => { try { return JSON.parse(u.share_to); } catch { return 'all'; } };
+function me(u) { return { id: u.id, name: u.name, emoji: u.emoji, share: { mode: u.share_mode, until: u.share_until, to: toOf(u) } }; }
+// darf u seinen Live-Standort gerade an viewer zeigen?
+function liveVisible(u, viewer) {
+  const m = u.share_mode, to = toOf(u);
+  if (!(m === 'always' || (m === 'today' && u.share_until > now()))) return false;
+  return to === 'all' || (Array.isArray(to) && to.includes(viewer));
+}
+function newSession(uid) { const tok = rid(32); q('INSERT INTO sessions VALUES(?,?,?,?)').run(sha(tok), uid, now(), now()); return tok; }
+function createUser(sub, name) {
+  const id = rid(9);
+  q('INSERT INTO users(id,apple_sub,name,emoji,created) VALUES(?,?,?,?,?)').run(id, sub, clean(name || 'Skifahrer', 40), '⛷️', now());
+  return id;
+}
+
+// ---------- Routen ----------
+const R = [];
+const route = (m, re, f, open) => R.push({ m, re: new RegExp('^' + re + '$'), f, open });
+
+route('GET', '/v1/health', async () => ({ ok: true, t: now() }), true);
+
+route('POST', '/v1/auth/apple', async (req) => {
+  const b = await body(req);
+  const sub = await verifyApple(b.identityToken).catch(e => { throw Object.assign(new Error('Anmeldung ungültig (' + e.message + ')'), { code: 401 }); });
+  let u = q('SELECT * FROM users WHERE apple_sub=?').get(sub);
+  if (!u) u = q('SELECT * FROM users WHERE id=?').get(createUser(sub, b.name));
+  return { token: newSession(u.id), me: me(u) };
+}, true);
+
+route('POST', '/v1/auth/dev', async (req) => {   // nur zum Testen, wenn DEV_KEY gesetzt ist
+  const b = await body(req);
+  if (!DEV_KEY || b.key !== DEV_KEY) throw Object.assign(new Error('aus'), { code: 404 });
+  const sub = 'dev:' + clean(b.sub, 40);
+  let u = q('SELECT * FROM users WHERE apple_sub=?').get(sub);
+  if (!u) u = q('SELECT * FROM users WHERE id=?').get(createUser(sub, b.name));
+  return { token: newSession(u.id), me: me(u) };
+}, true);
+
+route('GET', '/v1/me', async (req, u) => me(u));
+route('PATCH', '/v1/me', async (req, u) => {
+  const b = await body(req);
+  if (b.name != null) q('UPDATE users SET name=? WHERE id=?').run(clean(b.name, 40) || 'Skifahrer', u.id);
+  if (b.emoji != null) q('UPDATE users SET emoji=? WHERE id=?').run(clean(b.emoji, 8) || '⛷️', u.id);
+  return me(q('SELECT * FROM users WHERE id=?').get(u.id));
+});
+// Konto vollständig löschen (Apple-Vorgabe): alle Daten, Bilder, Sitzungen
+route('DELETE', '/v1/me', async (req, u) => {
+  for (const p of q('SELECT img FROM posts WHERE user_id=? AND img IS NOT NULL').all(u.id)) fs.rmSync(path.join(DATA, 'img', p.img), { force: true });
+  q('DELETE FROM friends WHERE b=?').run(u.id);
+  q('DELETE FROM users WHERE id=?').run(u.id);
+  return { deleted: true };
+});
+route('POST', '/v1/logout', async (req, u) => { q('DELETE FROM sessions WHERE hash=?').run(sha(req.headers.authorization.slice(7))); return { ok: true }; });
+
+// Freigabe: off | today (bis Mitternacht, Gerät schickt Ende mit) | always (dauerhaft, ausdrücklich zugestimmt) | after (nur fertige Skitage)
+route('PUT', '/v1/share', async (req, u) => {
+  const b = await body(req);
+  if (!['off', 'today', 'always', 'after'].includes(b.mode)) throw Object.assign(new Error('mode'), { code: 400 });
+  const until = b.mode === 'today' ? Math.min(now() + 26 * 3600e3, num(b.until, now(), now() + 26 * 3600e3) ?? now() + 12 * 3600e3) : 0;
+  const to = Array.isArray(b.to) ? b.to.filter(x => isFriend(u.id, x)).slice(0, 200) : 'all';
+  q('UPDATE users SET share_mode=?, share_until=?, share_to=? WHERE id=?').run(b.mode, until, JSON.stringify(to), u.id);
+  if (b.mode === 'off' || b.mode === 'after') q('DELETE FROM live WHERE user_id=?').run(u.id);
+  return me(q('SELECT * FROM users WHERE id=?').get(u.id));
+});
+
+// Einladungen
+route('POST', '/v1/invites', async (req, u) => {
+  const code = rid(6).replace(/[-_]/g, 'x');
+  q('INSERT INTO invites VALUES(?,?,?,?)').run(code, u.id, now(), now() + 7 * 864e5);
+  return { code, url: PUBLIC_URL + '?c=' + code, expires: now() + 7 * 864e5 };
+});
+route('GET', '/v1/invites/([A-Za-z0-9]+)', async (req, u, m) => {
+  const i = q('SELECT i.*, u.name, u.emoji FROM invites i JOIN users u ON u.id=i.user_id WHERE code=? AND expires>?').get(m[1], now());
+  if (!i) throw Object.assign(new Error('Einladung abgelaufen oder unbekannt'), { code: 404 });
+  return { from: { name: i.name, emoji: i.emoji } };
+}, true);
+route('POST', '/v1/invites/([A-Za-z0-9]+)/accept', async (req, u, m) => {
+  const i = q('SELECT * FROM invites WHERE code=? AND expires>?').get(m[1], now());
+  if (!i) throw Object.assign(new Error('Einladung abgelaufen oder unbekannt'), { code: 404 });
+  if (i.user_id === u.id) throw Object.assign(new Error('Das ist deine eigene Einladung'), { code: 400 });
+  if (q('SELECT 1 FROM blocks WHERE (a=? AND b=?) OR (a=? AND b=?)').get(i.user_id, u.id, u.id, i.user_id)) throw Object.assign(new Error('nicht möglich'), { code: 403 });
+  const t = now();
+  q('INSERT OR IGNORE INTO friends VALUES(?,?,?)').run(u.id, i.user_id, t);
+  q('INSERT OR IGNORE INTO friends VALUES(?,?,?)').run(i.user_id, u.id, t);
+  const f = q('SELECT id,name,emoji FROM users WHERE id=?').get(i.user_id);
+  return { friend: f };
+});
+
+route('GET', '/v1/friends', async (req, u) => {
+  const rows = q(`SELECT u.id,u.name,u.emoji,u.share_mode,u.share_until,u.share_to,f.created FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? ORDER BY u.name`).all(u.id);
+  return rows.map(r => ({ id: r.id, name: r.name, emoji: r.emoji, since: r.created, sharesLive: liveVisible(r, u.id), shareMode: r.share_mode }));
+});
+route('DELETE', '/v1/friends/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  q('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(u.id, m[1], m[1], u.id);
+  return { ok: true };
+});
+route('POST', '/v1/block/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  q('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(u.id, m[1], m[1], u.id);
+  q('INSERT OR IGNORE INTO blocks VALUES(?,?,?)').run(u.id, m[1], now());
+  return { ok: true };
+});
+route('POST', '/v1/report', async (req, u) => {
+  const b = await body(req);
+  q('INSERT INTO reports(by_user,about_user,post_id,reason,t) VALUES(?,?,?,?,?)').run(u.id, clean(b.user, 20), clean(b.post, 20), clean(b.reason, 500), now());
+  return { ok: true };
+});
+
+// Live-Standort (nur während einer Freigabe „heute“/„dauerhaft“)
+route('POST', '/v1/live', async (req, u) => {
+  if (!(u.share_mode === 'always' || (u.share_mode === 'today' && u.share_until > now()))) return { stored: false, reason: 'Freigabe aus' };
+  const b = await body(req);
+  const lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180);
+  if (lat == null || lon == null) throw Object.assign(new Error('Position'), { code: 400 });
+  q('INSERT OR REPLACE INTO live VALUES(?,?,?,?,?,?,?,?,?)').run(u.id, now(), lat, lon, num(b.alt, -500, 9000), num(b.spd, 0, 100), num(b.acc, 0, 5000), clean(b.state, 10), clean(b.resort, 60));
+  return { stored: true };
+});
+route('GET', '/v1/live', async (req, u) => {
+  const out = [];
+  for (const id of friendIds(u.id)) {
+    const f = q('SELECT * FROM users WHERE id=?').get(id), l = q('SELECT * FROM live WHERE user_id=?').get(id);
+    if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 30 * 60e3) continue;
+    out.push({ id, name: f.name, emoji: f.emoji, t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort });
+  }
+  return out;
+});
+
+// Skitage: Statistik + Spur; „shared“ = für Freunde sichtbar (bei „after“ erst nach Tagesende hochgeladen)
+route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
+  const b = await body(req, 900e3);
+  const stats = JSON.stringify(b.stats || {}).slice(0, 4000), track = typeof b.track === 'string' ? b.track.slice(0, 800e3) : null;
+  q('INSERT OR REPLACE INTO days VALUES(?,?,?,?,?,?,?)').run(u.id, m[1], stats, track, clean(b.resort, 60), b.shared ? 1 : 0, now());
+  return { ok: true };
+});
+route('DELETE', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => { q('DELETE FROM days WHERE user_id=? AND date=?').run(u.id, m[1]); return { ok: true }; });
+// Vergleich: alle Freunde (und ich) an einem Tag
+route('GET', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
+  const ids = [u.id, ...friendIds(u.id)], withTrack = new URL(req.url, 'http://x').searchParams.get('track') === '1';
+  const out = [];
+  for (const id of ids) {
+    const d = q('SELECT d.*, u.name, u.emoji FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id=? AND d.date=?').get(id, m[1]);
+    if (!d || (id !== u.id && !d.shared)) continue;
+    out.push({ id, name: d.name, emoji: d.emoji, me: id === u.id, stats: JSON.parse(d.stats || '{}'), resort: d.resort, track: withTrack ? d.track : undefined });
+  }
+  return out;
+});
+
+// Posts (nur für Freunde sichtbar)
+route('POST', '/v1/posts', async (req, u) => {
+  const b = await body(req, 700e3);
+  const text = clean(b.text, 500);
+  let img = null;
+  if (b.image) {
+    const buf = Buffer.from(String(b.image).replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+    if (buf.length > 500e3 || buf[0] !== 0xff || buf[1] !== 0xd8) throw Object.assign(new Error('Bild: nur JPEG bis 500 kB'), { code: 400 });
+    img = rid(12) + '.jpg'; fs.writeFileSync(path.join(DATA, 'img', img), buf);
+  }
+  if (!text && !img) throw Object.assign(new Error('leer'), { code: 400 });
+  const id = rid(9);
+  q('INSERT INTO posts VALUES(?,?,?,?,?,?,?)').run(id, u.id, now(), text, b.date ? clean(b.date, 10) : null, img, clean(b.resort, 60));
+  return { id };
+});
+route('DELETE', '/v1/posts/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  const p = q('SELECT * FROM posts WHERE id=? AND user_id=?').get(m[1], u.id);
+  if (p && p.img) fs.rmSync(path.join(DATA, 'img', p.img), { force: true });
+  q('DELETE FROM posts WHERE id=? AND user_id=?').run(m[1], u.id);
+  return { ok: true };
+});
+route('GET', '/v1/feed', async (req, u) => {
+  const ids = [u.id, ...friendIds(u.id)];
+  const ph = ids.map(() => '?').join(',');
+  const posts = q(`SELECT p.*, u.name, u.emoji FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id IN (${ph}) ORDER BY p.t DESC LIMIT 100`).all(...ids);
+  const days = q(`SELECT d.user_id,d.date,d.stats,d.resort,d.updated,u.name,u.emoji FROM days d JOIN users u ON u.id=d.user_id WHERE d.user_id IN (${ph}) AND (d.shared=1 OR d.user_id=?) ORDER BY d.date DESC LIMIT 60`).all(...ids, u.id);
+  return {
+    posts: posts.map(p => ({ id: p.id, user: { id: p.user_id, name: p.name, emoji: p.emoji }, t: p.t, text: p.text, date: p.date, resort: p.resort, img: p.img ? '/v1/img/' + p.img : null, mine: p.user_id === u.id })),
+    days: days.map(d => ({ user: { id: d.user_id, name: d.name, emoji: d.emoji }, date: d.date, stats: JSON.parse(d.stats || '{}'), resort: d.resort, mine: d.user_id === u.id }))
+  };
+});
+// Bilder: nur für Freunde des Erstellers
+route('GET', '/v1/img/([A-Za-z0-9_-]+\\.jpg)', async (req, u, m, res) => {
+  const p = q('SELECT user_id FROM posts WHERE img=?').get(m[1]);
+  if (!p || (p.user_id !== u.id && !isFriend(u.id, p.user_id))) throw Object.assign(new Error('nicht gefunden'), { code: 404 });
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+  res.end(fs.readFileSync(path.join(DATA, 'img', m[1])));
+  return undefined;
+});
+
+// ---------- Server ----------
+const srv = http.createServer(async (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+  if (req.method === 'OPTIONS') {
+    const o = req.headers.origin;
+    res.writeHead(204, o && ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : {});
+    return res.end();
+  }
+  if (limited(ip)) return send(res, 429, { error: 'zu viele Anfragen' }, req);
+  const url = new URL(req.url, 'http://x');
+  for (const r of R) {
+    const m = r.re.exec(url.pathname);
+    if (!m || r.m !== req.method) continue;
+    try {
+      let u = null;
+      if (!r.open) { u = auth(req); if (!u) return send(res, 401, { error: 'nicht angemeldet' }, req); }
+      const out = await r.f(req, u, m, res);
+      if (out !== undefined) send(res, 200, out, req);
+    } catch (e) {
+      send(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message }, req);
+      if (!e.code) console.error(new Date().toISOString(), req.method, url.pathname, e);
+    }
+    return;
+  }
+  send(res, 404, { error: 'unbekannt' }, req);
+});
+srv.listen(PORT, '0.0.0.0', () => console.log('MetaSnow-Freunde läuft auf Port', PORT));
+
+// Aufräumen: Live-Positionen älter als 24 h, abgelaufene Einladungen, alte Sitzungen (180 Tage ungenutzt)
+setInterval(() => {
+  q('DELETE FROM live WHERE t<?').run(now() - 24 * 3600e3);
+  q('DELETE FROM invites WHERE expires<?').run(now());
+  q('DELETE FROM sessions WHERE seen<?').run(now() - 180 * 864e5);
+  q("UPDATE users SET share_mode='off' WHERE share_mode='today' AND share_until<?").run(now());
+}, 10 * 60e3).unref();
+process.on('SIGTERM', () => { srv.close(); db.close(); process.exit(0); });

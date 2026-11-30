@@ -1,0 +1,18 @@
+# Auf dem Server: /srv/metasnow/src/server  →  docker compose up -d --build
+services:
+  metasnow:
+    build: .
+    container_name: metasnow-freunde
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"     # nur lokal, Caddy macht HTTPS davor
+    volumes:
+      - /srv/metasnow/data:/data
+    environment:
+      PUBLIC_URL: https://lasselemmer2.github.io/skiradar/freunde/
+      ORIGINS: https://lasselemmer2.github.io
+      APPLE_AUD: de.lasselemmer.skiradar
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
