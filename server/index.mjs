@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, by_user
 CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, t);
 CREATE TABLE IF NOT EXISTS groups(id TEXT PRIMARY KEY, owner TEXT REFERENCES users(id) ON DELETE CASCADE, name TEXT, emoji TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS group_members(group_id TEXT REFERENCES groups(id) ON DELETE CASCADE, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(group_id,user_id));
+CREATE TABLE IF NOT EXISTS dests(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, t INTEGER, lat REAL, lon REAL, name TEXT, sec INTEGER, route TEXT);
 CREATE TABLE IF NOT EXISTS devices(token TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, env TEXT, lang TEXT, updated INTEGER);
 CREATE TABLE IF NOT EXISTS pushlog(user_id TEXT, kind TEXT, day TEXT, PRIMARY KEY(user_id,kind,day));
 `);
@@ -159,6 +160,7 @@ const PT = {
   group: { de: '{n} hat dich zur Gruppe „{g}“ hinzugefügt 👥', en: '{n} added you to the group “{g}” 👥', fr: '{n} t’a ajouté au groupe « {g} » 👥', it: '{n} ti ha aggiunto al gruppo “{g}” 👥' },
   slopes: { de: '⛷ {n} ist gerade auf der Piste – neidisch? 😎', en: '⛷ {n} is hitting the slopes right now – jealous? 😎', fr: '⛷ {n} est sur les pistes en ce moment – jaloux ? 😎', it: '⛷ {n} è sulle piste proprio ora – invidioso? 😎' },
   slopesR: { de: '⛷ {n} ist gerade auf der Piste in {r} – neidisch? 😎', en: '⛷ {n} is hitting the slopes in {r} right now – jealous? 😎', fr: '⛷ {n} est sur les pistes à {r} en ce moment – jaloux ? 😎', it: '⛷ {n} è sulle piste a {r} proprio ora – invidioso? 😎' },
+  dest: { de: '🎯 {n} fährt jetzt zu {d} – Ankunft ca. {t}', en: '🎯 {n} is heading to {d} – arriving around {t}', fr: '🎯 {n} part vers {d} – arrivée vers {t}', it: '🎯 {n} sta andando a {d} – arrivo verso le {t}' },
   fast: { de: '⚡ {n} ist heute am schnellsten: {v} km/h – wer toppt das?', en: '⚡ {n} is fastest today: {v} km/h – who can beat it?', fr: '⚡ {n} est le plus rapide aujourd’hui : {v} km/h – qui fait mieux ?', it: '⚡ {n} è il più veloce oggi: {v} km/h – chi fa meglio?' },
 };
 // an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
@@ -386,7 +388,7 @@ route('PUT', '/v1/share', async (req, u) => {
   const until = b.mode === 'today' ? Math.min(now() + 26 * 3600e3, num(b.until, now(), now() + 26 * 3600e3) ?? now() + 12 * 3600e3) : 0;
   const to = Array.isArray(b.to) ? b.to.filter(x => typeof x === 'string' && (x.startsWith('g:') ? q('SELECT 1 FROM group_members WHERE group_id=? AND user_id=?').get(x.slice(2), u.id) : isFriend(u.id, x))).slice(0, 200) : 'all';
   q('UPDATE users SET share_mode=?, share_until=?, share_to=? WHERE id=?').run(b.mode, until, JSON.stringify(to), u.id);
-  if (b.mode === 'off' || b.mode === 'after') q('DELETE FROM live WHERE user_id=?').run(u.id);
+  if (b.mode === 'off' || b.mode === 'after') { q('DELETE FROM live WHERE user_id=?').run(u.id); q('DELETE FROM dests WHERE user_id=?').run(u.id); }
   if ((b.mode === 'today' || b.mode === 'always') && u.share_mode !== b.mode) pushFriends(u.id, 'live', { n: u.name }).catch(() => {});
   return me(q('SELECT * FROM users WHERE id=?').get(u.id));
 });
@@ -508,6 +510,34 @@ route('POST', '/v1/live', async (req, u) => {
   }
   return { stored: true };
 });
+
+// ---------- Ziel teilen: „Ben fährt jetzt zur Ulmer Hütte – Ankunft ca. 12:40“ ----------
+// Nur mit Live-Freigabe sichtbar; die Ankunftszeit rechnen die Geräte der Freunde laufend aus dem echten Tempo neu.
+route('PUT', '/v1/dest', async (req, u) => {
+  if (!(u.share_mode === 'always' || (u.share_mode === 'today' && u.share_until > now()))) throw Object.assign(new Error('Erst den Standort teilen'), { code: 400 });
+  const b = await body(req, 200e3);
+  const lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180); if (lat == null || lon == null) throw Object.assign(new Error('Ziel'), { code: 400 });
+  const sec = Math.round(num(b.sec, 0, 6 * 3600) || 0), name = clean(b.name, 60), route = typeof b.route === 'string' ? b.route.slice(0, 150e3) : null;
+  q('INSERT OR REPLACE INTO dests VALUES(?,?,?,?,?,?,?)').run(u.id, now(), lat, lon, name, sec, route);
+  // Freunde, die gerade in der Nähe des Ziels unterwegs sind (≤ 15 km, Position der letzten 30 min), bekommen eine Mitteilung
+  const near = [];
+  for (const id of friendIds(u.id)) {
+    if (!liveVisible(u, id)) continue;
+    const l = q('SELECT lat,lon,t FROM live WHERE user_id=?').get(id);
+    if (!l || now() - l.t > 30 * 60e3) continue;
+    const k = Math.PI / 180, dx = (l.lon - lon) * Math.cos(lat * k) * 111.32, dy = (l.lat - lat) * 110.57;
+    if (Math.hypot(dx, dy) <= 15) near.push(id);
+  }
+  if (near.length && pushOn()) {
+    const at = new Date(now() + sec * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+    for (const d of q(`SELECT * FROM devices WHERE user_id IN (${near.map(() => '?').join(',')})`).all(...near)) {
+      const body = (PT.dest[d.lang] || PT.dest.de).replace(/\{(\w)\}/g, (_, k) => ({ n: u.name, d: name || '📍', t: at })[k] ?? '');
+      apnsSend(d, { aps: { alert: { body }, sound: 'default', 'thread-id': 'friends' }, link: 'friends' }).catch(() => {});
+    }
+  }
+  return { lat, lon, name, sec, start: now(), notified: near.length };
+});
+route('DELETE', '/v1/dest', async (req, u) => { q('DELETE FROM dests WHERE user_id=?').run(u.id); return { ok: true }; });
 route('GET', '/v1/live', async (req, u) => {
   const out = [];
   for (const id of friendIds(u.id)) {
@@ -516,7 +546,9 @@ route('GET', '/v1/live', async (req, u) => {
     let stats = null; try { stats = l.stats ? JSON.parse(l.stats) : null; } catch {}
     const fresh = now() - l.t <= 30 * 60e3;                  // Position nur 30 min zeigen, Tageskennzahlen den ganzen Tag
     if (!fresh && !stats) continue;
-    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: fresh ? l.lat : null, lon: fresh ? l.lon : null, alt: l.alt, spd: l.spd, state: fresh ? l.state : null, resort: l.resort, stats });
+    const ds = fresh ? q('SELECT * FROM dests WHERE user_id=?').get(id) : null;
+    const dest = ds && now() - ds.t < Math.max(3 * 3600e3, ds.sec * 3000) ? { lat: ds.lat, lon: ds.lon, name: ds.name, sec: ds.sec, start: ds.t, route: ds.route } : null;
+    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: fresh ? l.lat : null, lon: fresh ? l.lon : null, alt: l.alt, spd: l.spd, state: fresh ? l.state : null, resort: l.resort, stats, dest });
   }
   // eigene Tageskennzahlen (für die Live-Rangliste), nur auf Wunsch
   if (new URL(req.url, 'http://x').searchParams.get('me') === '1') {
@@ -624,6 +656,7 @@ srv.listen(PORT, '0.0.0.0', () => console.log('MetaSnow-Freunde läuft auf Port'
 // Aufräumen: Live-Positionen älter als 24 h, abgelaufene Einladungen, alte Sitzungen (180 Tage ungenutzt)
 setInterval(() => {
   q('DELETE FROM live WHERE t<?').run(now() - 24 * 3600e3);
+  q('DELETE FROM dests WHERE t<?').run(now() - 12 * 3600e3);
   q('DELETE FROM invites WHERE expires<?').run(now());
   q('DELETE FROM sessions WHERE seen<?').run(now() - 180 * 864e5);
   q("UPDATE users SET share_mode='off' WHERE share_mode='today' AND share_until<?").run(now());
