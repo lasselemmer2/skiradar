@@ -619,7 +619,7 @@ async function pbCheck(u, date, st, shared) {
     const L = lang === 'de' ? label : (PB_I18N[label] || [label])[['en', 'fr', 'it'].indexOf(lang)] || label;
     return (dec ? (Math.round(v * 10) / 10).toLocaleString('de-DE') : Math.round(v).toLocaleString('de-DE')) + (unit ? ' ' + unit : '') + ' ' + L;
   }).join(' · ');
-  if (pushOn()) for (const d of q('SELECT * FROM devices WHERE user_id=?').all(u.id).filter(d => wants(d, 'pb')))
+  if (pushOn()) for (const d of q('SELECT * FROM devices WHERE user_id=?').all(u.id).filter(d => wants(d, 'pbMe')))
     apnsSend(d, { aps: { alert: { body: (PT.pbMe[d.lang] || PT.pbMe.de).replace('{s}', txt(d.lang)) }, sound: 'default', 'thread-id': 'friends' }, link: 'pb:me' }).catch(() => {});
   if (!shared || !pushOn()) return;
   for (const d of q('SELECT d.* FROM devices d JOIN friends f ON f.b=d.user_id WHERE f.a=?').all(u.id).filter(d => wants(d, 'pb')))
