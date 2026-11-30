@@ -3792,7 +3792,7 @@ async function sunUpdate(){if(!sunOnPistes()||!map.getSource('pistesun')||!S.T.l
     for(const q of pts){const h=terAt(q[0],q[1],Z),sl=isFinite(h)?terSlope(q[0],q[1],Z):null;let c=1;if(sl){const v=terSun(q[0],q[1],h,sl,sp,Z);c=v<=0?0:v<.3?1:2}
      if(c!==cls){if(run){run.push(q);push()}run=[q];cls=c}else run.push(q)}}
    push()}}
- if(gen!==SUN.gen)return;src.setData({type:'FeatureCollection',features:out});terLegend()}
+ if(gen!==SUN.gen)return;src.setData({type:'FeatureCollection',features:out});try{if(map.getLayer('pistes-hover'))map.moveLayer('pistesun','pistes-hover')}catch(e){}terLegend()}
 function sunVis(){if(!map.getLayer('pistesun'))sunLayer();map.setLayoutProperty('pistesun','visibility',sunOnPistes()?'visible':'none');SUN.key='';sunUpdate()}
 // Legende unten links für beide Ebenen
 function terLegend(msg){let el=$('terLeg');const ne=$('neigOn')&&$('neigOn').checked,su=sunOnPistes();
