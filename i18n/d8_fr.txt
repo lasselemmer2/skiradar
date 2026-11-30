@@ -250,3 +250,20 @@ Für diesen Wert gibt es noch keine Zahlen. Er wird ab den nächsten aufgezeichn
 =netto ¦ net ¦ net ¦ netto
 🌥 Keine Wolken auf Pistenhöhe – freie Sicht, darüber bedeckt ( ¦ 🌥 No clouds at slope level – clear view, overcast above ( ¦ 🌥 Pas de nuages à hauteur des pistes – vue dégagée, ciel couvert au-dessus ( ¦ 🌥 Nessuna nuvola all’altezza delle piste – visibilità libera, coperto sopra (
 🌥 Keine Wolken auf dieser Höhe – freie Sicht, darüber bedeckt ¦ 🌥 No clouds at this altitude – clear view, overcast above ¦ 🌥 Pas de nuages à cette altitude – vue dégagée, ciel couvert au-dessus ¦ 🌥 Nessuna nuvola a questa quota – visibilità libera, coperto sopra
+☀️ Nächste freie Sicht suchen (über oder unter den Wolken) ¦ ☀️ Find the nearest clear view (above or below the clouds) ¦ ☀️ Trouver la vue dégagée la plus proche (au-dessus ou sous les nuages) ¦ ☀️ Trova la visibilità libera più vicina (sopra o sotto le nuvole)
+🗺 Sicht & Nebel auf der Karte ¦ 🗺 Visibility & fog on the map ¦ 🗺 Visibilité et brouillard sur la carte ¦ 🗺 Visibilità e nebbia sulla mappa
+☁️ Wolken & Sicht · ¦ ☁️ Clouds & visibility · ¦ ☁️ Nuages et visibilité · ¦ ☁️ Nuvole e visibilità ·
+☀️ Nächste freie Sicht von hier ¦ ☀️ Nearest clear view from here ¦ ☀️ Vue dégagée la plus proche d’ici ¦ ☀️ Visibilità libera più vicina da qui
+🗓 Wolkenfrei-Plan ¦ 🗓 Cloud-free plan ¦ 🗓 Plan sans nuages ¦ 🗓 Piano senza nuvole
+☀️ Überall freie Sicht ¦ ☀️ Clear views everywhere ¦ ☀️ Vue dégagée partout ¦ ☀️ Visibilità libera ovunque
+☀️ Gerade nirgends im Nebel ¦ ☀️ No fog anywhere right now ¦ ☀️ Pas de brouillard pour l’instant ¦ ☀️ Al momento nessuna nebbia
+☁️ Alles im Nebel ¦ ☁️ All in fog ¦ ☁️ Tout dans le brouillard ¦ ☁️ Tutto nella nebbia
+⛅ Oben Nebel · unten freie Sicht ¦ ⛅ Fog up top · clear view below ¦ ⛅ Brouillard en haut · vue dégagée en bas ¦ ⛅ Nebbia in alto · visibilità libera in basso
+⛅ Unten Nebel · oben über den Wolken ¦ ⛅ Fog below · above the clouds up top ¦ ⛅ Brouillard en bas · au-dessus des nuages en haut ¦ ⛅ Nebbia in basso · sopra le nuvole in alto
+☀️ Freie Sicht ¦ ☀️ Clear view ¦ ☀️ Vue dégagée ¦ ☀️ Visibilità
+=🗓 Plan ¦ 🗓 Plan ¦ 🗓 Plan ¦ 🗓 Piano
+🗺 Sicht-Karte ¦ 🗺 View map ¦ 🗺 Carte visibilité ¦ 🗺 Mappa visibilità
+keine Wolkenschicht – überall freie Sicht ¦ no cloud layer – clear views everywhere ¦ pas de couche nuageuse – vue dégagée partout ¦ nessuno strato nuvoloso – visibilità libera ovunque
+freie Sicht unter den Wolken bis ~ ¦ clear view below the clouds up to ~ ¦ vue dégagée sous les nuages jusqu’à ~ ¦ visibilità libera sotto le nuvole fino a ~
+=Nebel ¦ Fog ¦ Brouillard ¦ Nebbia
+über den Wolken ab ~ ¦ above the clouds from ~ ¦ au-dessus des nuages à partir de ~ ¦ sopra le nuvole da ~
