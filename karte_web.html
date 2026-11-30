@@ -4614,7 +4614,7 @@ $('sugg').addEventListener('mousedown',()=>{if(MOB.matches)setTimeout(()=>sheet(
 // ---------- Eigener Standort (GPS) ----------
 const ME={on:false,fix:null,first:true};
 const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:20000,maximumAge:15000},trackUserLocation:true,showUserLocation:true,showAccuracyCircle:true,fitBoundsOptions:{maxZoom:13}});
-map.addControl(geoCtl,'top-right');window.__dbgMap=map;window.__dbgHUT=HUT;
+map.addControl(geoCtl,'top-right');window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}},0)});
