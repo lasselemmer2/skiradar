@@ -405,3 +405,5 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Fertig ¦ Done ¦ Terminé ¦ Fatto
 =Zusätzlich aktiv: 🏆 Beste Skigebiete ¦ Also active: 🏆 Best resorts ¦ Également actif : 🏆 Meilleures stations ¦ Attivo anche: 🏆 Migliori comprensori
 =Nur nach diesem Filter ¦ Only this filter ¦ Seulement ce filtre ¦ Solo questo filtro
+🏆 Beste Skigebiete ist aus – es filtert nur noch das hier. ¦ 🏆 Best resorts is off – only this filter applies now. ¦ 🏆 Meilleures stations désactivé – seul ce filtre s’applique. ¦ 🏆 Migliori comprensori disattivato – vale solo questo filtro.
+=🏆 wieder dazu ¦ 🏆 add back ¦ 🏆 réactiver ¦ 🏆 riattiva
