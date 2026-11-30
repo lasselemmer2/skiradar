@@ -3613,7 +3613,7 @@ function hutPopup(i){const h=HUT.d&&HUT.d[i];if(!h)return;const ar=hutAreas()[i]
 function hutWire(el,ref){el.querySelectorAll('ul.hutL').forEach(ul=>ul.onclick=ev=>{const li=ev.target.closest('li[data-h]');if(li)hutGo(+li.dataset.h)});
  el.querySelectorAll('[data-a="hall"]').forEach(b=>b.onclick=()=>hutShowAll(JSON.parse(b.dataset.l)))}
 function hutGo(i){const h=HUT.d[i];if(!h)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
- map.flyTo({center:[h[1],h[2]],zoom:13.8,pitch:50,duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
+ map.flyTo({center:[h[1],h[2]],zoom:13.8,pitch:50,offset:[0,PHONE()?Math.round(innerHeight*.2):0],duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
 function hutShowAll(L){if(!L.length)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
  const b=new maplibregl.LngLatBounds();L.forEach(i=>b.extend([HUT.d[i][1],HUT.d[i][2]]));
  const sd=$('side'),sl=!PHONE()&&sd&&!sd.classList.contains('closed')?sd.getBoundingClientRect().right:0;
