@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS pushlog(user_id TEXT, kind TEXT, day TEXT, PRIMARY KE
 `);
 
 try { db.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch {}
+try { db.exec('ALTER TABLE live ADD COLUMN stats TEXT'); } catch {}   // Live-Kennzahlen des Tages (Abfahrten, km, Hm, Top-Speed)
 const now = () => Date.now();
 const rid = (n = 12) => crypto.randomBytes(n).toString('base64url');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -147,6 +148,7 @@ const PT = {
   live: { de: '📡 {n} teilt gerade live – schau, wo {n} fährt', en: '📡 {n} is sharing live – see where they ski', fr: '📡 {n} partage sa position en direct', it: '📡 {n} condivide la posizione dal vivo' },
   day: { de: '⛷ {n}: {s} – vergleich dich!', en: '⛷ {n}: {s} – compare your day!', fr: '⛷ {n} : {s} – compare ta journée !', it: '⛷ {n}: {s} – confronta la tua giornata!' },
   post: { de: '{n}: {t}', en: '{n}: {t}', fr: '{n} : {t}', it: '{n}: {t}' },
+  fast: { de: '⚡ {n} ist heute am schnellsten: {v} km/h – wer toppt das?', en: '⚡ {n} is fastest today: {v} km/h – who can beat it?', fr: '⚡ {n} est le plus rapide aujourd’hui : {v} km/h – qui fait mieux ?', it: '⚡ {n} è il più veloce oggi: {v} km/h – chi fa meglio?' },
 };
 // an alle Freunde von uid (höchstens einmal je Art und Tag, außer Posts)
 async function pushFriends(uid, kind, vars, once = true, link = 'friends') {
@@ -339,7 +341,26 @@ route('POST', '/v1/live', async (req, u) => {
   const b = await body(req);
   const lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180);
   if (lat == null || lon == null) throw Object.assign(new Error('Position'), { code: 400 });
-  q('INSERT OR REPLACE INTO live VALUES(?,?,?,?,?,?,?,?,?)').run(u.id, now(), lat, lon, num(b.alt, -500, 9000), num(b.spd, 0, 100), num(b.acc, 0, 5000), clean(b.state, 10), clean(b.resort, 60));
+  // Kennzahlen des laufenden Tages – Freunde sehen sie live (wer war heute am schnellsten …)
+  let st = null;
+  if (b.stats && typeof b.stats === 'object') {
+    const x = b.stats; st = { runs: num(x.runs, 0, 999), km: num(x.km, 0, 999), vert: num(x.vert, 0, 99999), vmax: num(x.vmax, 0, 250), lastV: num(x.lastV, 0, 250), lifts: num(x.lifts, 0, 999), date: clean(x.date, 10) };
+  }
+  const prev = q('SELECT stats FROM live WHERE user_id=?').get(u.id);
+  q('INSERT OR REPLACE INTO live(user_id,t,lat,lon,alt,spd,acc,state,resort,stats) VALUES(?,?,?,?,?,?,?,?,?,?)').run(u.id, now(), lat, lon, num(b.alt, -500, 9000), num(b.spd, 0, 100), num(b.acc, 0, 5000), clean(b.state, 10), clean(b.resort, 60), st ? JSON.stringify(st) : (prev && prev.stats) || null);
+  // Neue Tagesbestzeit in der Freundesgruppe → kurze Mitteilung an die Freunde (höchstens alle 2 h je Person)
+  if (st && st.vmax >= 40) {
+    let pv = 0; try { pv = JSON.parse((prev && prev.stats) || '{}').vmax || 0; } catch {}
+    if (st.vmax > pv) {
+      let best = 0;
+      for (const id of friendIds(u.id)) {
+        const l = q('SELECT stats,t FROM live WHERE user_id=?').get(id);
+        if (!l || !l.stats || now() - l.t > 14 * 3600e3) continue;
+        try { const o = JSON.parse(l.stats); if (o.date === st.date) best = Math.max(best, o.vmax || 0); } catch {}
+      }
+      if (best > 0 && st.vmax > best && pv <= best) pushFriends(u.id, 'fast:' + Math.floor(now() / 7200e3), { n: u.name, v: Math.round(st.vmax) }).catch(() => {});
+    }
+  }
   return { stored: true };
 });
 route('GET', '/v1/live', async (req, u) => {
@@ -347,7 +368,8 @@ route('GET', '/v1/live', async (req, u) => {
   for (const id of friendIds(u.id)) {
     const f = q('SELECT * FROM users WHERE id=?').get(id), l = q('SELECT * FROM live WHERE user_id=?').get(id);
     if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 30 * 60e3) continue;
-    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort });
+    let stats = null; try { stats = l.stats ? JSON.parse(l.stats) : null; } catch {}
+    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort, stats });
   }
   return out;
 });
