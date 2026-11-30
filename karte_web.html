@@ -5113,7 +5113,7 @@ function resetAll(){S.rng={};try{localStorage.removeItem('asr_rng')}catch(e){}
  document.querySelectorAll('#countries button').forEach(b=>{if(!b.classList.contains('on'))b.click()});
  rngUI();render(false);drawField(true);msg('↺ Alle Filter zurückgesetzt',2000)}
 $('resetAll').onclick=resetAll;
-$('tipBox').onclick=()=>{const r=R[+$('tipBox').dataset.i]||R.find(x=>x.i===+$('tipBox').dataset.i);if(r){if(PHONE())sheet(false);pickResort(r)}};
+$('tipBox').onclick=e=>{e.stopPropagation();const r=R[+$('tipBox').dataset.i]||R.find(x=>x.i===+$('tipBox').dataset.i);if(r){if(PHONE())sheet(false);pickResort(r)}};
 if(window.__nativeInput&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.skiInput){
  // iPad: Ein Fokus auf ein Web-Eingabefeld friert die Web-Ansicht ein (Tastatur-Dienst von iPadOS 17).
  // Darum bekommen Textfelder nie den Fokus: sie sind schreibgeschützt, ein Tipp öffnet das native Eingabefenster der App.
