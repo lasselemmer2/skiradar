@@ -237,7 +237,7 @@ body.tkon #startBox{display:none!important}
 .maplibregl-popup.sidePop.sideR{right:56px;left:auto}.maplibregl-popup.sidePop.sideL{left:var(--spl,12px);right:auto}
 .maplibregl-popup.sidePop .maplibregl-popup-tip{display:none}
 .maplibregl-popup.sidePop.pxCard.pxCard{top:auto!important;bottom:8px!important;z-index:14!important;left:8px!important;right:8px!important;width:auto!important;transition:height .25s ease}
-.maplibregl-popup.pxCard[data-sz=min]{height:210px}.maplibregl-popup.pxCard[data-sz=half]{height:50dvh}.maplibregl-popup.pxCard[data-sz=full]{height:calc(100dvh - var(--tbh,100px) - 16px)}
+body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events:none}body.pxOn #mapGo,body.pxOn #legs{display:none!important}.maplibregl-popup.pxCard[data-sz=min]{height:210px}.maplibregl-popup.pxCard[data-sz=half]{height:50dvh}.maplibregl-popup.pxCard[data-sz=full]{height:calc(100dvh - var(--tbh,100px) - 16px)}
 .maplibregl-popup.pxCard .maplibregl-popup-content{height:100%!important;max-height:none!important;overflow-y:auto;padding-top:20px!important;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 .maplibregl-popup.pxCard[data-sz=min] .maplibregl-popup-content,.maplibregl-popup.pxCard[data-sz=drag] .maplibregl-popup-content{overflow:hidden}
 .maplibregl-popup.pxCard .maplibregl-popup-content::before{content:'';position:absolute;top:7px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:rgba(255,255,255,.42)}
@@ -3694,6 +3694,8 @@ function sidePopup(ll){const x=map.project(ll).x,W=innerWidth,sd=$('side'),sr=sd
 // Ziel-Höhe des Skigebiets: Mitte der freien Karte zwischen Zeitleiste und kleiner Karte (gemessen, nicht geschätzt); etwas tiefer, damit der Namens-Pin darüber Platz hat
 const pxCardY=()=>{const tb=$('time').getBoundingClientRect().bottom+8;return Math.round((tb+(innerHeight-226))/2+24)};
 function pxCardInit(pp,ll){const el=pp.getElement();if(!el)return;el.classList.add('pxCard');el.dataset.sz='min';
+ // Menü nach unten wegschieben, solange die Skigebiets-Karte offen ist (wieder da beim Schließen)
+ document.body.classList.add('pxOn');pp.on('close',()=>{if(!document.querySelector('.pxCard'))document.body.classList.remove('pxOn')});
  const c=el.querySelector('.maplibregl-popup-content');if(!c)return;
  // Punkt in den freien Bereich über der Karte schieben
  try{const p=map.project(ll),cs=getComputedStyle(document.documentElement),tb=parseFloat(cs.getPropertyValue('--tbh'))||100,sh=parseFloat(cs.getPropertyValue('--sheet'))||150;
