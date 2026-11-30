@@ -2926,11 +2926,11 @@ function derive(r){
   // Nullgradgrenze: Modelle ohne eigene bekommen sie aus ihrem Temperaturprofil
   if(MD!=='mean'&&raw[MD]){const x=gv(MD,v,i);if(x!=null)return x}
   const a=[];for(const k of MEANK){const x=gv(k,v,i);if(x!=null)a.push(x)}if(!a.length)return null;
-  if(a.length<3)return a.reduce((p,q)=>p+q,0)/a.length;a.sort((p,q)=>p-q);const h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
+  if(a.length<3||MIX)return a.reduce((p,q)=>p+q,0)/a.length;a.sort((p,q)=>p-q);const h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
  // Bergstation (bzw. Punkt ab 1500 m): Temperatur aus der freien Luft auf genau dieser Höhe, sonst 2-m-Wert
  const zT=r.pt?r.el:lvlEl(r),useFA=r.pt?(r.el!=null&&r.el>=1500):S.lvl==='berg';const FA={};if(useFA)for(const k in raw){const o=raw[k];if(o._faZ!==zT){o._fa=faSeries(o,zT);o._faZ=zT}FA[k]=o._fa}
  const tv=(k,i)=>{const f=FA[k];const x=f&&f[i];if(x!=null)return x;const y=raw[k].temperature_2m&&raw[k].temperature_2m[i];return y!=null&&isFinite(y)?y:null};
- const pickT=i=>{if(MD!=='mean'&&raw[MD]){const x=tv(MD,i);if(x!=null)return x}const a=[];for(const k of MEANK){const x=tv(k,i);if(x!=null)a.push(x)}if(!a.length)return null;if(a.length<3)return a.reduce((p,q)=>p+q,0)/a.length;a.sort((p,q)=>p-q);const h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
+ const pickT=i=>{if(MD!=='mean'&&raw[MD]){const x=tv(MD,i);if(x!=null)return x}const a=[];for(const k of MEANK){const x=tv(k,i);if(x!=null)a.push(x)}if(!a.length)return null;if(a.length<3||MIX)return a.reduce((p,q)=>p+q,0)/a.length;a.sort((p,q)=>p-q);const h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
  // Niederschlag „Empfohlen“: Die Tagesmenge ist der Median der Tagessummen der Modelle (sagt die Mehrheit trocken, bleibt es trocken – ein einzelnes nasses Modell
  // verschmiert nicht als Dauer-Niesel über alle Stunden); der stündliche Verlauf kommt aus dem Durchschnitt und wird auf diese Menge skaliert.
  let PRE=null;if(MD==='mean'){const pb=new Array(n).fill(null);for(let i=0;i<n;i++){let sm=0,c=0;for(const k of MEANK){const x=raw[k].precipitation&&raw[k].precipitation[i];if(x!=null&&isFinite(x)){sm+=x;c++}}pb[i]=c?sm/c:null}
@@ -4123,7 +4123,7 @@ async function frPB(uid){const el=$('frPB');if(!el)return;
   let h='<div class="pbH">🏆 '+frT('Persönliche Rekorde')+'</div><div class="pbGrid">';
   for(const [k,ic,l,u,dec] of PB_DEF){const x=d.best[k];if(!x)continue;h+='<div class="pbC"><div class="pbL">'+ic+' '+frT(l)+'</div><div class="pbV">'+(u==='t'?frDur(x.v):nf(x.v,dec)+(u?'<small> '+u+'</small>':''))+'</div><div class="pbD">'+dt(x)+'</div></div>'}
   const T=d.total;h+='</div><div class="pbH" style="margin-top:10px">📊 '+frT('Insgesamt')+'</div><div class="pbTot">'
-   +[[nf(T.days,0),frT(T.days===1?'Skitag':'Skitage')],[nf(T.km,0)+' km',frT('Pisten-km')],[nf(T.vert,0)+' Hm',frT('Höhenmeter')],[nf(T.runs,0),frT('Abfahrten')],[frDur(T.tNet),frT('Netto-Abfahrt')],[nf(T.resorts,0),frT('Skigebiete')],[nf(T.seasons,0),frT(T.seasons===1?'Saison':'Saisons')]].concat(T.climb?[[nf(T.climb,0)+' Hm',frT('Aufstieg')]]:[])
+   +[[nf(T.days,0),frT(T.days===1?'Skitag':'Skitage')],[nf(T.km,0)+' km',frT('Pisten-km')],[nf(T.vert,0)+' Hm',frT('Höhenmeter')],[nf(T.runs,0),frT('Abfahrten')],...(T.tNet?[[frDur(T.tNet),frT('Netto-Abfahrt')]]:[]),[nf(T.resorts,0),frT('Skigebiete')],[nf(T.seasons,0),frT(T.seasons===1?'Saison':'Saisons')]].concat(T.climb?[[nf(T.climb,0)+' Hm',frT('Aufstieg')]]:[])
     .map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('')+'</div>';
   el.innerHTML=h}catch(e){el.textContent='⚠ '+e.message}}
 async function frRank(){const el=$('frRank');if(!el)return;{const on=document.querySelector('.frMet .on');if(on)try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}const sc=FR.cmpScope||'season',met=FR.met||'km';
@@ -4159,7 +4159,7 @@ async function frSendPost(){const t=$('frTxt').value.trim(),f=$('frPic').files[0
 // Von der App: Anmeldung fertig (identityToken + Name von Apple) / Einladungslink geöffnet
 window.msAppleDone=async(idToken,name)=>{try{const r=await frApi('POST','/v1/auth/apple',{identityToken:idToken,name});frSetTok(r.token);FR.me=r.me;await frLoad();frStart();if(FR.pendingCode){const c=FR.pendingCode;FR.pendingCode=null;frAccept(c)}}catch(e){msg('⚠ Anmeldung: '+frEsc(e.message),6000)}};
 window.msInvite=code=>frAccept(code);
-window.msOpenFriends=t=>{FR.pbUser=null;if(t&&/^tag:/.test(t)){FR.day=t.slice(4);FR.tab='tag'}else if(t&&/^pb:/.test(t)){FR.tab='freunde';FR.pbUser=t.slice(3)}else if(t)FR.tab=t;frOpen(true)};
+window.msOpenFriends=t=>{FR.pbUser=null;if(t&&/^tag:/.test(t)){FR.day=t.slice(4);FR.tab='tag'}else if(t==='pb:me')FR.tab='profil';else if(t&&/^pb:/.test(t)){FR.tab='freunde';FR.pbUser=t.slice(3)}else if(t)FR.tab=t;frOpen(true)};
 window.msAppleFail=m=>msg('⚠ Anmeldung mit Apple: '+frEsc(m),5000);
 window.msOpenResort=n=>{const r=R.find(x=>x.n===n);if(!r)return;if(PHONE())sheet(false);pickResort(r)};
 function frInit(){favNative();
