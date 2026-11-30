@@ -12,6 +12,7 @@ struct TrackerView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     liveCard
+                    if rec.recording { speedCard }
                     if rec.recording && (rec.auth == .denied || rec.auth == .restricted) { permissionHint }
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         StatTile(value: Fmt.km(st.skiDist), label: "Ski gefahren", icon: "figure.skiing.downhill")
@@ -80,6 +81,34 @@ struct TrackerView: View {
         }
         .padding(16)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    /// Großer Tacho: aktuelle Geschwindigkeit, dazu Top-Speed heute und Höhe
+    var speedCard: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("Jetzt")).font(.caption).foregroundStyle(.secondary)
+                HStack(alignment: .lastTextBaseline, spacing: 4) {
+                    Text(verbatim: "\(Int((rec.speed * 3.6).rounded()))")
+                        .font(.system(size: 64, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .contentTransition(.numericText()).animation(.easeOut(duration: 0.3), value: Int(rec.speed * 3.6))
+                    Text(verbatim: "km/h").font(.title3.bold()).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 6) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(L("Top-Speed")).font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.kmh(st.vmax)).font(.title3.bold()).monospacedDigit()
+                }
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(L("Höhe")).font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.hm(rec.altitude)).font(.title3.bold()).monospacedDigit()
+                }
+            }
+        }
+        .padding(16)
+        .background(LinearGradient(colors: [accent.opacity(0.22), .white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
     }
 
     var liveColor: Color {

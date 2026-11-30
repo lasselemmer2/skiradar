@@ -267,3 +267,26 @@ keine Wolkenschicht – überall freie Sicht ¦ no cloud layer – clear views e
 freie Sicht unter den Wolken bis ~ ¦ clear view below the clouds up to ~ ¦ vue dégagée sous les nuages jusqu’à ~ ¦ visibilità libera sotto le nuvole fino a ~
 =Nebel ¦ Fog ¦ Brouillard ¦ Nebbia
 über den Wolken ab ~ ¦ above the clouds from ~ ¦ au-dessus des nuages à partir de ~ ¦ sopra le nuvole da ~
+⛷ Skigebiet · Lifte ¦ ⛷ Ski resort · lifts ¦ ⛷ Domaine skiable · remontées ¦ ⛷ Comprensorio · impianti
+=Zurück ¦ Back ¦ Retour ¦ Indietro
+Rekorde aus den Skitagen, die geteilt wurden ¦ Records from shared ski days ¦ Records des journées partagées ¦ Record delle giornate condivise
+Persönliche Rekorde ¦ Personal bests ¦ Records personnels ¦ Record personali
+=Top-Speed ¦ Top speed ¦ Vitesse max ¦ Velocità max
+Meiste Pisten-km an einem Tag ¦ Most slope km in one day ¦ Le plus de km de pistes en un jour ¦ Più km di piste in un giorno
+Meiste Höhenmeter an einem Tag ¦ Most vertical in one day ¦ Le plus de dénivelé en un jour ¦ Più dislivello in un giorno
+Meiste Abfahrten an einem Tag ¦ Most runs in one day ¦ Le plus de descentes en un jour ¦ Più discese in un giorno
+=Längste Abfahrt ¦ Longest run ¦ Plus longue descente ¦ Discesa più lunga
+Längste Netto-Abfahrtzeit ¦ Longest net run time ¦ Plus long temps de descente net ¦ Tempo netto in discesa più lungo
+Längster Skitag ¦ Longest ski day ¦ Plus longue journée de ski ¦ Giornata sugli sci più lunga
+Meister Aufstieg an einem Tag ¦ Most ascent in one day ¦ Le plus de montée en un jour ¦ Più salita in un giorno
+=Höchster Punkt ¦ Highest point ¦ Point le plus haut ¦ Punto più alto
+Noch keine Skitage – deine Rekorde erscheinen nach dem ersten aufgezeichneten Tag. ¦ No ski days yet – your records appear after your first recorded day. ¦ Pas encore de journées – tes records apparaîtront après la première journée enregistrée. ¦ Ancora nessuna giornata – i tuoi record compaiono dopo la prima giornata registrata.
+Noch keine geteilten Skitage. ¦ No shared ski days yet. ¦ Pas encore de journées partagées. ¦ Ancora nessuna giornata condivisa.
+=Insgesamt ¦ All time ¦ Au total ¦ In totale
+=Saison ¦ Season ¦ Saison ¦ Stagione
+=Saisons ¦ Seasons ¦ Saisons ¦ Stagioni
+=Pisten-km ¦ Slope km ¦ Km de pistes ¦ Km di piste
+=Höhenmeter ¦ Vertical ¦ Dénivelé ¦ Dislivello
+=Netto-Abfahrt ¦ Net run time ¦ Descente nette ¦ Discesa netta
+=Skigebiete ¦ Resorts ¦ Stations ¦ Comprensori
+=Aufstieg ¦ Ascent ¦ Montée ¦ Salita

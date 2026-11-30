@@ -169,7 +169,9 @@ private let NTX: [String: [String: String]] = [
         #else
         let env = "prod"
         #endif
-        await call("PUT", "/v1/devices", ["token": hex, "env": env, "lang": AppLang.code])
+        // ausgeschaltete Freunde-Mitteilungen (Einstellungen → Mitteilungen von Freunden)
+        let off = FriendNotifView.kinds.map(\.0).filter { (ud.object(forKey: "nf_" + $0) as? Bool) == false }
+        await call("PUT", "/v1/devices", ["token": hex, "env": env, "lang": AppLang.code, "off": off])
     }
     func unregisterPush() {
         guard let hex = ud.string(forKey: "ms_push") else { return }
@@ -247,7 +249,9 @@ private let NTX: [String: [String: String]] = [
                                 // Zeiten in Minuten: netto gefahren, Abfahrt brutto, Lift, Anstehen, Pausen
                                 "tNet": (st.netTime / 60).rounded(), "tRun": (st.skiTime / 60).rounded(), "tLift": (st.liftTime / 60).rounded(),
                                 "tQueue": (st.queueTime / 60).rounded(), "tPause": (st.pauseTime / 60).rounded(),
-                                "climb": st.climbUp.rounded(), "tClimb": (st.climbTime / 60).rounded()]
+                                "climb": st.climbUp.rounded(), "tClimb": (st.climbTime / 60).rounded(),
+                                "longRun": (st.longestRun / 100).rounded() / 10,
+                                "tDay": ((st.last?.timeIntervalSince(st.first ?? st.last!) ?? 0) / 60).rounded()]
         for (k, v) in km { d[k] = (v * 10).rounded() / 10 }
         return d
     }
@@ -355,7 +359,7 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
     var seasonOn: Bool { get { ud.object(forKey: "n_season") as? Bool ?? true } set { ud.set(newValue, forKey: "n_season"); scheduleSeason() } }
     var greetOn: Bool { get { ud.bool(forKey: "n_greet") } set { ud.set(newValue, forKey: "n_greet"); geoChanged() } }
     /// Bei „Dauerhaft teilen“ ebenfalls Skigebiete überwachen → Erinnerung „Skitag starten“ mit Start-Knopf
-    var remindOn: Bool { Social.shared.token != nil && Social.shared.shareMode == "always" }
+    var remindOn: Bool { (ud.object(forKey: "n_go") as? Bool ?? true) && Social.shared.token != nil && Social.shared.shareMode == "always" }
     var geoOn: Bool { greetOn || remindOn }
     func geoChanged() { geoOn ? startGeo() : stopGeo() }
 
@@ -622,6 +626,7 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
         default:
             NotificationCenter.default.post(name: .msGoTab, object: 0)
             if link.hasPrefix("day:") { Social.shared.deliver("window.msOpenFriends", ["tag:" + String(link.dropFirst(4))]) }
+            if link.hasPrefix("pb:") { Social.shared.deliver("window.msOpenFriends", [link]) }
             if link.hasPrefix("resort:") { Social.shared.deliver("window.msOpenResort", [String(link.dropFirst(7))]) }
         }
     }
