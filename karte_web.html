@@ -4072,7 +4072,7 @@ async function frCompare(){const el=$('frCmp');if(!el)return;const d=FR.day||new
 
 // ---------- Rangliste (Saison / gesamt): ich + Freunde, die ihre Skitage teilen ----------
 const FR_MET=[['km','Pisten-km'],['vert','Höhenmeter'],['vmax','Top-Speed'],['days','Skitage'],['runs','Abfahrten'],['kmR','🔴 Rot km'],['kmS','⚫ Schwarz km'],['kmB','🔵 Blau km'],['kmF','🟠 Skirouten km'],['resorts','Skigebiete']];
-async function frRank(){const el=$('frRank');if(!el)return;const sc=FR.cmpScope||'season',met=FR.met||'km';
+async function frRank(){const el=$('frRank');if(!el)return;{const on=document.querySelector('.frMet .on');if(on)try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}const sc=FR.cmpScope||'season',met=FR.met||'km';
  try{const d=await frApi('GET','/v1/ranking?scope='+sc);let rows=d.rows.filter(x=>x.me||frInGrp(x.id));
   if(!rows.some(x=>x.days>0)){el.innerHTML=sc==='season'?'Diese Saison hat noch niemand Skitage geteilt.':'Noch keine geteilten Skitage.';return}
   rows.sort((a,b)=>(+b[met]||0)-(+a[met]||0));const unit={km:' km',kmR:' km',kmS:' km',kmB:' km',kmF:' km',kmN:' km',vert:' m',vmax:' km/h'}[met]||'',fmtV=v=>(met.startsWith('km')?(+v||0).toLocaleString(LOC||'de-DE',{maximumFractionDigits:1}):Math.round(+v||0).toLocaleString(LOC||'de-DE'));
