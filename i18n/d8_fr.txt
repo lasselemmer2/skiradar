@@ -132,3 +132,81 @@ Erst eine Route berechnen. ¦ Calculate a route first. ¦ Calcule d'abord un iti
 =angekommen ¦ arrived ¦ arrivé ¦ arrivato
 =Ankunft ¦ Arrival ¦ Arrivée ¦ Arrivo
 Hang ¦ Aspect ¦ Versant ¦ Versante
+🌤 Raus aus den Wolken ¦ 🌤 Out of the clouds ¦ 🌤 Sortir des nuages ¦ 🌤 Fuori dalle nuvole
+🗓 Wolkenfrei-Plan ¦ 🗓 Cloud-free plan ¦ 🗓 Plan sans nuages ¦ 🗓 Piano senza nuvole
+🗓 Wolkenfrei-Plan · ¦ 🗓 Cloud-free plan · ¦ 🗓 Plan sans nuages · ¦ 🗓 Piano senza nuvole ·
+=Start: ¦ Start: ¦ Départ : ¦ Partenza:
+📌 Start: ¦ 📌 Start: ¦ 📌 Départ : ¦ 📌 Partenza:
+=ändern ¦ change ¦ modifier ¦ cambia
+auf der Karte wählen ¦ pick on the map ¦ choisir sur la carte ¦ scegli sulla mappa
+👆 Tippe auf eine Piste oder einen Lift – das wird dein Startpunkt. ¦ 👆 Tap a slope or lift – that becomes your starting point. ¦ 👆 Touche une piste ou une remontée – ce sera ton point de départ. ¦ 👆 Tocca una pista o un impianto – sarà il tuo punto di partenza.
+Route vom Startpunkt ¦ Route from start point ¦ Itinéraire depuis le départ ¦ Percorso dal punto di partenza
+Heute ¦ Today ¦ Aujourd'hui ¦ Oggi
+aktualisiert sich mit jeder neuen Vorhersage ¦ updates with every new forecast ¦ se met à jour à chaque nouvelle prévision ¦ si aggiorna a ogni nuova previsione
+☀️ Überall freie Sicht ¦ ☀️ Clear views everywhere ¦ ☀️ Vue dégagée partout ¦ ☀️ Visibilità libera ovunque
+☀️ Oben über den Wolken (ab ~ ¦ ☀️ Up top above the clouds (from ~ ¦ ☀️ En haut au-dessus des nuages (dès ~ ¦ ☀️ In alto sopra le nuvole (da ~
+🌤 Unten unter den Wolken (bis ~ ¦ 🌤 Down below the clouds (up to ~ ¦ 🌤 En bas sous les nuages (jusqu'à ~ ¦ 🌤 In basso sotto le nuvole (fino a ~
+☁️ Alles in den Wolken – Zeit für die Hütte 🍽 ¦ ☁️ Everything in the clouds – time for the hut 🍽 ¦ ☁️ Tout est dans les nuages – c'est l'heure du refuge 🍽 ¦ ☁️ Tutto nelle nuvole – tempo per il rifugio 🍽
+🧭 Hin ¦ 🧭 Go ¦ 🧭 Y aller ¦ 🧭 Vai
+⏰ spätestens ¦ ⏰ leave by ¦ ⏰ au plus tard à ¦ ⏰ entro le
+nach oben fahren ¦ head up ¦ monter ¦ sali
+nach unten fahren ¦ head down ¦ descendre ¦ scendi
+zur Hütte oder ins Tal ¦ to the hut or down to the valley ¦ au refuge ou dans la vallée ¦ al rifugio o a valle
+=jetzt ¦ now ¦ maintenant ¦ ora
+Wolken aus dem Wettermodell (Schätzung, ±200 m). Grob je Stunde – vor Ort immer selbst schauen. ¦ Clouds from the weather model (estimate, ±200 m). Roughly per hour – always check on site. ¦ Nuages issus du modèle météo (estimation, ±200 m). Par heure, approximatif – vérifie toujours sur place. ¦ Nuvole dal modello meteo (stima, ±200 m). Indicativo per ora – controlla sempre sul posto.
+↻ Neu berechnen ¦ ↻ Recalculate ¦ ↻ Recalculer ¦ ↻ Ricalcola
+🗺 Wolkenzone auf der Karte ¦ 🗺 Cloud zone on the map ¦ 🗺 Zone nuageuse sur la carte ¦ 🗺 Zona nuvolosa sulla mappa
+Super Tag: ¦ Great day: ¦ Super journée : ¦ Giornata super:
+heute die ganze Zeit freie Sicht im Gebiet. ¦ clear views in the resort all day today. ¦ vue dégagée toute la journée sur le domaine. ¦ visibilità libera tutto il giorno nel comprensorio.
+Guter Tag: ¦ Good day: ¦ Bonne journée : ¦ Buona giornata:
+den ganzen Tag gibt es eine wolkenfreie Zone – du musst nur zur richtigen Zeit oben bzw. unten sein. ¦ there's a cloud-free zone all day – you just need to be up top or down below at the right time. ¦ il y a une zone sans nuages toute la journée – il suffit d'être en haut ou en bas au bon moment. ¦ c'è una zona senza nuvole tutto il giorno – devi solo essere in alto o in basso al momento giusto.
+Meistens machbar: ¦ Mostly doable: ¦ Faisable la plupart du temps : ¦ Per lo più fattibile:
+zeitweise hängt alles in den Wolken – frei: ¦ at times everything is in the clouds – clear: ¦ par moments tout est dans les nuages – dégagé : ¦ a tratti è tutto nelle nuvole – libero:
+Nur zeitweise frei: ¦ Only clear at times: ¦ Dégagé seulement par moments : ¦ Libero solo a tratti:
+Sonst steckst du in den Wolken – dann lieber Pause einplanen. ¦ Otherwise you'll be in the clouds – better plan a break then. ¦ Sinon tu seras dans les nuages – prévois plutôt une pause. ¦ Altrimenti sei nelle nuvole – meglio pianificare una pausa.
+Heute ist es nicht realistisch, aus den Wolken rauszubleiben. ¦ Staying out of the clouds isn't realistic today. ¦ Rester hors des nuages n'est pas réaliste aujourd'hui. ¦ Oggi non è realistico restare fuori dalle nuvole.
+Am ehesten: ¦ Best bet: ¦ Le plus probable : ¦ La cosa migliore:
+=gegen ¦ around ¦ vers ¦ verso le
+ganz oben ¦ at the very top ¦ tout en haut ¦ in cima
+ganz unten ¦ at the very bottom ¦ tout en bas ¦ in fondo
+– dort ist die Wolke am dünnsten. Garantiert ist nichts. ¦ – that's where the cloud is thinnest. Nothing is guaranteed. ¦ – c'est là que le nuage est le plus fin. Rien n'est garanti. ¦ – lì la nuvola è più sottile. Niente è garantito.
+Nächste Chance auf freie Sicht: ¦ Next chance of clear views: ¦ Prochaine chance de vue dégagée : ¦ Prossima occasione di visibilità libera:
+☁️ Gerade hängt das ganze Gebiet in den Wolken. ¦ ☁️ The whole resort is in the clouds right now. ¦ ☁️ Tout le domaine est dans les nuages en ce moment. ¦ ☁️ In questo momento tutto il comprensorio è nelle nuvole.
+Probier es ab ca. ¦ Try again from around ¦ Réessaie vers ¦ Riprova verso le
+nochmal – Details im Wolkenfrei-Plan. ¦ – details in the cloud-free plan. ¦ – détails dans le plan sans nuages. ¦ – dettagli nel piano senza nuvole.
+Heute wird es dort voraussichtlich nicht mehr frei – der Wolkenfrei-Plan zeigt den besten Versuch. ¦ It probably won't clear there today – the cloud-free plan shows your best bet. ¦ Ça ne devrait plus se dégager aujourd'hui – le plan sans nuages montre la meilleure option. ¦ Probabilmente oggi non si libera più – il piano senza nuvole mostra il miglior tentativo.
+☀️ Über den Wolken ¦ ☀️ Above the clouds ¦ ☀️ Au-dessus des nuages ¦ ☀️ Sopra le nuvole
+🌤 Unter den Wolken – freie Sicht ¦ 🌤 Below the clouds – clear views ¦ 🌤 Sous les nuages – vue dégagée ¦ 🌤 Sotto le nuvole – visibilità libera
+aber nur bis ca. ¦ but only until around ¦ mais seulement jusqu'à environ ¦ ma solo fino alle
+– danach zieht es zu ¦ – then it clouds over ¦ – ensuite ça se couvre ¦ – poi si chiude
+bleibt voraussichtlich frei ¦ should stay clear ¦ devrait rester dégagé ¦ dovrebbe restare libero
+Keine Garantie – Modell. ¦ No guarantee – model. ¦ Sans garantie – modèle. ¦ Nessuna garanzia – modello.
+Tippe noch den Start an. ¦ Now tap your start point. ¦ Touche encore le départ. ¦ Tocca ancora la partenza.
+nicht über die Wolken – sie reichen bis über die höchsten Lifte. ¦ above the clouds – they reach over the highest lifts. ¦ au-dessus des nuages – ils dépassent les plus hautes remontées. ¦ sopra le nuvole – superano gli impianti più alti.
+Heute klappt das voraussichtlich nicht mehr. ¦ Probably not happening today. ¦ Ça ne marchera probablement plus aujourd'hui. ¦ Oggi probabilmente non succede più.
+„🌤 Raus aus den Wolken“ sucht freie Sicht darunter. ¦ “🌤 Out of the clouds” looks for clear views below. ¦ « 🌤 Sortir des nuages » cherche une vue dégagée en dessous. ¦ “🌤 Fuori dalle nuvole” cerca visibilità libera sotto.
+Für heute gibt es keine Skistunden mehr – morgen früh wieder. ¦ No more ski hours today – back tomorrow morning. ¦ Plus d'heures de ski aujourd'hui – à demain matin. ¦ Niente più ore di sci oggi – di nuovo domani mattina.
+=Saison ¦ Season ¦ Saison ¦ Stagione
+=Gesamt ¦ All time ¦ Total ¦ Totale
+=Pisten-km ¦ Slope km ¦ km de piste ¦ km di pista
+=Höhenmeter ¦ Vertical ¦ Dénivelé ¦ Dislivello
+=Top-Speed ¦ Top speed ¦ Vitesse max ¦ Velocità max
+=Skitage ¦ Ski days ¦ Jours de ski ¦ Giornate
+=Abfahrten ¦ Runs ¦ Descentes ¦ Discese
+🔴 Rot km ¦ 🔴 Red km ¦ 🔴 km rouges ¦ 🔴 km rosse
+⚫ Schwarz km ¦ ⚫ Black km ¦ ⚫ km noires ¦ ⚫ km nere
+🔵 Blau km ¦ 🔵 Blue km ¦ 🔵 km bleues ¦ 🔵 km blu
+🟠 Skirouten km ¦ 🟠 Ski route km ¦ 🟠 km d'itinéraires ¦ 🟠 km di itinerari
+=Skigebiete ¦ Resorts ¦ Domaines ¦ Comprensori
+=Tage ¦ days ¦ jours ¦ giorni
+Saison seit ¦ Season since ¦ Saison depuis le ¦ Stagione dal
+Alle geteilten Skitage ¦ All shared ski days ¦ Toutes les journées partagées ¦ Tutte le giornate condivise
+Freunde erscheinen hier, wenn sie ihre Skitage teilen. ¦ Friends appear here when they share their ski days. ¦ Tes amis apparaissent ici quand ils partagent leurs journées. ¦ Gli amici appaiono qui quando condividono le loro giornate.
+Diese Saison hat noch niemand Skitage geteilt. ¦ Nobody has shared ski days this season yet. ¦ Personne n'a encore partagé de journée cette saison. ¦ Nessuno ha ancora condiviso giornate in questa stagione.
+Noch keine geteilten Skitage. ¦ No shared ski days yet. ¦ Pas encore de journées partagées. ¦ Ancora nessuna giornata condivisa.
+📤 Meine bisherigen Skitage in die Rangliste ¦ 📤 Add my past ski days to the ranking ¦ 📤 Ajouter mes journées passées au classement ¦ 📤 Aggiungi le mie giornate passate alla classifica
+Nur Kennzahlen (Abfahrten, km, Höhenmeter, Top-Speed), keine Strecken – sichtbar nur für deine Freunde. ¦ Stats only (runs, km, vertical, top speed), no tracks – visible to your friends only. ¦ Uniquement des chiffres (descentes, km, dénivelé, vitesse max), pas de tracés – visibles seulement par tes amis. ¦ Solo statistiche (discese, km, dislivello, velocità max), nessuna traccia – visibili solo ai tuoi amici.
+Alle Skitage, die auf diesem iPhone gespeichert sind, für die Rangliste teilen? ¦ Share all ski days stored on this iPhone for the ranking? ¦ Partager toutes les journées enregistrées sur cet iPhone pour le classement ? ¦ Condividere per la classifica tutte le giornate salvate su questo iPhone?
+Nur Kennzahlen (Abfahrten, km, Höhenmeter, Top-Speed, km je Pistenfarbe) – keine Strecken. Sichtbar nur für deine Freunde. ¦ Stats only (runs, km, vertical, top speed, km per slope colour) – no tracks. Visible to your friends only. ¦ Uniquement des chiffres (descentes, km, dénivelé, vitesse max, km par couleur) – pas de tracés. Visibles seulement par tes amis. ¦ Solo statistiche (discese, km, dislivello, velocità max, km per colore) – nessuna traccia. Visibili solo ai tuoi amici.
+Lade Skitage hoch … ¦ Uploading ski days … ¦ Envoi des journées … ¦ Caricamento giornate …
+Skitage in der Rangliste ¦ ski days in the ranking ¦ journées dans le classement ¦ giornate nella classifica

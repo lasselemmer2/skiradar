@@ -80,6 +80,7 @@ private let NTX: [String: [String: String]] = [
         case "skiAuth":
             switch d["a"] as? String {
             case "apple": signIn()
+            case "history": uploadHistory()
             case "store":
                 if let a = d["api"] as? String, a.hasPrefix("https://") { ud.set(a, forKey: "ms_api") }
                 let t = (d["token"] as? String) ?? ""
@@ -215,11 +216,54 @@ private let NTX: [String: [String: String]] = [
         guard st.runs > 0, let first = rec.points.first else { return }
         lastDayUp = Date()
         let date = DayStore.id(for: Date(timeIntervalSince1970: first.t))
-        let stats: [String: Any] = ["runs": st.runs, "km": (st.skiDist / 100).rounded() / 10, "vert": st.vertDown.rounded(),
-                                    "vmax": (st.vmax * 3.6).rounded(), "lifts": st.lifts, "maxAlt": st.maxAlt.rounded()]
+        let stats = Social.statsDict(rec.result)
         let track = Social.polyline(rec.points)
         let resort = Notifier.shared.resortNear(first.la, first.lo) ?? rec.points.last.flatMap { Notifier.shared.resortNear($0.la, $0.lo) } ?? ""
         Task { await call("PUT", "/v1/days/" + date, ["stats": stats, "track": track, "shared": true, "resort": resort, "final": final]) }
+    }
+
+    /// Tageskennzahlen für Vergleich und Rangliste, inkl. Kilometer je Pistenfarbe (grün/blau/rot/schwarz/Skiroute)
+    nonisolated static func statsDict(_ r: Segmenter.Result) -> [String: Any] {
+        let st = r.stats
+        var km: [String: Double] = ["kmN": 0, "kmB": 0, "kmR": 0, "kmS": 0, "kmF": 0]
+        for s in r.segments where s.kind == .run {
+            let k: String? = switch (s.diff ?? "").lowercased() {
+                case "novice": "kmN"
+                case "easy": "kmB"
+                case "intermediate": "kmR"
+                case "advanced", "expert", "extreme": "kmS"
+                case "freeride": "kmF"
+                default: nil
+            }
+            if let k { km[k, default: 0] += s.dist / 1000 }
+        }
+        var d: [String: Any] = ["runs": st.runs, "km": (st.skiDist / 100).rounded() / 10, "vert": st.vertDown.rounded(),
+                                "vmax": (st.vmax * 3.6).rounded(), "lifts": st.lifts, "maxAlt": st.maxAlt.rounded()]
+        for (k, v) in km { d[k] = (v * 10).rounded() / 10 }
+        return d
+    }
+
+    /// Alle bisherigen Skitage (nur Kennzahlen, keine Strecken) für die Rangliste teilen – auf ausdrücklichen Wunsch
+    func uploadHistory() {
+        guard token != nil else { return }
+        Task.detached(priority: .utility) {
+            let files = (try? FileManager.default.contentsOfDirectory(at: DayStore.dir, includingPropertiesForKeys: nil)) ?? []
+            var n = 0
+            for f in files where f.pathExtension == "csv" {
+                let id = f.deletingPathExtension().lastPathComponent
+                guard id != DemoDay.id else { continue }
+                let pts = DayStore.loadPoints(id)
+                guard pts.count > 10 else { continue }
+                let r = Segmenter.run(pts)
+                guard r.stats.runs > 0 else { continue }
+                let stats = Social.statsDict(r)
+                let resort = await MainActor.run { Notifier.shared.resortNear(pts[pts.count / 2].la, pts[pts.count / 2].lo) ?? "" }
+                let (code, _) = await Social.shared.call("PUT", "/v1/days/" + id, ["stats": stats, "shared": true, "resort": resort, "final": false])
+                if code == 200 { n += 1 }
+            }
+            let done = n
+            await MainActor.run { Social.shared.deliver("window.msHistoryDone", [done]) }
+        }
     }
 
     /// Spur als Polyline (1e-5 Grad), Punkte nur alle ≥ 15 m – hält die Datei klein
