@@ -3758,14 +3758,16 @@ const NEIG=[[27,[255,236,80,0]],[30,[255,230,0,150]],[35,[255,140,0,165]],[40,[2
 try{maplibregl.addProtocol('neig',async(p,ac)=>{const [z,x,y]=p.url.replace('neig://','').split('/').map(Number);
  const t=await terTile(z,x,y);const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');
  if(t){const im=cx.createImageData(256,256),o=im.data,n=2**z,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI,m=40075016.7*Math.cos(lat*Math.PI/180)/(256*n);
-  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const L=i?i-1:i,Rr=i<255?i+1:i,U=j?j-1:j,D=j<255?j+1:j;
-   const gx=(t[j*256+Rr]-t[j*256+L])/((Rr-L)*m),gy=(t[D*256+i]-t[U*256+i])/((D-U)*m),a=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
+  const E=(i,j)=>t[(j<0?0:j>255?255:j)*256+(i<0?0:i>255?255:i)];
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){   // Horn-Verfahren (3×3), glättet die Treppenstufen des Höhenmodells
+   const A=E(i-1,j-1),B=E(i,j-1),C=E(i+1,j-1),Dd=E(i-1,j),F=E(i+1,j),G7=E(i-1,j+1),Hh=E(i,j+1),I=E(i+1,j+1);
+   const gx=((C+2*F+I)-(A+2*Dd+G7))/(8*m),gy=((G7+2*Hh+I)-(A+2*B+C))/(8*m),a=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
    let c=null;for(let k=NEIG.length-1;k>=0;k--)if(a>=NEIG[k][0]){c=NEIG[k][1];break}
    if(c){const q=(j*256+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=c[3]}}
   cx.putImageData(im,0,0)}
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await blob.arrayBuffer()}})}catch(e){console.warn('Hangneigung',e)}
-function neigLayer(){if(map.getSource('neig'))return;map.addSource('neig',{type:'raster',tiles:['neig://{z}/{x}/{y}'],tileSize:256,minzoom:10,maxzoom:14});
- const before=map.getLayer('pistes-case')?'pistes-case':undefined;map.addLayer({id:'neig',type:'raster',source:'neig',minzoom:10,layout:{visibility:'none'},paint:{'raster-opacity':.8,'raster-resampling':'nearest'}},before)}
+function neigLayer(){if(map.getSource('neig'))return;map.addSource('neig',{type:'raster',tiles:['neig://{z}/{x}/{y}'],tileSize:256,minzoom:10,maxzoom:12});
+ const before=map.getLayer('pistes-case')?'pistes-case':undefined;map.addLayer({id:'neig',type:'raster',source:'neig',minzoom:10,layout:{visibility:'none'},paint:{'raster-opacity':.72,'raster-resampling':'linear'}},before)}
 function neigVis(){if(!map.getLayer('neig'))neigLayer();const on=$('neigOn').checked;map.setLayoutProperty('neig','visibility',on?'visible':'none');terLegend()}
 
 // ---------- Sonne & Schatten auf den Pisten (zur gewählten Zeit, bei klarem Himmel) ----------
