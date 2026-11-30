@@ -3580,7 +3580,7 @@ function hutLayer(){if(map.getSource('huts'))return;
  map.addSource('huts',{type:'geojson',data:HUT.fc||{type:'FeatureCollection',features:[]},attribution:'Hütten: © OpenStreetMap-Mitwirkende (ODbL)'});
  map.addLayer({id:'huts',type:'symbol',source:'huts',minzoom:11.8,layout:{'icon-image':['concat','hut-',['get','k']],'icon-size':['interpolate',['linear'],['zoom'],11.8,.72,14,1],
   'icon-allow-overlap':false,'icon-padding':2,'symbol-sort-key':['get','o']}});
- map.addLayer({id:'huts-l',type:'symbol',source:'huts',minzoom:13.2,layout:{'text-field':['get','n'],'text-font':WK_FONTB,'text-size':11.5,'text-anchor':'top','text-offset':[0,1.45],'text-max-width':9,'text-padding':2,'symbol-sort-key':['get','o']},
+ map.addLayer({id:'huts-l',type:'symbol',source:'huts',minzoom:12.9,layout:{'text-field':['get','n'],'text-font':WK_FONTB,'text-size':11.5,'text-anchor':'top','text-offset':[0,1.45],'text-max-width':9,'text-padding':2,'symbol-sort-key':['get','o']},
   paint:{'text-color':'#ffe2c8','text-halo-color':'#0b1622','text-halo-width':1.5}});
  {let on=true;try{on=localStorage.getItem('asr_hut')!=='0'}catch(e){}$('hutOn').checked=on;hutVis()}
  $('hutOn').onchange=()=>{const on=$('hutOn').checked;try{localStorage.setItem('asr_hut',on?'1':'0')}catch(e){}hutVis()}}
@@ -3613,10 +3613,11 @@ function hutPopup(i){const h=HUT.d&&HUT.d[i];if(!h)return;const ar=hutAreas()[i]
 function hutWire(el,ref){el.querySelectorAll('ul.hutL').forEach(ul=>ul.onclick=ev=>{const li=ev.target.closest('li[data-h]');if(li)hutGo(+li.dataset.h)});
  el.querySelectorAll('[data-a="hall"]').forEach(b=>b.onclick=()=>hutShowAll(JSON.parse(b.dataset.l)))}
 function hutGo(i){const h=HUT.d[i];if(!h)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
- map.flyTo({center:[h[1],h[2]],zoom:14.2,pitch:Math.min(Math.max(map.getPitch(),45),60),duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
+ map.flyTo({center:[h[1],h[2]],zoom:13.4,pitch:48,duration:1800,essential:true});map.once('moveend',()=>setTimeout(()=>hutPopup(i),150))}
 function hutShowAll(L){if(!L.length)return;if(!$('hutOn').checked){$('hutOn').checked=true;$('hutOn').onchange()}if(popup)popup.remove();if(PHONE())sheet(false);
  const b=new maplibregl.LngLatBounds();L.forEach(i=>b.extend([HUT.d[i][1],HUT.d[i][2]]));
- map.fitBounds(b,{padding:{top:90,bottom:PHONE()?160:60,left:60,right:60},maxZoom:14,pitch:50,duration:2000})}
+ const sd=$('side'),sl=!PHONE()&&sd&&!sd.classList.contains('closed')?sd.getBoundingClientRect().right:0;
+ map.fitBounds(b,{padding:{top:90,bottom:PHONE()?170:140,left:Math.max(50,sl+40),right:60},maxZoom:13.6,pitch:45,duration:2000})}
 // Im Skigebiets-Fenster: eingeklappte Liste aller Hütten des Gebiets
 function hutBox(pp,r){if(!HUT.d||pp.querySelector('details.pxHuts'))return;
  const o=OSMKM[r.n],A=(BUNDLE.areas||[]).filter(a=>a[4]==='a');let an=o&&A.some(a=>a[0]===o[1])?o[1]:null;
