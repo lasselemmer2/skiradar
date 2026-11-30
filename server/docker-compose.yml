@@ -10,7 +10,6 @@ services:
       - /srv/metasnow/data:/data
     environment:
       PUBLIC_URL: https://lasselemmer2.github.io/skiradar/freunde/
-      ORIGINS: https://lasselemmer2.github.io
       APPLE_AUD: de.lasselemmer.skiradar
     mem_limit: 256m
     logging:

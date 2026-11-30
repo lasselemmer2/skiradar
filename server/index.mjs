@@ -12,7 +12,6 @@ import { DatabaseSync } from 'node:sqlite';
 const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || '/data';
 const AUD = (process.env.APPLE_AUD || 'de.lasselemmer.skiradar').split(',');
-const ORIGINS = (process.env.ORIGINS || 'https://lasselemmer2.github.io').split(',');
 const DEV_KEY = process.env.DEV_KEY || '';           // nur für Tests: Konten ohne Apple anlegen (leer = aus)
 const PUBLIC_URL = process.env.PUBLIC_URL || 'https://lasselemmer2.github.io/skiradar/freunde/';
 
@@ -20,7 +19,8 @@ fs.mkdirSync(path.join(DATA, 'img'), { recursive: true });
 const db = new DatabaseSync(path.join(DATA, 'metasnow.db'));
 db.exec(`
 PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
-CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, apple_sub TEXT UNIQUE, name TEXT, emoji TEXT, created INTEGER,
+CREATE TABLE IF NOT EXISTS _v(x);
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, apple_sub TEXT UNIQUE, name TEXT, emoji TEXT, avatar TEXT, created INTEGER,
   share_mode TEXT DEFAULT 'off', share_until INTEGER DEFAULT 0, share_to TEXT DEFAULT 'all');
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, created INTEGER, seen INTEGER);
 CREATE TABLE IF NOT EXISTS friends(a TEXT REFERENCES users(id) ON DELETE CASCADE, b TEXT REFERENCES users(id) ON DELETE CASCADE, created INTEGER, PRIMARY KEY(a,b));
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, by_user
 CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, t);
 `);
 
+try { db.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch {}
 const now = () => Date.now();
 const rid = (n = 12) => crypto.randomBytes(n).toString('base64url');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -67,9 +68,7 @@ function limited(ip, n = 240) {
   return c > n;
 }
 function send(res, code, obj, req) {
-  const o = req && req.headers.origin;
-  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
-  if (o && ORIGINS.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Vary'] = 'Origin'; }
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
   res.writeHead(code, h); res.end(obj === undefined ? '' : JSON.stringify(obj));
 }
 async function body(req, max = 600e3) {
@@ -90,8 +89,9 @@ const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().
 const num = (x, lo, hi) => { const v = +x; return Number.isFinite(v) && v >= lo && v <= hi ? v : null; };
 const isFriend = (a, b) => !!q('SELECT 1 FROM friends WHERE a=? AND b=?').get(a, b);
 function friendIds(u) { return q('SELECT b FROM friends WHERE a=?').all(u).map(r => r.b); }
+const av = u => u.avatar ? '/v1/avatar/' + u.avatar : null;
 const toOf = u => { try { return JSON.parse(u.share_to); } catch { return 'all'; } };
-function me(u) { return { id: u.id, name: u.name, emoji: u.emoji, share: { mode: u.share_mode, until: u.share_until, to: toOf(u) } }; }
+function me(u) { return { id: u.id, name: u.name, emoji: u.emoji, avatar: av(u), share: { mode: u.share_mode, until: u.share_until, to: toOf(u) } }; }
 // darf u seinen Live-Standort gerade an viewer zeigen?
 function liveVisible(u, viewer) {
   const m = u.share_mode, to = toOf(u);
@@ -135,9 +135,33 @@ route('PATCH', '/v1/me', async (req, u) => {
   if (b.emoji != null) q('UPDATE users SET emoji=? WHERE id=?').run(clean(b.emoji, 8) || '⛷️', u.id);
   return me(q('SELECT * FROM users WHERE id=?').get(u.id));
 });
+// Profilbild (JPEG, quadratisch, bis 300 kB) – sehen nur Freunde
+route('PUT', '/v1/me/avatar', async (req, u) => {
+  const b = await body(req, 500e3);
+  const buf = Buffer.from(String(b.image || '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+  if (buf.length > 300e3 || buf[0] !== 0xff || buf[1] !== 0xd8) throw Object.assign(new Error('Bild: nur JPEG bis 300 kB'), { code: 400 });
+  if (u.avatar) fs.rmSync(path.join(DATA, 'img', u.avatar), { force: true });
+  const f = 'a' + rid(10) + '.jpg'; fs.writeFileSync(path.join(DATA, 'img', f), buf);
+  q('UPDATE users SET avatar=? WHERE id=?').run(f, u.id);
+  return me(q('SELECT * FROM users WHERE id=?').get(u.id));
+});
+route('DELETE', '/v1/me/avatar', async (req, u) => {
+  if (u.avatar) fs.rmSync(path.join(DATA, 'img', u.avatar), { force: true });
+  q('UPDATE users SET avatar=NULL WHERE id=?').run(u.id);
+  return me(q('SELECT * FROM users WHERE id=?').get(u.id));
+});
+route('GET', '/v1/avatar/(a[A-Za-z0-9_-]+\\.jpg)', async (req, u, m, res) => {
+  const o = q('SELECT id FROM users WHERE avatar=?').get(m[1]);
+  if (!o || (o.id !== u.id && !isFriend(u.id, o.id))) throw Object.assign(new Error('nicht gefunden'), { code: 404 });
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=604800', 'Access-Control-Allow-Origin': '*' });
+  res.end(fs.readFileSync(path.join(DATA, 'img', m[1])));
+  return undefined;
+});
+
 // Konto vollständig löschen (Apple-Vorgabe): alle Daten, Bilder, Sitzungen
 route('DELETE', '/v1/me', async (req, u) => {
   for (const p of q('SELECT img FROM posts WHERE user_id=? AND img IS NOT NULL').all(u.id)) fs.rmSync(path.join(DATA, 'img', p.img), { force: true });
+  if (u.avatar) fs.rmSync(path.join(DATA, 'img', u.avatar), { force: true });
   q('DELETE FROM friends WHERE b=?').run(u.id);
   q('DELETE FROM users WHERE id=?').run(u.id);
   return { deleted: true };
@@ -179,8 +203,8 @@ route('POST', '/v1/invites/([A-Za-z0-9]+)/accept', async (req, u, m) => {
 });
 
 route('GET', '/v1/friends', async (req, u) => {
-  const rows = q(`SELECT u.id,u.name,u.emoji,u.share_mode,u.share_until,u.share_to,f.created FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? ORDER BY u.name`).all(u.id);
-  return rows.map(r => ({ id: r.id, name: r.name, emoji: r.emoji, since: r.created, sharesLive: liveVisible(r, u.id), shareMode: r.share_mode }));
+  const rows = q(`SELECT u.id,u.name,u.emoji,u.avatar,u.share_mode,u.share_until,u.share_to,f.created FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? ORDER BY u.name`).all(u.id);
+  return rows.map(r => ({ id: r.id, name: r.name, emoji: r.emoji, avatar: av(r), since: r.created, sharesLive: liveVisible(r, u.id), shareMode: r.share_mode }));
 });
 route('DELETE', '/v1/friends/([A-Za-z0-9_-]+)', async (req, u, m) => {
   q('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(u.id, m[1], m[1], u.id);
@@ -211,7 +235,7 @@ route('GET', '/v1/live', async (req, u) => {
   for (const id of friendIds(u.id)) {
     const f = q('SELECT * FROM users WHERE id=?').get(id), l = q('SELECT * FROM live WHERE user_id=?').get(id);
     if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 30 * 60e3) continue;
-    out.push({ id, name: f.name, emoji: f.emoji, t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort });
+    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort });
   }
   return out;
 });
@@ -271,7 +295,7 @@ route('GET', '/v1/feed', async (req, u) => {
 route('GET', '/v1/img/([A-Za-z0-9_-]+\\.jpg)', async (req, u, m, res) => {
   const p = q('SELECT user_id FROM posts WHERE img=?').get(m[1]);
   if (!p || (p.user_id !== u.id && !isFriend(u.id, p.user_id))) throw Object.assign(new Error('nicht gefunden'), { code: 404 });
-  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'Access-Control-Allow-Origin': '*' });
   res.end(fs.readFileSync(path.join(DATA, 'img', m[1])));
   return undefined;
 });
@@ -280,8 +304,7 @@ route('GET', '/v1/img/([A-Za-z0-9_-]+\\.jpg)', async (req, u, m, res) => {
 const srv = http.createServer(async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
   if (req.method === 'OPTIONS') {
-    const o = req.headers.origin;
-    res.writeHead(204, o && ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : {});
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Max-Age': '86400' });
     return res.end();
   }
   if (limited(ip)) return send(res, 429, { error: 'zu viele Anfragen' }, req);
