@@ -3766,7 +3766,7 @@ try{maplibregl.addProtocol('neig',async(p,ac)=>{const [z,x,y]=p.url.replace('nei
    if(c){const q=(j*256+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=c[3]}}
   cx.putImageData(im,0,0)}
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await blob.arrayBuffer()}})}catch(e){console.warn('Hangneigung',e)}
-function neigLayer(){if(map.getSource('neig'))return;map.addSource('neig',{type:'raster',tiles:['neig://{z}/{x}/{y}'],tileSize:256,minzoom:10,maxzoom:12});
+function neigLayer(){if(map.getSource('neig'))return;map.addSource('neig',{type:'raster',tiles:['neig://{z}/{x}/{y}'],tileSize:256,minzoom:10,maxzoom:13});
  const before=map.getLayer('pistes-case')?'pistes-case':undefined;map.addLayer({id:'neig',type:'raster',source:'neig',minzoom:10,layout:{visibility:'none'},paint:{'raster-opacity':.72,'raster-resampling':'linear'}},before)}
 function neigVis(){if(!map.getLayer('neig'))neigLayer();const on=$('neigOn').checked;map.setLayoutProperty('neig','visibility',on?'visible':'none');terLegend()}
 
