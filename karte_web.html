@@ -4923,7 +4923,7 @@ $('sugg').addEventListener('mousedown',()=>{if(MOB.matches)setTimeout(()=>sheet(
 // ---------- Eigener Standort (GPS) ----------
 const ME={on:false,fix:null,first:true};
 const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:20000,maximumAge:15000},trackUserLocation:true,showUserLocation:true,showAccuracyCircle:true,fitBoundsOptions:{maxZoom:13}});
-map.addControl(geoCtl,'top-right');window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
+map.addControl(geoCtl,'top-right');window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,RT,VO};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}},0)});
@@ -5292,7 +5292,33 @@ map.on('contextmenu',e=>{clearTimeout(TP.menuT);TP.ctx=performance.now();const l
 window.__lp=(x,y)=>{const r=map.getCanvasContainer().getBoundingClientRect();rtMenu(map.unproject([x-r.left,y-r.top]))};
 function rtStepText(st){if(!st)return'';const dn={novice:'grün',easy:'blau',intermediate:'rot',advanced:'schwarz',expert:'schwarz',freeride:'Skiroute'};
  return st.kind==='lift'?'🚡 <b>'+st.name+'</b>'+(st.down?' talwärts':' hoch'):st.kind==='walk'?'🚶 '+(st.len<60?'kurz rüber':Math.round(st.len)+' m zu Fuß'):'⛷ <b>'+(st.name||'Piste')+'</b> '+(dn[st.diff]||'')+' runter'}
-function rtNav(on){RT.nav=on;document.body.classList.toggle('navon',on);const nb=$('rtNavBtn');if(nb)nb.textContent=on?'■ Navigation beenden':'▶ Navigation starten';
+
+// ---------- Sprachansagen bei der Pisten-Navigation ----------
+// Kündigt den nächsten Schritt rechtzeitig an („In 150 Metern rechts auf die rote Piste …“) und sagt beim Wechsel, was jetzt kommt.
+const VO={on:true,last:-1,pre:-1,off:0,goal:false};try{VO.on=localStorage.getItem('asr_voice')!=='0'}catch(e){}
+const VO_T={
+ de:{l:'links',r:'rechts',g:'geradeaus',lift:'{d} zum Lift {n}',ride:'Mit dem {n} hochfahren',down:'Mit dem {n} talwärts fahren',piste:'{d} auf die {c} Piste {n}',pisteN:'{d} auf die {c} Piste',walk:'Ein kurzes Stück zu Fuß',in:'In {m} Metern ',now:'Jetzt ',goal:'Ziel erreicht',off:'Achtung, du bist {m} Meter neben der Route',start:'Navigation gestartet. ',col:{novice:'grüne',easy:'blaue',intermediate:'rote',advanced:'schwarze',expert:'schwarze',freeride:'Skiroute,'},lang:'de-DE'},
+ en:{l:'left',r:'right',g:'straight on',lift:'{d} to the {n} lift',ride:'Take the {n} up',down:'Take the {n} down',piste:'{d} onto the {c} run {n}',pisteN:'{d} onto the {c} run',walk:'Walk a short way',in:'In {m} metres, ',now:'Now ',goal:'You have arrived',off:'Caution, you are {m} metres off the route',start:'Navigation started. ',col:{novice:'green',easy:'blue',intermediate:'red',advanced:'black',expert:'black',freeride:'ski route'},lang:'en-GB'},
+ fr:{l:'à gauche',r:'à droite',g:'tout droit',lift:'{d} vers la remontée {n}',ride:'Prends {n} pour monter',down:'Prends {n} pour descendre',piste:'{d} sur la piste {c} {n}',pisteN:'{d} sur la piste {c}',walk:'Un petit bout à pied',in:'Dans {m} mètres, ',now:'Maintenant ',goal:'Tu es arrivé',off:'Attention, tu es à {m} mètres de l’itinéraire',start:'Navigation démarrée. ',col:{novice:'verte',easy:'bleue',intermediate:'rouge',advanced:'noire',expert:'noire',freeride:'itinéraire'},lang:'fr-FR'},
+ it:{l:'a sinistra',r:'a destra',g:'dritto',lift:'{d} verso l’impianto {n}',ride:'Sali con {n}',down:'Scendi con {n}',piste:'{d} sulla pista {c} {n}',pisteN:'{d} sulla pista {c}',walk:'Un breve tratto a piedi',in:'Tra {m} metri, ',now:'Ora ',goal:'Sei arrivato',off:'Attenzione, sei a {m} metri dal percorso',start:'Navigazione avviata. ',col:{novice:'verde',easy:'blu',intermediate:'rossa',advanced:'nera',expert:'nera',freeride:'itinerario'},lang:'it-IT'}};
+const VL=()=>VO_T[window.LANG]||VO_T.de;
+function voSay(t){if(!VO.on||!t)return;try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.speak){window.webkit.messageHandlers.speak.postMessage({text:t,lang:VL().lang});return}
+ if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang=VL().lang;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(u.lang.slice(0,2)));if(v)u.voice=v;u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const brg=(a,b)=>{const y=Math.sin((b[0]-a[0])*Math.PI/180)*Math.cos(b[1]*Math.PI/180),x=Math.cos(a[1]*Math.PI/180)*Math.sin(b[1]*Math.PI/180)-Math.sin(a[1]*Math.PI/180)*Math.cos(b[1]*Math.PI/180)*Math.cos((b[0]-a[0])*Math.PI/180);return (Math.atan2(y,x)*180/Math.PI+360)%360};
+// Richtung beim Übergang von Schritt a zu Schritt b (Richtung am Ende von a gegen Richtung am Anfang von b)
+function voDir(a,b){const L=VL();if(!a||!b||a.coords.length<2||b.coords.length<2)return L.g;const ca=a.coords,cb=b.coords,p=ca[Math.max(0,ca.length-4)],q=ca[ca.length-1],u=cb[Math.min(cb.length-1,3)];
+ let d=brg(q,u)-brg(p,q);d=((d+540)%360)-180;return Math.abs(d)<35?L.g:d>0?L.r:L.l}
+function voStep(st,prev){const L=VL(),d=voDir(prev,st);if(!st)return '';
+ if(st.kind==='lift')return prev&&prev.kind!=='walk'?(st.down?L.down:L.ride).replace('{n}',st.name||'Lift'):L.lift.replace('{d}',d).replace('{n}',st.name||'');
+ if(st.kind==='walk')return L.walk;
+ const c=L.col[st.diff]||'';return (st.name&&st.name!=='Piste'?L.piste.replace('{n}',st.name):L.pisteN).replace('{d}',d).replace('{c}',c)}
+function voUpdate(bi,me,bd,dg){const S_=RT.steps,L=VL();if(!VO.on||!S_.length)return;
+ if(dg<60){if(!VO.goal){VO.goal=true;voSay(L.goal)}return}
+ if(bd>150){if(Date.now()-VO.off>60e3){VO.off=Date.now();voSay(L.off.replace('{m}',Math.round(bd/10)*10))}return}
+ if(bi!==VO.last){const first=VO.last<0;VO.last=bi;VO.pre=-1;const t=voStep(S_[bi],S_[bi-1]);voSay((first?L.start:'')+(t?L.now+t.charAt(0).toLowerCase()+t.slice(1):''));return}
+ const cur=S_[bi],nx=S_[bi+1];if(!nx||VO.pre===bi)return;const end=cur.coords[cur.coords.length-1],de=rtHv(me,end);
+ if(de<170&&de>25){VO.pre=bi;const m=de<80?50:de<130?100:150,t=voStep(nx,cur);voSay(L.in.replace('{m}',m)+t.charAt(0).toLowerCase()+t.slice(1))}}
+function rtNav(on){RT.nav=on;VO.last=-1;VO.pre=-1;VO.goal=false;if(!on&&'speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}document.body.classList.toggle('navon',on);const nb=$('rtNavBtn');if(nb)nb.textContent=on?'■ Navigation beenden':'▶ Navigation starten';
  $('navBar').style.display=on?'block':'none';
  if(on){if(!ME.on||!ME.fix)$('meBtn').click();if(MOB.matches)$('routeBox').style.display='none';rtNavUpdate()}}
 function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
@@ -5300,8 +5326,8 @@ function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
  else{const me=[ME.fix.lon,ME.fix.lat];let bi=0,bd=1e9;
  RT.steps.forEach((st,i)=>{for(const c of st.coords){const d=rtHv(me,c);if(d<bd){bd=d;bi=i}}});
  const last=RT.steps[RT.steps.length-1],goal=last.coords[last.coords.length-1],dg=rtHv(me,goal);
- nb.innerHTML=(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbOpen">Route</button><button class="btn" id="nbStop">✕</button>'}
- $('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose()}
+ nb.innerHTML=(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
+ $('nbVo')&&($('nbVo').onclick=()=>{VO.on=!VO.on;try{localStorage.setItem('asr_voice',VO.on?'1':'0')}catch(e){}if(!VO.on&&'speechSynthesis' in window)speechSynthesis.cancel();else voSay(VL().start.trim());rtNavUpdate()});$('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose()}
 geoCtl.on('geolocate',()=>rtNavUpdate());
 
 // ======================= Screenshot-Szenen für den App Store (ruft nur die Debug-App im Screenshot-Modus auf) =======================
