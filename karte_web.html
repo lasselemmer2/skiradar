@@ -3002,7 +3002,7 @@ function piPrune(){const lim=matchMedia('(pointer:coarse)').matches?(BUNDLE.bloc
 // Zeichnen gedrosselt: sofort beim ersten Bereich, dann höchstens alle 0,6 s – man sieht die Pisten nach und nach erscheinen,
 // ohne dass jede einzelne Ladung die ganze Linien-Ebene neu aufbaut (das hat auf dem iPad Sekunden gekostet)
 let piDrawT=null,piDrawLast=0;const piDraw=()=>{if(piDrawT)return;const wait=Math.max(0,600-(Date.now()-piDrawLast));piDrawT=setTimeout(()=>{piDrawT=null;piDrawLast=Date.now();piPrune();
- elevSoon(600);map.getSource('pistes').setData({type:'FeatureCollection',features:[...PI.feat.values()]});setTimeout(snowmapLook,150);
+ elevSoon(600);map.getSource('pistes').setData({type:'FeatureCollection',features:[...PI.feat.values()]});if(typeof sunOnPistes==='function'&&sunOnPistes())sunTick();setTimeout(snowmapLook,150);
  const v=[...PI.feat.values()],c=k=>v.filter(f=>f.properties.k===k).length;$('pisteStat').textContent=c('p')+' Pisten, '+c('l')+' Lifte, '+c('n')+' Loipen, '+c('h')+' Winterwege, '+c('s')+' Rodelbahnen geladen (OpenStreetMap).'},wait)};
 // kleine Fortschrittsanzeige auf der Karte, solange Pisten-Bereiche geladen werden
 function piProg(){let el=$('piLoad');if(!el){el=document.createElement('div');el.id='piLoad';document.body.appendChild(el)}
@@ -3778,7 +3778,7 @@ function sunLayer(){if(map.getSource('pistesun'))return;map.addSource('pistesun'
 function sunOnPistes(){return $('sunOn')&&$('sunOn').checked}
 async function sunUpdate(){if(!sunOnPistes()||!map.getSource('pistesun')||!S.T.length){terLegend();return}
  const zm=map.getZoom(),src=map.getSource('pistesun');if(zm<11){src.setData({type:'FeatureCollection',features:[]});terLegend('Sonne & Schatten: näher heranzoomen');return}
- const b=map.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],ms=S.T[S.loaded?S.t:(S.now||0)],key=bb.map(v=>v.toFixed(3)).join()+'|'+ms;if(key===SUN.key)return;SUN.key=key;const gen=++SUN.gen;
+ const b=map.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],ms=S.T[S.loaded?S.t:(S.now||0)],key=bb.map(v=>v.toFixed(3)).join()+'|'+ms+'|'+PI.feat.size;if(key===SUN.key)return;SUN.key=key;const gen=++SUN.gen;
  const pad=.09,Z=12;if(!await terPrep([bb[0]-pad,bb[1]-pad*.7,bb[2]+pad,bb[3]+pad*.7],Z)){src.setData({type:'FeatureCollection',features:[]});terLegend('Sonne & Schatten: näher heranzoomen');return}
  if(gen!==SUN.gen)return;
  const lat0=(bb[1]+bb[3])/2,sp=sunPos(ms,lat0,(bb[0]+bb[2])/2),out=[];
