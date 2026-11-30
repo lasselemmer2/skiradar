@@ -23,7 +23,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_ENV"
           mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten
       - name: Hütten ergänzen
-        run: python3 tools/huetten_bauen.py daten/alpen-pisten.json.gz
+        run: tools/huetten_osm.sh daten/alpen-pisten.json.gz
       - name: Datei ersetzen
         env:
           GH_TOKEN: ${{ github.token }}

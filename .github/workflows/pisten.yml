@@ -38,7 +38,7 @@ jobs:
           ls -la daten
           python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());n=len(d['blocks']);print('Bereiche',n,'Stand',d['date']);assert n>300;print('Skigebiete',len(d.get('areas',[])))"
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz || echo 'Höhen konnten nicht berechnet werden – Pistendatei bleibt ohne'
-          python3 tools/huetten_bauen.py daten/alpen-pisten.json.gz || echo 'Hütten konnten nicht geladen werden – Pistendatei bleibt ohne'
+          tools/huetten_osm.sh daten/alpen-pisten.json.gz || echo 'Hütten konnten nicht geladen werden – Pistendatei bleibt ohne'
       - name: Als Release veröffentlichen
         if: steps.stand.outputs.bauen == 'ja'
         env:
