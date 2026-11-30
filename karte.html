@@ -3587,7 +3587,7 @@ function sunPos(ms,lat,lon){const n=ms/864e5+2440587.5-2451545,L=(280.46+.985647
 function sunOnSlope(sp,asp,slope){if(sp.el<=0)return 0;const e=sp.el*Math.PI/180,s=slope*Math.PI/180;return Math.max(0,Math.sin(e)*Math.cos(s)+Math.cos(e)*Math.sin(s)*Math.cos((sp.az-asp)*Math.PI/180))}
 const SQ_LAB={pow:'Pulver',fresh:'griffig mit Neuschnee',heavy:'schwerer Neuschnee',wind:'windgepresst',grip:'griffig',firm:'fest / griffig',firn:'Firn (aufgefirnt)',soft:'weich',hard:'hart',ice:'eisig',slush:'sulzig',wet:'nass / schwer',rain:'Regen – nass',old:'älterer Pistenschnee',thin:'wenig Schnee'};
 // H: {T:[ms],temp,pr,sun(s/h),gust}; i0..t Stunden; dz: Zielhöhe minus Höhe der Reihe (m); asp/slope in Grad
-function sqRun(H,i0,t,dz,lat,lon,asp,slope,SP){let fresh=0,heavy=0,wet=0,hard=.25,ice=0,rainIce=0,wind=0,sinceSnow=240,lastM=0,lift=0,rainNow=false,Tz=null;
+function sqRun(H,i0,t,dz,lat,lon,asp,slope,SP){let fresh=0,heavy=0,wet=0,hard=.25,ice=0,rainIce=0,wind=0,sinceSnow=200,lastM=0,lift=0,rainNow=false,Tz=null;
  for(let i=i0;i<=t;i++){const T=H.temp[i];if(T==null)continue;Tz=T-.0065*dz;const P=H.pr[i]||0,su=H.sun[i]!=null?Math.min(1,H.sun[i]/3600):.3,g=H.gust[i]||0;
   const sp=SP?SP[i]:sunPos(H.T[i]+1800e3,lat,lon),E=sunOnSlope(sp,asp,slope)*su,hr=new Date(H.T[i]).getHours();
   const snow=Tz<.8?P*(Tz<-8?1.5:Tz<-3?1.25:Tz<-1?1:.8):0,rain=Tz>=.8?P:0;rainNow=rain>.2;
@@ -3612,7 +3612,7 @@ function sqScore(st,dep){if(!st)return null;let q,k;const {fresh,heavy,wet,hard,
  else if(ice>.55){q=30;k='ice'}
  else if(hard+ice*.5>.6){q=50;k='hard'}
  else if(hard>.32){q=68;k='firm'}
- else{q=sinceSnow>240?68:78;k=sinceSnow>240?'old':'grip'}
+ else{q=sinceSnow>300?70:78;k=sinceSnow>300?'old':'grip'}
  if(k!=='firn'&&k!=='pow')q-=Math.min(10,lift*1.3);   // Nachmittags abgefahren
  let cap=100;if(dep!=null&&isFinite(dep)){if(dep<10){cap=12;k='thin'}else if(dep<25)cap=38;else if(dep<45)cap=68;else if(dep<70)cap=88}
  return {q:Math.round(Math.max(0,Math.min(cap,q))),k,lab:SQ_LAB[k]}}
