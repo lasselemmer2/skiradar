@@ -3775,6 +3775,8 @@ const SUN={gen:0,key:''};
 function sunLayer(){if(map.getSource('pistesun'))return;map.addSource('pistesun',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'pistesun',type:'line',source:'pistesun',minzoom:11,layout:{'line-cap':'round','line-join':'round',visibility:'none'},
   paint:{'line-color':['match',['get','s'],0,'#2a3f8f',1,'#f2a93b','#ffe14d'],'line-width':['interpolate',['linear'],['zoom'],11,3.5,14,7,16,11],'line-opacity':.95}},map.getLayer('pistes-hover')?'pistes-hover':undefined)}
+// über alle Pisten-Linien legen (die werden erst später geladen)
+function sunTop(){try{const L=map.getStyle().layers.map(l=>l.id);let k=-1;L.forEach((id,i)=>{if(/^pistes/.test(id)&&id!=='pistes-hover')k=i});if(k<0)return;const nx=L.slice(k+1).find(id=>id!=='pistesun');if(L.indexOf('pistesun')!==k+1||L.indexOf('pistesun')<k)nx?map.moveLayer('pistesun',nx):map.moveLayer('pistesun')}catch(e){}}
 function sunOnPistes(){return $('sunOn')&&$('sunOn').checked}
 async function sunUpdate(){if(!sunOnPistes()||!map.getSource('pistesun')||!S.T.length){terLegend();return}
  const zm=map.getZoom(),src=map.getSource('pistesun');if(zm<11){src.setData({type:'FeatureCollection',features:[]});terLegend('Sonne & Schatten: näher heranzoomen');return}
@@ -3792,7 +3794,7 @@ async function sunUpdate(){if(!sunOnPistes()||!map.getSource('pistesun')||!S.T.l
     for(const q of pts){const h=terAt(q[0],q[1],Z),sl=isFinite(h)?terSlope(q[0],q[1],Z):null;let c=1;if(sl){const v=terSun(q[0],q[1],h,sl,sp,Z);c=v<=0?0:v<.3?1:2}
      if(c!==cls){if(run){run.push(q);push()}run=[q];cls=c}else run.push(q)}}
    push()}}
- if(gen!==SUN.gen)return;src.setData({type:'FeatureCollection',features:out});try{if(map.getLayer('pistes-hover'))map.moveLayer('pistesun','pistes-hover')}catch(e){}terLegend()}
+ if(gen!==SUN.gen)return;src.setData({type:'FeatureCollection',features:out});sunTop();terLegend()}
 function sunVis(){if(!map.getLayer('pistesun'))sunLayer();map.setLayoutProperty('pistesun','visibility',sunOnPistes()?'visible':'none');SUN.key='';sunUpdate()}
 // Legende unten links für beide Ebenen
 function terLegend(msg){let el=$('terLeg');const ne=$('neigOn')&&$('neigOn').checked,su=sunOnPistes();
