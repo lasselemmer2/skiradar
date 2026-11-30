@@ -3903,7 +3903,7 @@ function wkBarUpd(){let el=$('wkBar');if(!el){el=document.createElement('div');e
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('wkbX')){WKB.x=el.dataset.n;el.style.display='none';return}
    if(b.classList.contains('wkbN')){const q=R.find(x=>x.n===el.dataset.n);if(q)openPopup(q)}})}
  const hide=()=>{el.style.display='none'};
- try{if(!S.mapReady||!S.loaded||map.getZoom()<10.3||popup||RT.pick||$('routeBox').style.display==='block'||(PHONE()&&!$('side').classList.contains('closed'))||document.body.classList.contains('tkon')||(typeof FR!=='undefined'&&FR.open)||($('navBar')&&$('navBar').offsetParent))return hide()}catch(e){return hide()}
+ try{if(!S.mapReady||!S.loaded||map.getZoom()<10.3||popup||(lpPopup&&lpPopup.isOpen&&lpPopup.isOpen())||RT.pick||$('routeBox').style.display==='block'||(PHONE()&&!$('side').classList.contains('closed'))||document.body.classList.contains('tkon')||(typeof FR!=='undefined'&&FR.open)||($('navBar')&&$('navBar').offsetParent))return hide()}catch(e){return hide()}
  const c=map.getCenter(),ll=[c.lng,c.lat];let r=null,bd=1e9;for(const q of R){if(!q.h)continue;const d=rtHv(ll,[q.lon,q.lat]);if(d<bd){bd=d;r=q}}
  if(!r||bd>12000||WKB.x===r.n)return hide();
  const w=wolkAt(r,S.t);if(!w)return hide();
@@ -5731,10 +5731,10 @@ function rtMenu(lngLat){const ll=[lngLat.lng,lngLat.lat];if(lpPopup)lpPopup.remo
  el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;lpPopup.remove();const r=b.dataset.r;if(r==='WX'){ptWx(ll,name);if(PHONE())sheet(false);return}if(r==='AVI'){aviHere(ll);if(PHONE())sheet(false);return}if(wr&&r==='WKF'){if(PHONE())sheet(false);goClear(wr,ll);return}if(wr&&r==='WKP'){if(PHONE())sheet(false);wolkPlan(wr);return}if(wr&&r==='WKZ'){if(PHONE())sheet(false);wolkSet(wr,true);return}if(r==='DRV'){const nb=nearestBottom(ll,600);if(nb)destOpen(nb[0],'Talstation '+(nb[1]||'Lift'),'🚡 Talstation · Fahrt, Maut & Kosten ab '+homeNm());else destOpen(ll,name,'📍 Ziel · Fahrt, Maut & Kosten ab '+HOME.name);if(PHONE())sheet(false);return}
   if(r==='ME'){RT.A={ll:[ME.fix.lon,ME.fix.lat],label:'📍 Mein Standort'};rtSet('B',ll,name)}else rtSet(r,ll,name);
   if(PHONE())sheet(false)};
- lpOpened=Date.now();
+ lpOpened=Date.now();setTimeout(wkBarUpd,0);
  // Menü immer komplett sichtbar: Höhe vorab messen, passende Seite wählen, notfalls Karte verschieben
  const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
- const bTop=MOB.matches?px('--tbh')+4:LAND.matches?px('--sdb')+8:8;let bBot=innerHeight-(MOB.matches?px('--sheet')+8:px('--tbd')+8),bL=8,bR=innerWidth-8;
+ const bTop=MOB.matches?px('--tbh')+4:LAND.matches?px('--sdb')+8:8;let bBot=innerHeight-(MOB.matches?px('--sheet')+70:px('--tbd')+8),bL=8,bR=innerWidth-8;
  if(LAND.matches){const mb=$('meBtn').getBoundingClientRect(),tc=document.querySelector('.maplibregl-ctrl-top-right');bBot=Math.min(bBot,mb.top-10);if(tc){const tr=tc.getBoundingClientRect();if(tr.width)bR=tr.left+4}
   const tl=$('time').getBoundingClientRect();bL=Math.max(8,parseFloat(getComputedStyle($('side')).left)||8)}
  el.style.cssText='position:fixed;visibility:hidden;left:0;top:0;max-width:244px';document.body.appendChild(el);
