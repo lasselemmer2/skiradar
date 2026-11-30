@@ -407,3 +407,6 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Nur nach diesem Filter ¦ Only this filter ¦ Seulement ce filtre ¦ Solo questo filtro
 🏆 Beste Skigebiete ist aus – es filtert nur noch das hier. ¦ 🏆 Best resorts is off – only this filter applies now. ¦ 🏆 Meilleures stations désactivé – seul ce filtre s’applique. ¦ 🏆 Migliori comprensori disattivato – vale solo questo filtro.
 =🏆 wieder dazu ¦ 🏆 add back ¦ 🏆 réactiver ¦ 🏆 riattiva
+=Skigebiete auf der Karte ansehen ¦ See resorts on the map ¦ Voir les stations sur la carte ¦ Vedi i comprensori sulla mappa
+=🏆 Beste Skigebiete aus ¦ 🏆 Best resorts off ¦ 🏆 Meilleures stations désactivé ¦ 🏆 Migliori comprensori disattivato
+=wieder dazu ¦ add back ¦ réactiver ¦ riattiva
