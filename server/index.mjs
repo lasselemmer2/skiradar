@@ -367,9 +367,17 @@ route('GET', '/v1/live', async (req, u) => {
   const out = [];
   for (const id of friendIds(u.id)) {
     const f = q('SELECT * FROM users WHERE id=?').get(id), l = q('SELECT * FROM live WHERE user_id=?').get(id);
-    if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 30 * 60e3) continue;
+    if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 14 * 3600e3) continue;
     let stats = null; try { stats = l.stats ? JSON.parse(l.stats) : null; } catch {}
-    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: l.lat, lon: l.lon, alt: l.alt, spd: l.spd, state: l.state, resort: l.resort, stats });
+    const fresh = now() - l.t <= 30 * 60e3;                  // Position nur 30 min zeigen, Tageskennzahlen den ganzen Tag
+    if (!fresh && !stats) continue;
+    out.push({ id, name: f.name, emoji: f.emoji, avatar: av(f), t: l.t, lat: fresh ? l.lat : null, lon: fresh ? l.lon : null, alt: l.alt, spd: l.spd, state: fresh ? l.state : null, resort: l.resort, stats });
+  }
+  // eigene Tageskennzahlen (für die Live-Rangliste), nur auf Wunsch
+  if (new URL(req.url, 'http://x').searchParams.get('me') === '1') {
+    const l = q('SELECT stats,t,resort FROM live WHERE user_id=?').get(u.id);
+    let stats = null; try { stats = l && l.stats ? JSON.parse(l.stats) : null; } catch {}
+    if (stats && now() - l.t <= 14 * 3600e3) out.push({ id: u.id, me: true, name: u.name, emoji: u.emoji, avatar: av(u), t: l.t, lat: null, lon: null, resort: l.resort, stats });
   }
   return out;
 });
