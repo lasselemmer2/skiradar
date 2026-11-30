@@ -210,3 +210,26 @@ Alle Skitage, die auf diesem iPhone gespeichert sind, für die Rangliste teilen?
 Nur Kennzahlen (Abfahrten, km, Höhenmeter, Top-Speed, km je Pistenfarbe) – keine Strecken. Sichtbar nur für deine Freunde. ¦ Stats only (runs, km, vertical, top speed, km per slope colour) – no tracks. Visible to your friends only. ¦ Uniquement des chiffres (descentes, km, dénivelé, vitesse max, km par couleur) – pas de tracés. Visibles seulement par tes amis. ¦ Solo statistiche (discese, km, dislivello, velocità max, km per colore) – nessuna traccia. Visibili solo ai tuoi amici.
 Lade Skitage hoch … ¦ Uploading ski days … ¦ Envoi des journées … ¦ Caricamento giornate …
 Skitage in der Rangliste ¦ ski days in the ranking ¦ journées dans le classement ¦ giornate nella classifica
+Kommst du in ein Skigebiet und zeichnest noch nicht auf, erinnert dich MetaSnow mit einem Start-Knopf. ¦ If you arrive at a ski resort and aren't tracking yet, MetaSnow reminds you with a start button. ¦ Si tu arrives dans une station sans enregistrer, MetaSnow te le rappelle avec un bouton de démarrage. ¦ Se arrivi in un comprensorio e non stai ancora registrando, MetaSnow te lo ricorda con un pulsante di avvio.
+⏱ Netto-Abfahrt ¦ ⏱ Net run time ¦ ⏱ Descente nette ¦ ⏱ Discesa netta
+🚡 Liftzeit ¦ 🚡 Lift time ¦ 🚡 Temps en remontée ¦ 🚡 Tempo in impianto
+⏱ = Netto-Abfahrtzeit ¦ ⏱ = net run time ¦ ⏱ = temps de descente net ¦ ⏱ = tempo netto in discesa
+=Netto-Abfahrtzeit ¦ Net run time ¦ Temps de descente net ¦ Tempo netto in discesa
+🥾 Aufstieg Hm ¦ 🥾 Ascent (m) ¦ 🥾 Dénivelé montée ¦ 🥾 Dislivello salita
+🏆 grün = Tagesbester · ⏱ = Netto-Abfahrtzeit. ¦ 🏆 green = best of the day · ⏱ = net run time. ¦ 🏆 vert = meilleur du jour · ⏱ = temps de descente net. ¦ 🏆 verde = migliore del giorno · ⏱ = tempo netto in discesa.
+☁️ Wolken & Sicht ¦ ☁️ Clouds & visibility ¦ ☁️ Nuages et visibilité ¦ ☁️ Nuvole e visibilità
+☁️ Wolken &amp; Sicht ¦ ☁️ Clouds &amp; visibility ¦ ☁️ Nuages et visibilité ¦ ☁️ Nuvole e visibilità
+☀️ Wolkenfrei – überall freie Sicht ¦ ☀️ Cloud-free – clear views everywhere ¦ ☀️ Sans nuages – vue dégagée partout ¦ ☀️ Senza nuvole – visibilità ovunque
+☀️ Gerade nirgends in den Wolken ¦ ☀️ Nowhere in the clouds right now ¦ ☀️ Nulle part dans les nuages pour l’instant ¦ ☀️ Al momento da nessuna parte nelle nuvole
+☁️ Das ganze Gebiet steckt in den Wolken ¦ ☁️ The whole resort is in the clouds ¦ ☁️ Toute la station est dans les nuages ¦ ☁️ Tutto il comprensorio è nelle nuvole
+⛅ Teils in den Wolken ¦ ⛅ Partly in the clouds ¦ ⛅ En partie dans les nuages ¦ ⛅ In parte nelle nuvole
+☁️ Wolken ca. ¦ ☁️ Clouds approx. ¦ ☁️ Nuages env. ¦ ☁️ Nuvole circa
+☀️ über den Wolken ¦ ☀️ above the clouds ¦ ☀️ au-dessus des nuages ¦ ☀️ sopra le nuvole
+=unter den Wolken ¦ below the clouds ¦ sous les nuages ¦ sotto le nuvole
+☁️ im Nebel ¦ ☁️ in fog ¦ ☁️ dans le brouillard ¦ ☁️ nella nebbia
+☀️ frei ¦ ☀️ clear ¦ ☀️ dégagé ¦ ☀️ sereno
+☀️ Wolkenfreie Zone im Skigebiet suchen ¦ ☀️ Find a cloud-free zone in the resort ¦ ☀️ Trouver une zone sans nuages dans la station ¦ ☀️ Trova una zona senza nuvole nel comprensorio
+🗓 Wolkenfrei-Plan für heute ¦ 🗓 Cloud-free plan for today ¦ 🗓 Plan sans nuages pour aujourd’hui ¦ 🗓 Piano senza nuvole per oggi
+Wolkenschichten über ¦ Cloud layers above ¦ Couches nuageuses au-dessus de ¦ Strati nuvolosi sopra
+=Oben ( ¦ Top ( ¦ En haut ( ¦ In alto (
+· Unten ( ¦ · Bottom ( ¦ · En bas ( ¦ · In basso (

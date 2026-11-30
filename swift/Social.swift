@@ -43,6 +43,9 @@ private let NTX: [String: [String: String]] = [
     "snowNow": ["de": "%@ cm Neuschnee heute in %@", "en": "%@ cm of fresh snow today in %@", "fr": "%@ cm de neige fraîche aujourd'hui à %@", "it": "%@ cm di neve fresca oggi a %@"],
     "snowSoon": ["de": "%@ cm Neuschnee in den nächsten Tagen in %@", "en": "%@ cm of fresh snow coming to %@ in the next days", "fr": "%@ cm de neige fraîche attendus à %@ ces prochains jours", "it": "%@ cm di neve fresca in arrivo a %@ nei prossimi giorni"],
     "snowMore": ["de": " – und in %ld weiteren Favoriten", "en": " – and at %ld more favourites", "fr": " – et dans %ld autres favoris", "it": " – e in altri %ld preferiti"],
+    "goT": ["de": "📡 Du bist in %@", "en": "📡 You're at %@", "fr": "📡 Tu es à %@", "it": "📡 Sei a %@"],
+    "goB": ["de": "Skitag starten, damit deine Freunde dich live sehen?", "en": "Start your ski day so your friends can see you live?", "fr": "Démarrer ta journée de ski pour que tes amis te voient en direct ?", "it": "Avviare la giornata sugli sci così i tuoi amici ti vedono dal vivo?"],
+    "goA": ["de": "▶︎ Skitag starten", "en": "▶︎ Start ski day", "fr": "▶︎ Démarrer la journée", "it": "▶︎ Avvia la giornata"],
     "hiT": ["de": "Servus in %@! 🏔", "en": "Welcome to %@! 🏔", "fr": "Bienvenue à %@ ! 🏔", "it": "Benvenuto a %@! 🏔"],
     "hiB": ["de": "Drive safe – und fahr heute mit deinen Freunden. Tracker an und viel Spaß auf der Piste!", "en": "Drive safe – and ski with your friends today. Start the tracker and have fun out there!", "fr": "Roule prudemment – et skie avec tes amis aujourd'hui. Lance le tracker et amuse-toi !", "it": "Guida con prudenza – e scia con i tuoi amici oggi. Avvia il tracker e divertiti!"],
     "byeT": ["de": "Was für ein Tag! 🔥", "en": "What a day! 🔥", "fr": "Quelle journée ! 🔥", "it": "Che giornata! 🔥"],
@@ -90,6 +93,7 @@ private let NTX: [String: [String: String]] = [
                 ud.set((d["mode"] as? String) ?? "off", forKey: "ms_share")
                 ud.set((d["until"] as? Double) ?? 0, forKey: "ms_until")
                 lastLive = nil
+                Notifier.shared.geoChanged()
                 if liveOn, let p = Recorder.shared.points.last, Recorder.shared.recording { sendLive(p, state: Recorder.shared.live, force: true) }
             default: break
             }
@@ -238,7 +242,11 @@ private let NTX: [String: [String: String]] = [
             if let k { km[k, default: 0] += s.dist / 1000 }
         }
         var d: [String: Any] = ["runs": st.runs, "km": (st.skiDist / 100).rounded() / 10, "vert": st.vertDown.rounded(),
-                                "vmax": (st.vmax * 3.6).rounded(), "lifts": st.lifts, "maxAlt": st.maxAlt.rounded()]
+                                "vmax": (st.vmax * 3.6).rounded(), "lifts": st.lifts, "maxAlt": st.maxAlt.rounded(),
+                                // Zeiten in Minuten: netto gefahren, Abfahrt brutto, Lift, Anstehen, Pausen
+                                "tNet": (st.netTime / 60).rounded(), "tRun": (st.skiTime / 60).rounded(), "tLift": (st.liftTime / 60).rounded(),
+                                "tQueue": (st.queueTime / 60).rounded(), "tPause": (st.pauseTime / 60).rounded(),
+                                "climb": st.climbUp.rounded(), "tClimb": (st.climbTime / 60).rounded()]
         for (k, v) in km { d[k] = (v * 10).rounded() / 10 }
         return d
     }
@@ -344,7 +352,11 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
     // Einstellungen (Info-Tab)
     var snowOn: Bool { get { ud.object(forKey: "n_snow") as? Bool ?? true } set { ud.set(newValue, forKey: "n_snow") } }
     var seasonOn: Bool { get { ud.object(forKey: "n_season") as? Bool ?? true } set { ud.set(newValue, forKey: "n_season"); scheduleSeason() } }
-    var greetOn: Bool { get { ud.bool(forKey: "n_greet") } set { ud.set(newValue, forKey: "n_greet"); newValue ? startGeo() : stopGeo() } }
+    var greetOn: Bool { get { ud.bool(forKey: "n_greet") } set { ud.set(newValue, forKey: "n_greet"); geoChanged() } }
+    /// Bei „Dauerhaft teilen“ ebenfalls Skigebiete überwachen → Erinnerung „Skitag starten“ mit Start-Knopf
+    var remindOn: Bool { Social.shared.token != nil && Social.shared.shareMode == "always" }
+    var geoOn: Bool { greetOn || remindOn }
+    func geoChanged() { geoOn ? startGeo() : stopGeo() }
 
     override init() {
         super.init()
@@ -355,6 +367,8 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
     /// beim App-Start (vor dem Ende von didFinishLaunching)
     func setup() {
         UNUserNotificationCenter.current().delegate = self
+        let go = UNNotificationAction(identifier: "ms_go", title: NT("goA"), options: [.foreground])
+        UNUserNotificationCenter.current().setNotificationCategories([UNNotificationCategory(identifier: "ms_start", actions: [go], intentIdentifiers: [])])
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Notifier.bgId, using: nil) { task in
             Task { @MainActor in
                 Notifier.shared.scheduleBG()
@@ -373,7 +387,7 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
 
     private func becameActive() {
         scheduleSeason()
-        if greetOn { startGeo() }
+        if geoOn { startGeo() }
         // Standort, den iOS ohnehin schon kennt (kein neues GPS), als „Herkunft“ merken
         if let l = lm.location, Date().timeIntervalSince(l.timestamp) < 3600 { noteAnchor(l.coordinate, l.timestamp) }
         if Date().timeIntervalSince1970 - ud.double(forKey: "n_lastSnowCheck") > 3 * 3600 { Task { await checkSnow() } }
@@ -491,7 +505,7 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
 
     /// Bis zu 20 Gebiete überwachen: alle Favoriten + die nächsten Skiorte
     func refreshRegions() {
-        guard greetOn, lm.authorizationStatus == .authorizedAlways, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        guard geoOn, lm.authorizationStatus == .authorizedAlways, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
         let favs = (ud.array(forKey: "ms_favs") as? [[String: Any]] ?? []).compactMap { x -> Ort? in
             guard let n = x["n"] as? String, let la = x["lat"] as? Double, let lo = x["lon"] as? Double else { return nil }
             return Ort(n: n, lat: la, lon: lo, d: nil)
@@ -522,8 +536,9 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
         ud.set([c.latitude, c.longitude, t.timeIntervalSince1970], forKey: "n_anchor")
     }
 
-    private func notify(_ id: String, _ title: String, _ body: String, link: String) {
+    private func notify(_ id: String, _ title: String, _ body: String, link: String, start: Bool = false) {
         let n = UNMutableNotificationContent(); n.title = title; n.body = body; n.sound = .default; n.userInfo = ["link": link]
+        if start { n.categoryIdentifier = "ms_start" }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: n, trigger: nil))
     }
 
@@ -533,17 +548,25 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
         var log = ud.dictionary(forKey: "n_greet_log") as? [String: String] ?? [:]
         guard log["in:" + name] != day else { return }
         ud.set(Date().timeIntervalSince1970, forKey: "n_in:" + name)
+        let rec = Recorder.shared.recording
+        // „Dauerhaft teilen“ an, aber noch nicht aufgezeichnet → einmal am Tag erinnern (egal wie weit man gefahren ist)
+        if remindOn, !rec, ud.string(forKey: "n_goDay") != day, (6...15).contains(Calendar.current.component(.hour, from: Date())) {
+            ud.set(day, forKey: "n_goDay"); log["in:" + name] = day; ud.set(log, forKey: "n_greet_log")
+            notify("go", String(format: NT("goT"), name), NT("goB"), link: "tracker", start: true)
+            return
+        }
+        guard greetOn else { return }
         // nur wenn man von weiter weg kommt (≈ 1–2 h Fahrt): Herkunft > 70 km und aus den letzten 36 h
         if let a = anchor, Date().timeIntervalSince1970 - a.t < 36 * 3600, let o = orte.first(where: { $0.n == name }) {
             let km = CLLocation(latitude: a.la, longitude: a.lo).distance(from: CLLocation(latitude: o.lat, longitude: o.lon)) / 1000
             guard km > 70 else { return }
         } else if anchor != nil { return }
         log["in:" + name] = day; ud.set(log, forKey: "n_greet_log")
-        notify("hi", String(format: NT("hiT"), name), NT("hiB"), link: "tracker")
+        notify("hi", String(format: NT("hiT"), name), NT("hiB"), link: "tracker", start: !rec)
     }
 
     private func left(_ name: String) {
-        guard inSeason else { return }
+        guard inSeason, greetOn else { return }
         let t0 = ud.double(forKey: "n_in:" + name), now = Date().timeIntervalSince1970
         guard t0 > 0, now - t0 > 3600, now - t0 < 14 * 3600 else { return }
         let day = DayStore.id(for: Date())
@@ -571,7 +594,7 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
         Task { @MainActor in self.noteAnchor(c, t); self.refreshRegions() }
     }
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in if self.greetOn && manager.authorizationStatus == .authorizedAlways { self.startGeo() } }
+        Task { @MainActor in if self.geoOn && manager.authorizationStatus == .authorizedAlways { self.startGeo() } }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 
@@ -582,7 +605,11 @@ final class SocialHandler: NSObject, WKScriptMessageHandler {
     }
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
         let link = r.notification.request.content.userInfo["link"] as? String ?? ""
-        await MainActor.run { Notifier.shared.open(link) }
+        let go = r.actionIdentifier == "ms_go"
+        await MainActor.run {
+            if go, !Recorder.shared.recording { Recorder.shared.start() }
+            Notifier.shared.open(link)
+        }
     }
     func open(_ link: String) {
         switch link {
