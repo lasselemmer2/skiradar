@@ -72,10 +72,10 @@ body:not(.xp) .xpOnly,body:not(.xp) .pxMore,body:not(.xp) .pxModel,body:not(.xp)
 #frBox{position:fixed;z-index:13;right:76px;top:12px;width:380px;max-height:calc(100vh - 24px);overflow:auto;padding:12px 14px;display:none;overscroll-behavior:contain}
 .frPin{position:relative;width:48px;height:48px;cursor:pointer}.frPin .frDot{position:absolute;inset:2px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px #1f7cff,0 4px 14px rgba(0,0,0,.45);overflow:hidden;background:#1f7cff}
 .frPin .frDot .frAv{width:100%!important;height:100%!important;border-radius:50%}
-.frPin .frHalo{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(31,124,255,.28);animation:frPulse 2.4s ease-out infinite}
+.frMk{width:48px;height:48px;cursor:pointer}.frPin .frAcc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(31,124,255,.16);border:1px solid rgba(31,124,255,.35)}.frPin .frHalo{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(31,124,255,.35);animation:frPulse 2.4s ease-out infinite}
 @keyframes frPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2.1);opacity:0}}
 .frPin .frName{position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12.5px -apple-system,system-ui,sans-serif;color:#fff;background:rgba(15,23,36,.82);padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.frPin.stale .frDot{box-shadow:0 0 0 2.5px #8a96a8,0 4px 14px rgba(0,0,0,.45);filter:saturate(.4)}.frPin.stale .frHalo{display:none}
+.frPin.stale .frDot{box-shadow:0 0 0 2.5px #8a96a8,0 4px 14px rgba(0,0,0,.45);filter:saturate(.4)}.frPin.stale .frHalo,.frPin.stale .frAcc{display:none}
 .frAv{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;background-size:cover;background-position:center;flex:none;vertical-align:middle}
 .frIntro p{margin:4px 0 10px;line-height:1.45}.frApple{width:100%;background:#fff;color:#000;border:0;border-radius:10px;padding:11px;font:600 16px -apple-system,system-ui,sans-serif;cursor:pointer}
 .frTabs{margin:4px 0 8px}.frTabs button{font-size:12.5px;padding:6px 4px}
@@ -3930,10 +3930,10 @@ async function frFillAv(root){for(const el of root.querySelectorAll('.frAv[data-
 // ---------- Live-Positionen der Freunde auf der Karte (wie „Wo ist?“: Foto im weißen Rand, blauer Puls, Vorname darunter) ----------
 function frMarkers(){const seen=new Set();
  for(const f of FR.live){seen.add(f.id);let m=FR.mk.get(f.id);const stale=Date.now()-f.t>6*60e3;
-  if(!m){const el=document.createElement('div');el.className='frPin';el.innerHTML='<div class="frHalo"></div><div class="frDot">'+frAv(f,40)+'</div><div class="frName"></div>';
+  if(!m){const el=document.createElement('div');el.className='frMk';el.innerHTML='<div class="frPin"><div class="frAcc"></div><div class="frHalo"></div><div class="frDot">'+frAv(f,40)+'</div><div class="frName"></div></div>';
    el.addEventListener('click',e=>{e.stopPropagation();frPinPopup(f.id)});m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([f.lon,f.lat]).addTo(map);FR.mk.set(f.id,m);frFillAv(el)}
   else m.setLngLat([f.lon,f.lat]);
-  const el=m.getElement();el.classList.toggle('stale',stale);el.querySelector('.frName').textContent=frFirst(f.name);
+  const el=m.getElement();el.querySelector('.frPin').classList.toggle('stale',stale);el.querySelector('.frName').textContent=frFirst(f.name);
   el.title=f.name+' · '+frAgo(f.t)+(f.resort?' · '+f.resort:'')}
  for(const [id,m] of FR.mk)if(!seen.has(id)){m.remove();FR.mk.delete(id)}}
 function frPinPopup(id){const f=FR.live.find(x=>x.id===id);if(!f)return;if(pPop)pPop.remove();
