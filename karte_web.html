@@ -4118,20 +4118,20 @@ async function goPick(r,mode){if(GO.busy)return;GO.busy=true;try{
  const H={T:S.T,temp:h.temp,pr:h.pr,sun:h.sun,gust:h.gust},zRef=lvlEl(r),dep=val(r,t,'depth'),i0=Math.max(0,t-120);
  if(!h.sp)h.sp=S.T.map(ms=>sunPos(ms+1800e3,r.lat,r.lon));
  const C=[];for(const f of PI.feat.values()){const p=f.properties;if(p.k!=='p')continue;const c=f.geometry.coordinates;if(!c||c.length<3)continue;
-  if(mode==='best'&&p.d==='freeride')continue;
+  const ofp=p.d==='freeride'||/skiroute|freeride|itinerar|variante|tour/i.test(p.n||'');if(mode==='best'&&ofp)continue;
   // oberes Drittel der Abfahrt (dort ist der Schnee meist am besten) – Richtung über die Höhe bestimmen
   const zA=terAt(c[0][0],c[0][1],12),zB=terAt(c[c.length-1][0],c[c.length-1][1],12);const up=isFinite(zA)&&isFinite(zB)&&zB>zA;
   const m=c[up?Math.floor(c.length*.75):Math.floor(c.length*.25)],d=rtHv(ref,m);if(d>7000)continue;
-  const z=terAt(m[0],m[1],12),sl=terSlope(m[0],m[1],12);if(!isFinite(z)||!sl)continue;C.push({f,p,m,d,z,sl})}
+  const z=terAt(m[0],m[1],12),sl=terSlope(m[0],m[1],12);if(!isFinite(z)||!sl)continue;C.push({f,p,m,d,z,sl,ofp})}
  C.sort((a,b)=>a.d-b.d);const cand=C.slice(0,140);if(!cand.length){msg('Keine Pisten in der Nähe gefunden.',3000);return}
  let best=null;for(const x of cand){const zf=Math.max(.25,Math.min(1.5,1+(x.z-zRef)/1500));
   const sc=sqScore(sqRun(H,i0,t,x.z-zRef,x.m[1],x.m[0],x.sl.asp,Math.max(5,x.sl.sl),h.sp),dep!=null&&isFinite(dep)?dep*zf:null);if(!sc)continue;x.sc=sc;
-  x.score=mode==='pow'?(sc.k==='pow'?45:sc.k==='fresh'?30:sc.k==='heavy'?8:sc.k==='wind'?4:0)+sc.q*.5+(x.sl.sl>=22&&x.sl.sl<=38?10:0)+(x.p.d==='freeride'||x.p.d==='expert'||x.p.d==='advanced'?6:0)-x.d/1000*1.5
+  x.score=mode==='pow'?(sc.k==='pow'?45:sc.k==='fresh'?30:sc.k==='heavy'?8:sc.k==='wind'?4:0)+sc.q*.5+(x.sl.sl>=22&&x.sl.sl<=38?10:0)+(x.ofp?10:x.p.d==='expert'||x.p.d==='advanced'?6:0)-x.d/1000*1.5
    :sc.q-x.d/1000*2.5;
   if(!best||x.score>best.score)best=x}
  if(!best){msg('Für dieses Gebiet fehlen gerade Schneedaten.',3000);return}
  const nm=pName(best.p.n,best.p.ref,'Piste')||(best.p.d==='freeride'?'Skiroute':'Piste');GO.pick={ll:best.m,label:(mode==='pow'?'❄️ ':'⛷ ')+nm};
- const off=mode==='pow'||best.p.d==='freeride'||best.sl.sl>=30,av=off?await aviPoint(best.m,best.z,best.sl):null;
+ const off=mode==='pow'||best.ofp||best.sl.sl>=30,av=off?await aviPoint(best.m,best.z,best.sl):null;
  const html='<div class="pp"><h3>'+(mode==='pow'?'❄️ Beste Powder-Lage':'⛷ Beste Piste')+'</h3><div><b class="notr">'+esc(nm)+'</b></div>'
   +'<div class="m">Schnee: <b style="color:'+SQ_COL(best.sc.q)+'">'+best.sc.q+' %</b> · '+(SQ_LAB[best.sc.k]||'')+' · '+Math.round(best.z).toLocaleString(LOC||'de-DE')+' m · Hang '+ASP8(best.sl.asp)+' '+Math.round(best.sl.sl)+'°'+(from?' · '+rtFmtD(best.d)+' entfernt':'')+'</div>'
   +aviPointHTML(av)+'<div class="wkBtns"><button class="btn on" id="goRoute">🧭 '+(from?'Route von meinem Standort':'Route hierher')+'</button></div></div>';
