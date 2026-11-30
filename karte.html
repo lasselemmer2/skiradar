@@ -3919,7 +3919,7 @@ async function frApi(m,p,b){const r=await fetch(FR.api+p,{method:m,headers:{'Con
 function frSetTok(t){FR.tok=t;try{t?localStorage.setItem('ms_tok',t):localStorage.removeItem('ms_tok')}catch(e){}const n=frNative('skiAuth');if(n)n.postMessage({a:'store',token:t||'',api:FR.api});if(!t){FR.me=null;FR.friends=[];FR.live=[];frMarkers()}}
 // Bilder brauchen das Token → als Blob laden
 async function frImg(p){if(!p)return null;if(FR.img.has(p))return FR.img.get(p);const pr=(async()=>{try{const r=await fetch(FR.api+p,{headers:{Authorization:'Bearer '+FR.tok}});if(!r.ok)return null;return URL.createObjectURL(await r.blob())}catch(e){return null}})();FR.img.set(p,pr);return pr}
-const FR_COL=['#ff4fd8','#c6ff3f','#ffd23f','#b36bff','#3ff0d0','#ff8a3d','#ffffff','#ff5fa2'];   // keine Pistenfarben (blau/rot/schwarz)
+const FR_COL=['#ff4fd8','#c6ff3f','#ffd23f','#b36bff','#3ff0d0','#ff8a3d','#ff5fa2','#9dff8a'];   // keine Pistenfarben (blau/rot/schwarz)
 const frCol=id=>FR_COL[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%FR_COL.length];
 const frFirst=n=>String(n||'').trim().split(/\s+/)[0]||'?';
 const frIni=n=>frFirst(n).slice(0,1).toUpperCase();
