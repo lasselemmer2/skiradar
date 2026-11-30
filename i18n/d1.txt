@@ -36,7 +36,7 @@
 , bis zu ¦ , up to ¦ , jusqu’à ¦ , fino a
 , © OpenStreetMap-Mitwirkende ¦ , © OpenStreetMap contributors ¦ , © contributeurs OpenStreetMap ¦ , © collaboratori di OpenStreetMap
 =0 cm ¦ 0 cm ¦ 0 cm ¦ 0 cm
-0°-Grenze ¦ freezing level ¦ isotherme 0 °C ¦ zero termico
+0°-Grenze ¦ Freezing level ¦ Isotherme 0 °C ¦ Zero termico
 1 Finger = verschieben · 2 Finger = zoomen & drehen · 2 Finger hoch/runter = kippen · 📍 = dein Standort. ¦ 1 finger = pan · 2 fingers = zoom & rotate · 2 fingers up/down = tilt · 📍 = your location. ¦ 1 doigt = déplacer · 2 doigts = zoomer et pivoter · 2 doigts haut/bas = incliner · 📍 = ta position. ¦ 1 dito = sposta · 2 dita = zoom e rotazione · 2 dita su/giù = inclina · 📍 = la tua posizione.
 1 gering ¦ 1 low ¦ 1 faible ¦ 1 debole
 1 – gering ¦ 1 – low ¦ 1 – faible ¦ 1 – debole

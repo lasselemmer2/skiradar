@@ -233,3 +233,20 @@ Kommst du in ein Skigebiet und zeichnest noch nicht auf, erinnert dich MetaSnow 
 Wolkenschichten über ¦ Cloud layers above ¦ Couches nuageuses au-dessus de ¦ Strati nuvolosi sopra
 =Oben ( ¦ Top ( ¦ En haut ( ¦ In alto (
 · Unten ( ¦ · Bottom ( ¦ · En bas ( ¦ · In basso (
+⏰ Oben voraussichtlich frei ab ~ ¦ ⏰ Top expected to clear from ~ ¦ ⏰ En haut, dégagé prévu vers ~ ¦ ⏰ In alto previsto sereno dalle ~
+⏰ Oben heute wohl nicht mehr frei ¦ ⏰ Top probably won't clear today ¦ ⏰ En haut, sans doute plus dégagé aujourd’hui ¦ ⏰ In alto oggi probabilmente non si libera più
+🗺 Wolkenzone auf der Karte ¦ 🗺 Cloud zone on the map ¦ 🗺 Zone nuageuse sur la carte ¦ 🗺 Zona nuvolosa sulla mappa
+Euregio Tirol · Südtirol · Trentino (avalanche.report) ¦ Euregio Tyrol · South Tyrol · Trentino (avalanche.report) ¦ Euregio Tyrol · Tyrol du Sud · Trentin (avalanche.report) ¦ Euregio Tirolo · Alto Adige · Trentino (avalanche.report)
+Dein Standort wird gerade nicht geteilt. ¦ Your location isn't being shared right now. ¦ Ta position n’est pas partagée pour l’instant. ¦ La tua posizione al momento non è condivisa.
+Heute (bis Mitternacht) mit deinen Freunden teilen und das Ziel senden? ¦ Share it with your friends today (until midnight) and send the destination? ¦ La partager aujourd’hui (jusqu’à minuit) avec tes amis et envoyer la destination ? ¦ Condividerla oggi (fino a mezzanotte) con i tuoi amici e inviare la destinazione?
+☀️ Hier über den Wolken ¦ ☀️ Above the clouds here ¦ ☀️ Ici au-dessus des nuages ¦ ☀️ Qui sopra le nuvole
+🌤 Hier unter den Wolken – freie Sicht ¦ 🌤 Below the clouds here – clear view ¦ 🌤 Ici sous les nuages – vue dégagée ¦ 🌤 Qui sotto le nuvole – visibilità libera
+☁️ Hier im Nebel ¦ ☁️ In fog here ¦ ☁️ Ici dans le brouillard ¦ ☁️ Qui nella nebbia
+=Abfahrtzeit ¦ Run time ¦ Temps de descente ¦ Tempo in discesa
+=Pausen ¦ Breaks ¦ Pauses ¦ Pause
+=Aufstiegszeit ¦ Ascent time ¦ Temps de montée ¦ Tempo di salita
+Für diesen Wert gibt es noch keine Zahlen. Er wird ab den nächsten aufgezeichneten Skitagen mitgezählt. ¦ There are no numbers for this yet. It's counted from your next recorded ski days. ¦ Pas encore de chiffres pour cette valeur. Elle sera comptée à partir des prochaines journées enregistrées. ¦ Non ci sono ancora dati per questo valore. Verrà conteggiato dalle prossime giornate registrate.
+=ich ¦ me ¦ moi ¦ io
+=netto ¦ net ¦ net ¦ netto
+🌥 Keine Wolken auf Pistenhöhe – freie Sicht, darüber bedeckt ( ¦ 🌥 No clouds at slope level – clear view, overcast above ( ¦ 🌥 Pas de nuages à hauteur des pistes – vue dégagée, ciel couvert au-dessus ( ¦ 🌥 Nessuna nuvola all’altezza delle piste – visibilità libera, coperto sopra (
+🌥 Keine Wolken auf dieser Höhe – freie Sicht, darüber bedeckt ¦ 🌥 No clouds at this altitude – clear view, overcast above ¦ 🌥 Pas de nuages à cette altitude – vue dégagée, ciel couvert au-dessus ¦ 🌥 Nessuna nuvola a questa quota – visibilità libera, coperto sopra

@@ -84,6 +84,7 @@ private let NTX: [String: [String: String]] = [
             switch d["a"] as? String {
             case "apple": signIn()
             case "history": uploadHistory()
+            case "tab": NotificationCenter.default.post(name: .msGoTab, object: (d["t"] as? Int) ?? 1)   // Ski-Knopf in der Karte → nativer Tracker
             case "store":
                 if let a = d["api"] as? String, a.hasPrefix("https://") { ud.set(a, forKey: "ms_api") }
                 let t = (d["token"] as? String) ?? ""
