@@ -331,6 +331,8 @@ def main(path, seq=None, poly=None, land=None):
         raise SystemExit('zu wenige Treffer – Datei bleibt unverändert')
     d['huts'] = out
     d['hutsSrc'] = '© OpenStreetMap-Mitwirkende (ODbL)'
+    # Stand = neuester Datenstand (Pisten oder Hütten): die App lädt eine neue Datei nur, wenn ihr Stand neuer ist
+    d['date'] = max(d.get('date') or '', time.strftime('%Y-%m-%d', time.gmtime()))
     tmp = path + '.tmp'
     with gzip.open(tmp, 'wb', 9) as f:
         f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
