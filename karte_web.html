@@ -5923,7 +5923,7 @@ function meGo(){const f=ME.fix;if(!f)return;ME.camFirst=false;if(PHONE())sheet(f
 (async()=>{let ok=false;try{ok=localStorage.getItem('asr_meOK')==='1'}catch(e){}
  if(IS_APP&&window.__geoAuth!=null)ok=window.__geoAuth===3||window.__geoAuth===4;   // App: iOS-Freigabe entscheidet
  if(!ok&&!IS_APP)try{const q=await navigator.permissions.query({name:'geolocation'});ok=q.state==='granted'}catch(e){}
- if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart,meHead,rtCanReturn,pisteRetCheck,rtLocal,rtGraph,rtAttach,rtDijkstra,rtPrepElev,rtElev,planGo,planNet,planCam,planFit,terAt,terPrep,upBear,ub:()=>PLAN.ub,meLiftRide,lrWhy:()=>ME.lrWhy,hist:()=>ME.hist};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
+ if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart,meHead,rtCanReturn,pisteRetCheck,rtLocal,rtGraph,rtAttach,rtDijkstra,rtPrepElev,rtElev,planGo,planNet,planCam,planFit,terAt,terPrep,upBear,ub:()=>PLAN.ub,meLiftRide};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false}map.once('render',mkFresh);map.triggerRepaint()},0)});
@@ -6287,11 +6287,13 @@ function meLiftRide(ways){if(!ME.fix||Date.now()-ME.fix.t>30e3)return null;const
  const chord=rtHv(a.ll,z.ll),v=path/dt;if(v<1||v>10||chord<25)return null;
  const m=sp.reduce((x,y)=>x+y,0)/sp.length,cv=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/sp.length)/(m||1),straight=chord/(path||1);
  const za=rtElev(a.ll),zz=rtElev(z.ll),vz=(isFinite(za)&&isFinite(zz))?(zz-za)/dt:0;
- ME.lrWhy={n:H.length,dt,v,straight,cv,vz,za,zz};const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
+const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
  // Liftlinie in der Nähe aller Punkte
  const kx=111320*Math.cos(z.ll[1]*Math.PI/180),ky=110540;
  const segD=(p,g)=>{let b=1e9,bi=0,bt=0;for(let i=1;i<g.length;i++){const ax=(g[i-1].lon-p[0])*kx,ay=(g[i-1].lat-p[1])*ky,bx=(g[i].lon-p[0])*kx,by=(g[i].lat-p[1])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0,qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx,qy);if(d<b){b=d;bi=i;bt=t}}return [b,bi,bt]};
- let best=null;for(const w of ways){const t=w.tags||{};if(!t.aerialway||!w.geometry||w.geometry.length<2)continue;let s=0;for(const h of H)s+=segD(h.ll,w.geometry)[0];s/=H.length;if(s<35&&(!best||s<best.s))best={s,w}}
+ // ein Lift ist in OSM oft in viele Stücke geteilt → je Liftname alle Stücke zusammen betrachten
+ const G=new Map();for(const w of ways){const t=w.tags||{};if(!t.aerialway||!w.geometry||w.geometry.length<2||/station|pylon|goods/.test(t.aerialway))continue;const k=t.name||('#'+w.id);(G.get(k)||G.set(k,[]).get(k)).push(w)}
+ let best=null;for(const [,ws] of G){let s=0;for(const h of H){let m=1e9;for(const w of ws)m=Math.min(m,segD(h.ll,w.geometry)[0]);s+=m}s/=H.length;if(s<35&&(!best||s<best.s))best={s,w:ws[0]}}
  if(!best)return null;const t=best.w.tags;
  return {name:t.name||t['aerialway:name']||'',type:t.aerialway,down:!up,me:[z.ll[0],z.ll[1]],dir:[(z.ll[0]-a.ll[0])*kx,(z.ll[1]-a.ll[1])*ky]}}
 // Start im Lift: direkt mit dem nächsten Liftpunkt vorne verbinden (statt zur Piste darunter) – aussteigen kann man an jeder Station
