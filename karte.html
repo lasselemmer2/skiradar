@@ -3981,7 +3981,7 @@ function sunVis(){if(!map.getLayer('pistesun'))sunLayer();map.setLayoutProperty(
 // ---------- 📏 Schneehöhe als Heatmap im Skigebiet (nah heranzoomen) ----------
 // gleiche Rechnung wie „Tiefster Schnee“, aber flächig alle ~100 m über das ganze Gebiet (auch abseits der Pisten)
 const HEAT={gen:0,key:'',g:null};
-const HEATC=(()=>{const hx=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),A=[0,.5,.68,.76,.8,.84,.88];   // gleiche Farben wie die Schneehöhen-Fläche (weiß → blau → lila → pink)
+const HEATC=(()=>{const hx=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),A=[0,.6,.8,.85,.88,.9,.92];   // gleiche Farben wie die Schneehöhen-Fläche (weiß → blau → lila → pink)
  return [[0,[...hx(SNOW[1]),0]],...[5,25,50,90,140,220].map((v,k)=>[v,[...hx(SNOW[k+1]),A[k+1]]])]})();
 function heatCol(d){if(!(d>0))return [0,0,0,0];for(let k=1;k<HEATC.length;k++){const [a,ca]=HEATC[k-1],[b,cb]=HEATC[k];if(d<=b){const f=(d-a)/(b-a);return ca.map((v,i)=>v+(cb[i]-v)*f)}}return HEATC[HEATC.length-1][1]}
 function deepOn(){return !!($('deepOn')&&$('deepOn').checked)}
@@ -3989,7 +3989,7 @@ function heatLayer(){if(map.getSource('deepheat'))return;const cv=document.creat
  map.addSource('deepheat',{type:'image',url:cv.toDataURL(),coordinates:[[0,1],[1,1],[1,0],[0,0]]});
  const before=map.getLayer('pistes-case')?'pistes-case':undefined;
  map.addSource('deepheat-lbl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'deepheat',type:'raster',source:'deepheat',layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],11,.48,13,.58],'raster-resampling':'linear','raster-fade-duration':0}},before);
+ map.addLayer({id:'deepheat',type:'raster',source:'deepheat',layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],7,.78,11,.7,14,.6],'raster-resampling':'linear','raster-fade-duration':0}},before);
  map.addLayer({id:'deepheat-lbl',type:'symbol',source:'deepheat-lbl',minzoom:6.5,layout:{visibility:'none','text-field':['case',['==',['get','o'],0],['get','t'],['format',['get','t'],{},' cm',{'font-scale':.72}]],'text-font':WK_FONTB,'text-size':['interpolate',['linear'],['zoom'],11.5,10.5,14,13],'text-padding':['interpolate',['linear'],['zoom'],11.5,26,13,20,15,10],'symbol-sort-key':['get','o'],'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#1d1446','text-halo-color':'rgba(255,255,255,.92)','text-halo-width':1.6}});heatPlace()}
 // unter Höhenlinien, Höhenangaben, Gipfelnamen, Pisten & Liften legen – die Karte bleibt lesbar
 function heatPlace(){try{const L=map.getStyle().layers;let k=-1;const me=L.findIndex(l=>l.id==='deepheat');
