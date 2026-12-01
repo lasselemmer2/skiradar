@@ -5911,9 +5911,11 @@ function meGo(){const f=ME.fix;if(!f)return;ME.camFirst=false;if(PHONE())sheet(f
  if(ok)map.loaded()?meStart():map.once('load',meStart)})();
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
-map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}meFresh()},0)});
+map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false}map.once('render',mkFresh);map.triggerRepaint()},0)});
 // Nach einem Kameraflug steht der Punkt sonst noch an der Zwischenposition (Höhenmodell eingefroren) – neu setzen
-function meFresh(){if(ME.mk&&ME.mk._map)ME.mk.setLngLat(ME.mk.getLngLat())}map.on('idle',meFresh);
+function meFresh(){if(ME.mk&&ME.mk._map)ME.mk.setLngLat(ME.mk.getLngLat())}
+// alle Kartenmarker (Standort, A/B, Schilder) nach dem Auftauen der Geländehöhe neu setzen – sonst schweben sie im 3D-Bild über der richtigen Stelle
+function mkFresh(){try{(map._markers||[]).forEach(m=>{try{m._update()}catch(e){}})}catch(e){}meFresh()}map.on('idle',mkFresh);
 {let q=0;map.on('move',()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;meFresh()})})}
 function meCard(){const c=$('meCard');if(!ME.on||!ME.fix||ME.hide){c.style.display='none';return}const {lon,lat,alt,acc}=ME.fix;
  let el=alt;if(el==null||el<=0)el=absElev([lon,lat]);
