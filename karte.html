@@ -5720,11 +5720,11 @@ function pickPiste(x){if(!x)return;$('sugg').style.display='none';$('q').value=x
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,km=0;for(const g of lines){for(let i=0;i<g.length;i++){const [a,b]=g[i];if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;if(i)km+=rtHv(g[i-1],g[i])/1000}}
  // höchster Punkt = Start der Abfahrt (für Popup und „Route hierher“)
  let top=lines[0][0],tz=-1e9;for(const g of lines)for(const c of [g[0],g[g.length-1]]){const z=absElev(c);if(z!=null&&z>tz){tz=z;top=c}}
- const ph=PHONE();map.fitBounds([[x0,y0],[x1,y1]],{padding:{top:ph?150:90,bottom:ph?170:80,left:ph?40:60,right:ph?70:80},pitch:50,maxZoom:15.2,duration:1800,essential:true});
+ const ph=PHONE(),pbb=[[x0,y0],[x1,y1]];upBearAsync(pbb).then(ub=>{map.fitBounds(pbb,{padding:{top:ph?150:90,bottom:ph?170:80,left:ph?40:60,right:ph?70:80},bearing:ub!=null?ub:map.getBearing(),pitch:55,maxZoom:15.2,duration:1800,essential:true});
  map.once('moveend',()=>{if(PIX.pop)PIX.pop.remove();
   const html='<div class="pp"><h3><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:'+col+';border:1.5px solid #fff;margin-right:6px"></i><span class="notr">'+esc(x.n)+'</span></h3><div class="m">'+(x.d&&PDN[x.d]?PDN[x.d]+' · ':'')+km.toFixed(1).replace('.',',')+' km'+(x.ar?' · <span class="notr">'+esc(x.ar)+'</span>':'')+'</div><div class="wkBtns"><button class="btn on" id="piRoute">🧭 Route hierher</button></div></div>';
   PIX.pop=new maplibregl.Popup({maxWidth:'280px',offset:10}).setLngLat(top).setHTML(html).addTo(map);
-  const b=document.getElementById('piRoute');if(b)b.onclick=()=>{PIX.pop.remove();PIX.pop=null;rtSet('B',top,'⛷ '+x.n);if(!RT.A)msg('Tippe auf die Karte für den Start – oder unten auf 📍 Mein Standort.',4000)}})}
+  const b=document.getElementById('piRoute');if(b)b.onclick=()=>{PIX.pop.remove();PIX.pop=null;rtSet('B',top,'⛷ '+x.n);if(!RT.A)msg('Tippe auf die Karte für den Start – oder unten auf 📍 Mein Standort.',4000)}})})}
 function showSugg(){const q=norm($('q').value);if(!q){$('sugg').style.display='none';return}clearTimeout(SQ.t);if(q.length>=3)SQ.t=setTimeout(()=>osmAreaSearch(q),350);
  sugg=R.filter(r=>norm(r.n).includes(q)||norm(FLAG[r.c]).startsWith(q)).sort((a,b)=>norm(a.n).indexOf(q)-norm(b.n).indexOf(q)).slice(0,10);sel=0;
  SQ.hu=hutFind(q);SQ.pi=pisteFind(q);
@@ -5987,7 +5987,7 @@ function tourWire(b){
  b.querySelectorAll('[data-tgo]').forEach(x=>x.onclick=()=>{const t=TOUR.L[+x.dataset.tgo];if(!t.pts||t.pts.length<2)return;
   RT.A={ll:t.pts[0].ll,label:t.pts[0].label};RT.B={ll:t.pts[t.pts.length-1].ll,label:t.pts[t.pts.length-1].label};RT.V=t.pts.slice(1,-1).map(p=>({ll:p.ll,label:p.label}));if(t.lv)RT.level=t.lv;
   rtSync();RT.pick=null;map.getCanvas().style.cursor='';rtMarkers();rtUI();rtRun();t.on=true;tourSave()})}
-function tourFit(t){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of t.co)for(const [a,b] of c){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}if(x0<1e9)map.fitBounds([[x0,y0],[x1,y1]],{padding:PHONE()?{top:120,bottom:260,left:40,right:70}:80,pitch:45,maxZoom:15,duration:1500})}
+function tourFit(t){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of t.co)for(const [a,b] of c){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}if(x0<1e9){const tb=[[x0,y0],[x1,y1]];upBearAsync(tb).then(ub=>map.fitBounds(tb,{padding:PHONE()?{top:120,bottom:260,left:40,right:70}:80,bearing:ub!=null?ub:map.getBearing(),pitch:55,maxZoom:15,duration:1500}))}}
 function tourDraw(){try{const fc={type:'FeatureCollection',features:TOUR.L.filter(t=>t.on).flatMap(t=>t.co.map(c=>({type:'Feature',properties:{n:t.n},geometry:{type:'LineString',coordinates:c}})))};
  if(!map.getSource('tours')){map.addSource('tours',{type:'geojson',data:fc});const b=map.getLayer('trail-case')?'trail-case':map.getLayer('meAcc')?'meAcc':undefined;
   map.addLayer({id:'tours-case',type:'line',source:'tours',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],10,4,15,10]}},b);
@@ -6180,6 +6180,16 @@ function rtNearWay(ways,ll){const kx=111320*Math.cos(ll[1]*Math.PI/180),ky=11054
    if(i+1<G.length){const bx=(G[i+1].lon-ll[0])*kx,by=(G[i+1].lat-ll[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let f=L?-(ax*dx+ay*dy)/L:0;f=Math.max(0,Math.min(1,f));const px=ax+f*dx,py=ay+f*dy;d2=px*px+py*py}else d2=ax*ax+ay*ay;
    if(d2<bd){bd=d2;bk=k}}}
  return {d:Math.sqrt(bd),k:bk}}
+// Kamera „gegen den Berg“ wie auf einem Pistenplan: oben im Bild = bergauf. Hangrichtung aus dem Gelände (Ebene durch ein 9×9-Raster)
+function upBear(bb){const ex=Math.max(.012,(bb[1][0]-bb[0][0])*.3),ey=Math.max(.009,(bb[1][1]-bb[0][1])*.3),x0=bb[0][0]-ex,x1=bb[1][0]+ex,y0=bb[0][1]-ey,y1=bb[1][1]+ey;
+ const la0=(y0+y1)/2,kx=111320*Math.cos(la0*Math.PI/180),ky=110540,P=[];
+ for(let i=0;i<9;i++)for(let j=0;j<9;j++){const lo=x0+(x1-x0)*i/8,la=y0+(y1-y0)*j/8,h=terAt(lo,la,11);if(isFinite(h))P.push([(lo-x0)*kx,(la-y0)*ky,h])}
+ if(P.length<30)return null;let sx=0,sy=0,sz=0,n=P.length;for(const p of P){sx+=p[0];sy+=p[1];sz+=p[2]}sx/=n;sy/=n;sz/=n;
+ let xx=0,xy=0,yy=0,xz=0,yz=0;for(const [x,y,z] of P){const a=x-sx,b=y-sy,c=z-sz;xx+=a*a;xy+=a*b;yy+=b*b;xz+=a*c;yz+=b*c}
+ const D=xx*yy-xy*xy;if(Math.abs(D)<1e-6)return null;const gx=(xz*yy-yz*xy)/D,gy=(yz*xx-xz*xy)/D;
+ if(Math.hypot(gx,gy)<.04)return null;   // fast flach → Blickrichtung lassen
+ return Math.atan2(gx,gy)*180/Math.PI}
+async function upBearAsync(bb){try{const ok=await Promise.race([terPrep([bb[0][0]-.05,bb[0][1]-.04,bb[1][0]+.05,bb[1][1]+.04],11),new Promise(r=>setTimeout(()=>r(false),900))]);return ok?upBear(bb):upBear(bb)}catch(e){return null}}
 async function rtRun(){
  if(RT.pts.length<2)return;let out=$('rtOut');if(!out)return;out.innerHTML='<span class="rtSpin"></span> Berechne Route …';
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
@@ -6230,9 +6240,9 @@ async function rtRun(){
   const wide=(innerWidth-pad.left-pad.right)>(innerHeight-pad.top-pad.bottom);let br=wide?az-90:az;br=((br+540)%360)-180;
   const bb=[[Math.min(...all.map(c=>c[0])),Math.min(...all.map(c=>c[1]))],[Math.max(...all.map(c=>c[0])),Math.max(...all.map(c=>c[1]))]];
   const pt0=MOB.matches&&!LAND.matches?38:50;   // Handy: flacher, damit die Route den freien Bereich füllt statt in der Ferne zu liegen
-  try{map.fitBounds(bb,{padding:pad,bearing:br,maxZoom:14.5,pitch:pt0,duration:1200})}catch(e){}
+  upBearAsync(bb).then(ub=>{if(ub!=null)br=ub;try{map.fitBounds(bb,{padding:pad,bearing:br,maxZoom:14.5,pitch:Math.max(pt0,45),duration:1200})}catch(e){}});
   // Handy: Routenfenster ist erst nach dem Aufbau fertig groß → mit der echten Fensterkante nachjustieren, damit die Route nicht darunter verschwindet
-  if(MOB.matches&&!LAND.matches)setTimeout(()=>{const b2=$('routeBox').getBoundingClientRect();if(!b2.height||!RT.steps)return;const bot=Math.max(pad.bottom,innerHeight-b2.top+16);if(innerHeight-pad.top-bot<140)return;try{map.fitBounds(bb,{padding:{...pad,bottom:bot},bearing:br,maxZoom:14.5,pitch:pt0,duration:700})}catch(e){}},1300)}
+  if(MOB.matches&&!LAND.matches)setTimeout(()=>{const b2=$('routeBox').getBoundingClientRect();if(!b2.height||!RT.steps)return;const bot=Math.max(pad.bottom,innerHeight-b2.top+16);if(innerHeight-pad.top-bot<140)return;try{map.fitBounds(bb,{padding:{...pad,bottom:bot},bearing:br,maxZoom:14.5,pitch:Math.max(pt0,45),duration:700})}catch(e){}},1500)}
  const dn={novice:'grün',easy:'blau',intermediate:'rot',advanced:'schwarz',expert:'schwarz',freeride:'Skiroute'};
  const fm=s=>Math.round(s/60)+' min';
  setTimeout(()=>{const b=$('routeBox'),o=$('rtOut');if(b&&o)b.scrollTo({top:Math.max(0,o.offsetTop-60),behavior:'smooth'})},50);
