@@ -265,7 +265,8 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
 /* eigener Standort immer obenauf (über Hütten, Schildern, Pins) */
-.maplibregl-user-location-dot{z-index:60!important}.maplibregl-user-location-accuracy-circle{z-index:0!important}.meTop{z-index:60!important}
+.meTop{z-index:60!important}
+.meDot{width:24px;height:24px;z-index:60!important;pointer-events:none}.meDot i{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%}.meDot .meCore{background:#1a8cff;border:3.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 7px rgba(0,0,0,.55)}.meDot .meHalo{background:rgba(26,140,255,.4);animation:meP 2.2s ease-out infinite}@keyframes meP{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}.meDot.meFlash .meCore{animation:meF .5s ease-in-out 3}@keyframes meF{50%{transform:scale(1.45)}}
 .touch-only{display:none}@media(pointer:coarse){.touch-only{display:inline}.mouse-only{display:none}}
 @media(max-width:700px){
  #side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:80dvh;border-radius:20px 20px 0 0;border-bottom:0;padding:4px 14px calc(12px + env(safe-area-inset-bottom));overscroll-behavior:contain;transition:max-height .25s}
@@ -5712,7 +5713,7 @@ function pickPiste(x){if(!x)return;$('sugg').style.display='none';$('q').value=x
  if(!lines.length){map.flyTo({center:x.ll,zoom:14,pitch:55,duration:2000,essential:true});return}
  const col=PI_DOT[x.d]||'#8e44ad',fc={type:'FeatureCollection',features:lines.map(g=>({type:'Feature',properties:{c:col},geometry:{type:'LineString',coordinates:g}}))};
  if(!map.getSource('pisteHL')){map.addSource('pisteHL',{type:'geojson',data:fc});
-  map.addLayer({id:'pisteHL-glow',type:'line',source:'pisteHL',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffe14d','line-width':['interpolate',['linear'],['zoom'],11,10,15,22],'line-opacity':.55,'line-blur':4}});
+  map.addLayer({id:'pisteHL-glow',type:'line',source:'pisteHL',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffe14d','line-width':['interpolate',['linear'],['zoom'],11,14,15,30],'line-opacity':.8,'line-blur':3}});
   map.addLayer({id:'pisteHL-case',type:'line',source:'pisteHL',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,5,15,10]}});
   map.addLayer({id:'pisteHL',type:'line',source:'pisteHL',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,2.6,15,5.5]}})}
  else map.getSource('pisteHL').setData(fc);
@@ -5852,11 +5853,33 @@ document.addEventListener('click',e=>{if(Date.now()-(S.swT||0)<500&&!e.target.cl
 {const ro=new ResizeObserver(()=>{const de=document.documentElement.style;{const tr=$('time').getBoundingClientRect();de.setProperty('--tbd',(!MOB.matches&&tr.height>0?Math.max(0,innerHeight-tr.top):0)+'px')}de.setProperty('--tbh',($('time').getBoundingClientRect().bottom+8)+'px');de.setProperty('--sdb',$('side').getBoundingClientRect().bottom+'px');de.setProperty('--sheet',Math.max(0,innerHeight-$('side').offsetTop)+'px')});ro.observe($('time'));ro.observe($('side'));$('side').addEventListener('transitionend',()=>{const de=document.documentElement.style;de.setProperty('--sheet',Math.max(0,innerHeight-$('side').offsetTop)+'px')});addEventListener('resize',()=>ro.disconnect()||(ro.observe($('time')),ro.observe($('side'))))}
 
 // ---------- Eigener Standort (GPS) ----------
-const ME={on:false,fix:null,first:true};
-const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:20000,maximumAge:15000},trackUserLocation:true,showUserLocation:true,showAccuracyCircle:true,fitBoundsOptions:{maxZoom:13}});
-map.addControl(geoCtl,'top-right');
-// Standortpunkt nie abdunkeln, auch wenn MapLibre ihn im 3D-Gelände für verdeckt hält
-function meDotFront(){try{const m=geoCtl._userLocationDotMarker;if(m&&m.setOpacity)m.setOpacity('1','1');const e=m&&m.getElement&&m.getElement();if(e)e.style.zIndex='60'}catch(e){}}meDotFront();
+const ME={on:false,fix:null,first:true,watch:null,mk:null,want:false,hooks:[]};
+// Eigener Standortpunkt: läuft dauerhaft, sobald der Standort freigegeben ist – 📍 zoomt nur noch hin.
+// Eigenes Symbol (statt MapLibre-Punkt): groß, pulsierend, immer obenauf und im 3D-Gelände nie abgedunkelt.
+function meCircle(ll,m){const n=48,R=6378137,k=Math.PI/180,c=[];for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;c.push([ll[0]+m*Math.sin(a)/(R*Math.cos(ll[1]*k))/k,ll[1]+m*Math.cos(a)/R/k])}return {type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}}
+function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
+ if(!ME.mk){const el=document.createElement('div');el.className='meDot';el.innerHTML='<i class="meHalo"></i><i class="meCore"></i>';ME.mk=new maplibregl.Marker({element:el,anchor:'center',opacity:'1',opacityWhenCovered:'1'})}
+ ME.mk.setLngLat(ll);if(!ME.mk._map)ME.mk.addTo(map);
+ try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
+  if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
+  else map.getSource('meAcc').setData(fc)}catch(e){}}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now()};try{localStorage.setItem('asr_meOK','1')}catch(e){}
+ meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
+ if(ME.want){ME.want=false;meGo()}else meCard();ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
+function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
+ if(e&&e.code===1){if(ME.watch!=null){try{navigator.geolocation.clearWatch(ME.watch)}catch(x){}ME.watch=null}try{localStorage.removeItem('asr_meOK')}catch(x){}$('meBtn').classList.remove('on');if(ME.mk){ME.mk.remove();ME.mk=null}}
+ if(!asked)return;ME.want=false;ME.on=false;meCard();
+ const why=e&&e.code===1?(IS_APP?'Standortzugriff ist für MetaSnow aus. In den iPhone-Einstellungen › MetaSnow › Standort erlauben und nochmal 📍 tippen.':window.isSecureContext?'Standortzugriff wurde abgelehnt. In den Einstellungen (Safari → Website-Einstellungen → Standort bzw. Chrome → Website-Berechtigungen) erlauben und nochmal 📍 tippen.':'Der Browser gibt den Standort nur auf <b>https-Seiten</b> frei. Als lokal geöffnete Datei geht das auf dem Handy meist nicht.'):'Standort gerade nicht ermittelbar (kein GPS-Fix). Kurz ins Freie und nochmal 📍 tippen.';
+ msg('📍 '+why,9000)}
+function meStart(){if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
+ ME.watch=navigator.geolocation.watchPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}
+function meGo(){const f=ME.fix;if(!f)return;ME.on=true;ME.hide=false;meCard();if(PHONE())sheet(false);
+ map.flyTo({center:[f.lon,f.lat],zoom:Math.max(map.getZoom(),15),pitch:Math.min(Math.max(map.getPitch(),35),55),duration:1500,essential:true});
+ const el=ME.mk&&ME.mk.getElement();if(el){el.classList.remove('meFlash');void el.offsetWidth;el.classList.add('meFlash')}}
+// Freigabe schon erteilt (früher genutzt oder Browser meldet „granted“) → Punkt gleich beim Start zeigen, ohne die Karte zu bewegen
+(async()=>{let ok=false;try{ok=localStorage.getItem('asr_meOK')==='1'}catch(e){}
+ if(!ok&&!IS_APP)try{const q=await navigator.permissions.query({name:'geolocation'});ok=q.state==='granted'}catch(e){}
+ if(ok)map.loaded()?meStart():map.once('load',meStart)})();
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}},0)});
@@ -5872,19 +5895,13 @@ function meCard(){const c=$('meCard');if(!ME.on||!ME.fix||ME.hide){c.style.displ
  $('meHome').onclick=()=>applyHome({name:'Mein Standort',lon,lat});hutMeWire(c);
  $('meX').onclick=e=>{e.stopPropagation();ME.hide=true;c.style.display='none'};   // nur das Fenster zu – der Standortpunkt bleibt; 📍 holt es wieder
  if(near)$('meRes').onclick=()=>{if(typeof openPopup==='function')openPopup(near[0]);map.flyTo({center:[near[0].lon,near[0].lat],zoom:11.5,pitch:62})}}
-geoCtl.on('geolocate',p=>{meDotFront();const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now()};$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;msg('')}meCard()});
-geoCtl.on('error',e=>{$('meBtn').classList.remove('busy','on');ME.on=false;meCard();
- const why=e&&e.code===1?(window.isSecureContext?'Standortzugriff wurde abgelehnt. In den Einstellungen (Safari → Website-Einstellungen → Standort bzw. Chrome → Website-Berechtigungen) erlauben und nochmal 📍 tippen.':'Der Browser gibt den Standort nur auf <b>https-Seiten</b> frei. Als lokal geöffnete Datei geht das auf dem Handy meist nicht.'):'Standort gerade nicht ermittelbar (kein GPS-Fix). Kurz ins Freie und nochmal 📍 tippen.';
- msg('📍 '+why,9000)});
-geoCtl.on('trackuserlocationend',()=>{$('meBtn').classList.remove('on')});
-geoCtl.on('trackuserlocationstart',()=>{$('meBtn').classList.add('on')});
 $('meBtn').onclick=()=>{
  if(!('geolocation' in navigator)){msg('📍 Dieser Browser kann keinen Standort liefern.',6000);return}
- if(!window.isSecureContext){msg('📍 Standort geht nur, wenn die Karte über eine <b>https-Adresse</b> geöffnet wird, nicht als lokale Datei.',9000);return}
+ if(!IS_APP&&!window.isSecureContext){msg('📍 Standort geht nur, wenn die Karte über eine <b>https-Adresse</b> geöffnet wird, nicht als lokale Datei.',9000);return}
  ME.hide=false;
- if(ME.on&&ME.fix){meCard();map.flyTo({center:[ME.fix.lon,ME.fix.lat],zoom:Math.max(map.getZoom(),12.5),pitch:60});return}
- ME.on=true;$('meBtn').classList.add('busy');msg('📍 Suche deinen Standort …',4000);if(PHONE())sheet(false);
- if(geoCtl.trigger()===false){$('meBtn').classList.remove('busy');msg('📍 Standort konnte nicht gestartet werden.',6000)}};
+ if(ME.fix&&Date.now()-ME.fix.t<3*60e3){meGo();return}
+ ME.want=true;$('meBtn').classList.add('busy');msg('📍 Suche deinen Standort …',4000);if(PHONE())sheet(false);
+ if(ME.watch==null)meStart();else navigator.geolocation.getCurrentPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
 $('meCard').addEventListener('dblclick',()=>{ME.on=false;meCard()});
 // ---------- Pisten-Routing: von A nach B (mit Zwischenstopps) über Pisten und Lifte ----------
 try{const o=JSON.parse(localStorage.getItem('asr_rt')||'{}');window.__RTO=o}catch(e){window.__RTO={}}
@@ -6278,7 +6295,7 @@ function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
  const last=RT.steps[RT.steps.length-1],goal=last.coords[last.coords.length-1],dg=rtHv(me,goal);
  if(dg<60)frDestEnd();nb.innerHTML=(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
  $('nbVo')&&($('nbVo').onclick=()=>{VO.on=!VO.on;try{localStorage.setItem('asr_voice',VO.on?'1':'0')}catch(e){}if(!VO.on&&'speechSynthesis' in window)speechSynthesis.cancel();else voSay(VL().start.trim());rtNavUpdate()});$('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose()}
-geoCtl.on('geolocate',()=>rtNavUpdate());
+ME.hooks.push(()=>rtNavUpdate());
 
 // ======================= Screenshot-Szenen für den App Store (ruft nur die Debug-App im Screenshot-Modus auf) =======================
 window.__shotDbg=t=>{let d=document.getElementById('shotDbg');if(!d){d=document.createElement('div');d.id='shotDbg';d.style.cssText='position:fixed;left:8px;right:8px;top:120px;z-index:99999;background:#b00;color:#fff;font:12px monospace;padding:6px;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=t+'\n'};
