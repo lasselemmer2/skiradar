@@ -458,3 +458,7 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Heute live teilen? ¦ Share live today? ¦ Partager en direct aujourd'hui ? ¦ Condividere in diretta oggi?
 =Dafür wird jetzt dein Tracker angeschaltet. Freunde sehen dich nur, solange er läuft – um Mitternacht ist Teilen wieder aus. ¦ Your tracker will be switched on now. Friends only see you while it is running – sharing switches off at midnight. ¦ Ton tracker va être activé maintenant. Tes amis ne te voient que tant qu'il tourne – le partage s'arrête à minuit. ¦ Il tracker verrà acceso ora. Gli amici ti vedono solo finché è attivo – a mezzanotte la condivisione si spegne.
 =Tracker läuft – deine Freunde sehen dich jetzt live. ¦ Tracker running – your friends can now see you live. ¦ Tracker actif – tes amis te voient maintenant en direct. ¦ Tracker attivo – ora i tuoi amici ti vedono in diretta.
+=Stand ¦ as of ¦ état ¦ aggiornato
+=zeigt den aktuellen Stand, nicht die gewählte Zeit ¦ shows the current state, not the selected time ¦ montre l'état actuel, pas l'heure choisie ¦ mostra lo stato attuale, non l'ora scelta
+=lädt … ¦ loading … ¦ chargement … ¦ caricamento …
+=Schneefeld lädt nicht – Internet an? ¦ snow map not loading – internet on? ¦ la carte de neige ne se charge pas – internet activé ? ¦ la mappa neve non si carica – internet attivo?
