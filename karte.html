@@ -5892,8 +5892,9 @@ function meNavDir(){const f=ME.fix;if(!f)return null;if(f.sp!=null&&f.sp>2.2&&f.
  return null}
 function meCam(first){const f=ME.fix;if(!f||!ME.follow)return;const nav=RT.nav&&RT.steps&&RT.steps.length,ph=PHONE();
  const o={center:[f.lon,f.lat],duration:first?1500:950,essential:true};
- if(nav){o.pitch=60;if(first)o.zoom=16.2;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,ph?Math.round(innerHeight*.16):60]}
- else{o.offset=[0,ph?-110:-60];if(first)o.zoom=Math.max(map.getZoom(),15)}
+ const nb=$('navBar'),top=nav&&nb&&nb.offsetParent?nb.getBoundingClientRect().bottom+8:70,sd=$('side').getBoundingClientRect(),bot=ph&&sd.top>0?Math.max(0,innerHeight-sd.top)+70:40,vis=Math.max(120,innerHeight-top-bot);
+ if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.7-innerHeight/2)]}
+ else{o.offset=[0,Math.round(top+vis*.42-innerHeight/2)];if(first)o.zoom=Math.max(map.getZoom(),15)}
  if(first){ME.flyUntil=Date.now()+o.duration+150;map.flyTo(o)}else map.easeTo(o)}
 map.on('movestart',e=>{if(e&&e.originalEvent&&ME.follow&&Date.now()>ME.flyUntil){ME.follow=false;meFollowUI()}});
 function meStart(){meCompass();if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
@@ -5913,6 +5914,7 @@ function meGo(){const f=ME.fix;if(!f)return;ME.camFirst=false;if(PHONE())sheet(f
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}meFresh()},0)});
 // Nach einem Kameraflug steht der Punkt sonst noch an der Zwischenposition (Höhenmodell eingefroren) – neu setzen
 function meFresh(){if(ME.mk&&ME.mk._map)ME.mk.setLngLat(ME.mk.getLngLat())}map.on('idle',meFresh);
+{let q=0;map.on('move',()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;meFresh()})})}
 function meCard(){const c=$('meCard');if(!ME.on||!ME.fix||ME.hide){c.style.display='none';return}const {lon,lat,alt,acc}=ME.fix;
  let el=alt;if(el==null||el<=0)el=absElev([lon,lat]);
  const hv=(a,b,c,d)=>{const k=Math.PI/180,x=Math.sin((c-a)*k/2)**2+Math.cos(a*k)*Math.cos(c*k)*Math.sin((d-b)*k/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -6352,8 +6354,8 @@ function voUpdate(bi,me,bd,dg){const S_=RT.steps,L=VL();if(!VO.on||!S_.length)re
  if(de<170&&de>25){VO.pre=bi;const m=de<80?50:de<130?100:150,t=voStep(nx,cur);voSay(L.in.replace('{m}',m)+t.charAt(0).toLowerCase()+t.slice(1))}}
 function rtNav(on){RT.nav=on;VO.last=-1;VO.pre=-1;VO.goal=false;if(!on&&'speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}document.body.classList.toggle('navon',on);const nb=$('rtNavBtn');if(nb)nb.textContent=on?'■ Navigation beenden':'▶ Navigation starten';
  $('navBar').style.display=on?'block':'none';
- if(on){if(MOB.matches)$('routeBox').style.display='none';if(PHONE())sheet(false);ME.on=false;meCard();ME.follow=true;meFollowUI();
-  if(ME.fix&&Date.now()-ME.fix.t<3*60e3)meCam(true);else{ME.camFirst=true;meStart();try{navigator.geolocation.getCurrentPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){}}
+ if(on){if(MOB.matches)$('routeBox').style.display='none';if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.on=false;meCard();ME.follow=true;meFollowUI();
+  if(ME.fix&&Date.now()-ME.fix.t<3*60e3){ME.flyUntil=Date.now()+2200;setTimeout(()=>meCam(true),450)}else{ME.camFirst=true;meStart();try{navigator.geolocation.getCurrentPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){}}
   rtNavUpdate()}
  else{ME.follow=false;meFollowUI();try{map.easeTo({pitch:Math.min(map.getPitch(),55),duration:600})}catch(e){}}}
 function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
