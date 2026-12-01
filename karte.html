@@ -6488,7 +6488,7 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
    for(let k=1;k<16;k++){const t=k/16,x=cx+(px-cx)*t,y=cy+(py-cy)*t,h=cz+(pz-cz)*t,tz=el([cen.lng+x/kx,cen.lat+y/ky]);if(tz!=null&&tz*ex>h+8){occ=true;break}}if(!occ)vis++}
   const fr=S.length?vis/S.length:1,al=ub==null?0:Math.cos((b-ub)*Math.PI/180);
   // sichtbar (keine Piste hinterm Grat) > bergauf ausgerichtet > Gebiet groß im Bild > eher schräg (3D-Gefühl)
-  const sc=fr*100+al*14+zoom*9+(pt-35)*.2;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
+  const sc=fr*100+al*30+zoom*6+(pt-35)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
  if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
