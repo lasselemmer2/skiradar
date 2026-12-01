@@ -6157,6 +6157,8 @@ function pName(n,ref,pre){n=n||'';ref=ref?String(ref).trim():'';if(!ref)return n
 function rtGraph(ways,maxRank,free,WL=200){
  const N=new Map(),adj=new Map(),LM=new Set();const node=(id,ll)=>{if(!N.has(id)){N.set(id,ll);adj.set(id,[])}return id};
  const edge=(a,b,cost,info)=>adj.get(a).push([b,cost,info]);
+ // Lifte, die in OpenStreetMap in viele Stücke zerlegt sind (z. B. Standseilbahnen): Wartezeit nur beim Einsteigen am Anfang der Kette, nicht an jeder Nahtstelle
+ const LJ=new Set();{const cnt=new Map();for(const w of ways){const t=w.tags||{};if(!t.aerialway)continue;const k=t.aerialway+'|'+(t.name||t.ref||'');for(const id of [w.nodes[0],w.nodes[w.nodes.length-1]]){const kk=k+'#'+id;cnt.set(kk,(cnt.get(kk)||0)+1)}}for(const [kk,c] of cnt)if(c>1)LJ.add(+kk.split('#')[1])}
  for(const w of ways){const t=w.tags||{};const isL=!!t.aerialway;const ll=w.geometry.map(p=>[p.lon,p.lat]);w.nodes.forEach((id,i)=>node(id,ll[i]));
   let len=0;for(let i=1;i<ll.length;i++)len+=rtHv(ll[i-1],ll[i]);
   const e0=rtElev(ll[0]),e1=rtElev(ll[ll.length-1]);const dz=e0!=null&&e1!=null?e1-e0:null;
@@ -6166,8 +6168,8 @@ function rtGraph(ways,maxRank,free,WL=200){
    const seq=up?w.nodes:[...w.nodes].reverse();const llq=up?ll:[...ll].reverse();
    // Lift nur ganz: Einstieg unten, Ausstieg oben (kein Aussteigen an Stützen/Zwischenpunkten)
    for(let i=1;i<seq.length-1;i++)LM.add(seq[i]);
-   const tot=len;edge(seq[0],seq[seq.length-1],tot/L[0]+L[1],{...info,len:tot,geom:llq});
-   if(['gondola','cable_car','funicular','mixed_lift'].includes(t.aerialway))edge(seq[seq.length-1],seq[0],tot/L[0]+L[1]+60,{...info,len:tot,down:true,geom:[...llq].reverse()})
+   const tot=len,s0=seq[0],s1=seq[seq.length-1];edge(s0,s1,tot/L[0]+(LJ.has(s0)?0:L[1]),{...info,len:tot,geom:llq});
+   if(['gondola','cable_car','funicular','mixed_lift'].includes(t.aerialway))edge(s1,s0,tot/L[0]+(LJ.has(s1)?0:L[1]+60),{...info,len:tot,down:true,geom:[...llq].reverse()})
   }else if(t['piste:type']==='nordic'){
    // Langlaufloipe (klassisch/Skating): in beide Richtungen, ~15 km/h flach, bergauf langsamer
    if(!RT.nordic)continue;const info={w:w.id,kind:'nordic',name:pName(t['piste:name']||t.name,t['piste:ref']||t.ref,'Loipe'),diff:'nordic',dz:Math.abs(dz||0)};
