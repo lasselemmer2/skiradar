@@ -5874,7 +5874,7 @@ function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
 function meStart(){if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
  ME.watch=navigator.geolocation.watchPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}
 function meGo(){const f=ME.fix;if(!f)return;ME.on=true;ME.hide=false;meCard();if(PHONE())sheet(false);
- map.flyTo({center:[f.lon,f.lat],zoom:Math.max(map.getZoom(),15),pitch:Math.min(Math.max(map.getPitch(),35),55),duration:1500,essential:true});
+ map.flyTo({center:[f.lon,f.lat],offset:[0,PHONE()?-110:-60],zoom:Math.max(map.getZoom(),15),pitch:Math.min(Math.max(map.getPitch(),35),55),duration:1500,essential:true});
  const el=ME.mk&&ME.mk.getElement();if(el){el.classList.remove('meFlash');void el.offsetWidth;el.classList.add('meFlash')}}
 // Freigabe schon erteilt (früher genutzt oder Browser meldet „granted“) → Punkt gleich beim Start zeigen, ohne die Karte zu bewegen
 (async()=>{let ok=false;try{ok=localStorage.getItem('asr_meOK')==='1'}catch(e){}
@@ -5882,7 +5882,9 @@ function meGo(){const f=ME.fix;if(!f)return;ME.on=true;ME.hide=false;meCard();if
  if(ok)map.loaded()?meStart():map.once('load',meStart)})();
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
-map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}},0)});
+map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}meFresh()},0)});
+// Nach einem Kameraflug steht der Punkt sonst noch an der Zwischenposition (Höhenmodell eingefroren) – neu setzen
+function meFresh(){if(ME.mk&&ME.mk._map)ME.mk.setLngLat(ME.mk.getLngLat())}map.on('idle',meFresh);
 function meCard(){const c=$('meCard');if(!ME.on||!ME.fix||ME.hide){c.style.display='none';return}const {lon,lat,alt,acc}=ME.fix;
  let el=alt;if(el==null)el=absElev([lon,lat]);
  const hv=(a,b,c,d)=>{const k=Math.PI/180,x=Math.sin((c-a)*k/2)**2+Math.cos(a*k)*Math.cos(c*k)*Math.sin((d-b)*k/2)**2;return 12742*Math.asin(Math.sqrt(x))};
