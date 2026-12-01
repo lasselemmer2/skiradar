@@ -4,8 +4,9 @@
 Gleiche Rechnung wie früher in der App, nur einmal zentral für die ganzen Alpen auf ca. 200 m:
  1. Messstationen der letzten 48 h (stationen.json) = Ground Truth; je Station ein örtlicher Höhengradient
     (Regression über Nachbarstationen bis 40 km, 2–25 cm je 100 m, Standard 4 cm je 100 m).
- 2. Je Rasterpunkt: bis 14 nächste Stationen (≤ 60 km), Messwert + Gradient × Höhenunterschied (±1500 m),
-    Gewicht 1/√(d²+1) / (1+|Δh|/200 m). Kreuzvalidierung 1.12.2026: Ø 9 cm daneben (nur nächste Station: Ø 20 cm).
+ 2. Je Rasterpunkt: bis 14 nächste Stationen (≤ 100 km), Messwert + Gradient × Höhenunterschied (±1500 m),
+    Gewicht 1/(d²+0,25 km²) / (1+|Δh|/200 m) – an einer Station gilt praktisch ihr Messwert.
+    Kreuzvalidierung 1.12.2026 (578 Stationen): Ø 9,0 cm daneben (nur nächste Station: Ø 20 cm).
  3. Hang & Sonne: Schmelze der letzten 5 Tage auf genau diesem Hang minus Schmelze im flachen Messfeld
     (Temperatur, Niederschlag, Sonnenscheindauer des nächsten Wetterpunkts, Sonnenstand stündlich).
  4. Sehr steil: > 38° × 0,85, > 48° × 0,5.
@@ -161,13 +162,13 @@ def main():
         lat = LAT1 - (np.arange(jj.start, jj.stop) + .5) / NY
         LON, LAT = np.meshgrid(lon, lat); P = KM(LON.ravel(), LAT.ravel())
         Z = z[jj].ravel().astype(np.float64)
-        dk, ix = tree.query(P, k=14, distance_upper_bound=60)
+        dk, ix = tree.query(P, k=14, distance_upper_bound=100)
         ok = np.isfinite(dk); ixc = np.where(ok, ix, 0)
         # echte Entfernung mit örtlichem cos (wie in der App)
         cl = np.cos(np.radians(LAT.ravel()))[:, None]
         dkr = np.hypot((S[ixc, 0] - LON.ravel()[:, None]) * 111.3 * cl, (S[ixc, 1] - LAT.ravel()[:, None]) * 111.3)
         dzs = Z[:, None] - S[ixc, 2]
-        w = np.where(ok, 1 / np.sqrt(dkr ** 2 + 1) / (1 + np.abs(dzs) / 200), 0)
+        w = np.where(ok, 1 / (dkr ** 2 + .25) / (1 + np.abs(dzs) / 200), 0)   # an der Station zählt deren Messwert
         v = np.maximum(0, S[ixc, 3] + g[ixc] * np.clip(dzs, -1500, 1500))
         sw = w.sum(1); base = np.where(sw > 0, (w * v).sum(1) / np.where(sw > 0, sw, 1), np.nan)
         d = base.copy()
