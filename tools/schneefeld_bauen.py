@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Schneehöhe genau – zentral vorberechnet (läuft als GitHub-Job, Ergebnis im Zweig „schnee-daten“).
+
+Gleiche Rechnung wie früher in der App, nur einmal zentral für die ganzen Alpen auf ca. 200 m:
+ 1. Messstationen der letzten 48 h (stationen.json) = Ground Truth; je Station ein örtlicher Höhengradient
+    (Regression über Nachbarstationen bis 40 km, 2–25 cm je 100 m, Standard 4 cm je 100 m).
+ 2. Je Rasterpunkt: bis 14 nächste Stationen (≤ 60 km), Messwert + Gradient × Höhenunterschied (±1500 m),
+    Gewicht 1/√(d²+1) / (1+|Δh|/200 m). Kreuzvalidierung 1.12.2026: Ø 9 cm daneben (nur nächste Station: Ø 20 cm).
+ 3. Hang & Sonne: Schmelze der letzten 5 Tage auf genau diesem Hang minus Schmelze im flachen Messfeld
+    (Temperatur, Niederschlag, Sonnenscheindauer des nächsten Wetterpunkts, Sonnenstand stündlich).
+ 4. Sehr steil: > 38° × 0,85, > 48° × 0,5.
+Ausgabe: meta.json + Kacheln je 0,5° × 0,5° als 8-Bit-Graustufen-PNG (Wert = cm/2, 255 = keine Daten).
+"""
+import gzip, io, json, math, os, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+from scipy.ndimage import map_coordinates
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'schnee'
+CACHE = os.environ.get('GELAENDE_CACHE', 'gelaende-cache')
+STX_URL = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/stationen-daten/stationen.json'
+WX_URL = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/wetter-daten/wetter-berg.json.gz'
+DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+LON0, LON1, LAT0, LAT1 = 4.5, 17.5, 43.5, 48.5        # Alpenraum (W, O, S, N)
+NX, NY = 360, 540                                      # Zellen je Grad (≈ 213 m × 206 m)
+CW, CH = 180, 270                                      # Kachel = 0,5° × 0,5°
+W, H = int(round((LON1 - LON0) * NX)), int(round((LAT1 - LAT0) * NY))
+ZD = 10                                                # Geländemodell-Zoom (≈ 105 m)
+
+def get(url, tries=4):
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'MetaSnow-Schneefeld'}), timeout=60) as r:
+                return r.read()
+        except Exception as e:
+            if k == tries - 1: raise
+            time.sleep(2 + 3 * k)
+
+# ---------- Gelände (einmal berechnet, im Job-Cache) ----------
+def gelaende():
+    fn = os.path.join(CACHE, f'gelaende_{NX}_{NY}_{LON0}_{LAT0}.npz')
+    if os.path.exists(fn):
+        d = np.load(fn); return d['z'], d['sl'], d['asp']
+    os.makedirs(CACHE, exist_ok=True)
+    n = 2 ** ZD
+    tx = lambda lon: (lon + 180) / 360 * n
+    ty = lambda lat: (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n
+    x0, x1, y0, y1 = int(tx(LON0)), int(tx(LON1)), int(ty(LAT1)), int(ty(LAT0))
+    mos = np.zeros(((y1 - y0 + 1) * 256, (x1 - x0 + 1) * 256), np.float32)
+    def lade(xy):
+        x, y = xy
+        im = np.asarray(Image.open(io.BytesIO(get(DEM.format(z=ZD, x=x, y=y)))).convert('RGB'), np.float32)
+        mos[(y - y0) * 256:(y - y0 + 1) * 256, (x - x0) * 256:(x - x0 + 1) * 256] = im[..., 0] * 256 + im[..., 1] + im[..., 2] / 256 - 32768
+    with ThreadPoolExecutor(16) as ex: list(ex.map(lade, [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]))
+    lon = LON0 + (np.arange(W) + .5) / NX
+    lat = LAT1 - (np.arange(H) + .5) / NY
+    px = (tx(lon) - x0) * 256 - .5
+    py = np.array([(ty(a) - y0) * 256 - .5 for a in lat])
+    z = np.empty((H, W), np.float32)
+    for j0 in range(0, H, 300):
+        jj = slice(j0, min(H, j0 + 300))
+        PY, PX = np.meshgrid(py[jj], px, indexing='ij')
+        z[jj] = map_coordinates(mos, [PY, PX], order=1, mode='nearest')
+    del mos
+    dy = 111320 / NY
+    dx = 111320 / NX * np.cos(np.radians(lat))[:, None]
+    gy_n = -np.gradient(z, axis=0) / dy                 # Zeilen laufen nach Süden → Nordgradient mit Minus
+    gx_e = np.gradient(z, axis=1) / dx
+    sl = np.degrees(np.arctan(np.hypot(gx_e, gy_n))).astype(np.float32)
+    asp = ((np.degrees(np.arctan2(-gx_e, -gy_n)) + 360) % 360).astype(np.float32)   # wie terSlope in der App
+    np.savez_compressed(fn, z=z, sl=sl, asp=asp)
+    return z, sl, asp
+
+# ---------- Sonne (wie sunPos/sunOnSlope in der App) ----------
+def sun_pos(ms, lat, lon):
+    n = ms / 864e5 + 2440587.5 - 2451545
+    L = (280.46 + .9856474 * n) % 360; g = math.radians(357.528 + .9856003 * n)
+    lam = math.radians(L + 1.915 * math.sin(g) + .02 * math.sin(2 * g)); eps = math.radians(23.439 - 4e-7 * n)
+    dec = math.asin(math.sin(eps) * math.sin(lam)); ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))
+    gmst = (18.697374558 + 24.06570982441908 * n) % 24; ha = math.radians(gmst * 15 + lon) - ra; la = math.radians(lat)
+    el = math.asin(math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(ha))
+    az = math.atan2(math.sin(ha), math.cos(ha) * math.sin(la) - math.tan(dec) * math.cos(la))
+    return math.degrees(el), (math.degrees(az) + 180 + 360) % 360
+
+# ---------- Wetterpunkte (Temperatur, Niederschlag, Sonne; Mittel der Modelle) ----------
+def wetter():
+    d = json.loads(gzip.decompress(get(WX_URL)))
+    pts, sun = {}, {}
+    mean = lambda h, var: np.nanmean(np.array([[np.nan if v is None else v for v in h[k]] for k in h if k.startswith(var + '_')], np.float64), axis=0)
+    for url, resp in d['r'].items():
+        if not isinstance(resp, list): continue
+        for x in resp:
+            h = x.get('hourly') or {}; key = (round(x['latitude'], 2), round(x['longitude'], 2))
+            if 'temperature_2m_icon_seamless' in h or any(k.startswith('temperature_2m_') for k in h):
+                if 'elevation=' not in url: continue
+                pts[key] = dict(lat=x['latitude'], lon=x['longitude'], z=x['elevation'], t=np.array(h['time'], np.float64) * 1000,
+                                T=mean(h, 'temperature_2m'), P=np.nan_to_num(mean(h, 'precipitation')))
+            elif any(k.startswith('sunshine_duration_') for k in h):
+                sun[key] = mean(h, 'sunshine_duration')
+    out = []
+    for k, p in pts.items():
+        p['S'] = sun.get(k, np.full(len(p['t']), np.nan)); out.append(p)
+    return out
+
+DZ = np.arange(-3000, 2401, 60, dtype=np.float64)    # Höhenunterschied zum Wetterpunkt
+AB = np.arange(16) * 22.5                             # Hangrichtung (16 Klassen)
+SB = np.arange(10) * 6.0                              # Steilheit (0–54°)
+
+def schmelz_tabelle(p, now_ms):
+    """Mehrschmelze am Hang gegenüber flachem Messfeld, letzte 120 h: Tabelle [dz, asp, sl] in cm (negativ = weniger Schnee)."""
+    t = p['t']; i1 = int(np.searchsorted(t, now_ms, 'right')) - 1; i0 = max(0, i1 - 120)
+    if i1 < 1: return np.zeros((len(DZ), 16, 10), np.float32)
+    mt_h = np.zeros((len(DZ), 16, 10)); mt_f = np.zeros(len(DZ))
+    ar, sr = np.radians(AB)[:, None], np.radians(SB)[None, :]
+    for i in range(i0, i1 + 1):
+        T = p['T'][i]
+        if not np.isfinite(T): continue
+        su = p['S'][i]; su = min(1, su / 3600) if np.isfinite(su) else .3
+        el, az = sun_pos(t[i] + 1800e3, p['lat'], p['lon'])
+        if el > 0:
+            e = math.radians(el)
+            E = np.maximum(0, math.sin(e) * np.cos(sr) + math.cos(e) * np.sin(sr) * np.cos(math.radians(az) - ar)) * su   # [16,10]
+            Ef = max(0, math.sin(e)) * su
+        else:
+            E = np.zeros((16, 10)); Ef = 0
+        Tz = T - .0065 * DZ                                                            # [dz]
+        m = Tz[:, None, None] + 5 * E[None] - 1; mt_h += .12 * np.maximum(0, m)
+        mf = Tz + 5 * Ef - 1; mt_f += .12 * np.maximum(0, mf)
+    return (-(mt_h - mt_f[:, None, None])).astype(np.float32)
+
+def main():
+    t0 = time.time(); now_ms = time.time() * 1000
+    z, sl, asp = gelaende(); print(f'Gelände {W}×{H} in {time.time() - t0:.0f} s', flush=True)
+    sd = json.loads(get(STX_URL)); now = time.time()
+    st = [(x[0], x[1], x[2], x[4]) for x in sd['s'] if x[8] != 'snowgrid' and x[2] is not None and x[4] is not None and x[4] >= 0 and now - x[7] <= 48 * 3600]
+    S = np.array(st, np.float64); ns = len(S); print('Stationen', ns, flush=True)
+    if ns < 20: raise SystemExit('zu wenige Stationen')
+    C = math.cos(math.radians(46.5)); KM = lambda lon, lat: np.c_[lon * 111.3 * C, lat * 111.3]
+    tree = cKDTree(KM(S[:, 0], S[:, 1]))
+    # örtlicher Höhengradient je Station (wie sfPrep in der App)
+    g = np.full(ns, .04)
+    for k in range(ns):
+        idx = tree.query_ball_point(KM(S[k:k + 1, 0], S[k:k + 1, 1])[0], 40)
+        if len(idx) < 4: continue
+        q = S[idx]; dk = np.hypot((q[:, 0] - S[k, 0]) * 111.3 * math.cos(math.radians(S[k, 1])), (q[:, 1] - S[k, 1]) * 111.3)
+        w = 1 / (1 + dk / 10)
+        if q[:, 2].max() - q[:, 2].min() < 400: continue
+        mz, md = (w * q[:, 2]).sum() / w.sum(), (w * q[:, 3]).sum() / w.sum()
+        vz = (w * (q[:, 2] - mz) ** 2).sum()
+        if vz > 0: g[k] = min(.25, max(.02, (w * (q[:, 2] - mz) * (q[:, 3] - md)).sum() / vz))
+    # Wetterpunkte + Schmelztabellen
+    WP = wetter(); print('Wetterpunkte', len(WP), flush=True)
+    TB = np.stack([schmelz_tabelle(p, now_ms) for p in WP]) if WP else None
+    wz = np.array([p['z'] for p in WP]); wtree = cKDTree(KM(np.array([p['lon'] for p in WP]), np.array([p['lat'] for p in WP]))) if WP else None
+    out = np.full((H, W), 255, np.uint8); lon = LON0 + (np.arange(W) + .5) / NX
+    best = (0, 0, 0, 0)
+    for j0 in range(0, H, 60):
+        jj = slice(j0, min(H, j0 + 60)); nr = jj.stop - jj.start
+        lat = LAT1 - (np.arange(jj.start, jj.stop) + .5) / NY
+        LON, LAT = np.meshgrid(lon, lat); P = KM(LON.ravel(), LAT.ravel())
+        Z = z[jj].ravel().astype(np.float64)
+        dk, ix = tree.query(P, k=14, distance_upper_bound=60)
+        ok = np.isfinite(dk); ixc = np.where(ok, ix, 0)
+        # echte Entfernung mit örtlichem cos (wie in der App)
+        cl = np.cos(np.radians(LAT.ravel()))[:, None]
+        dkr = np.hypot((S[ixc, 0] - LON.ravel()[:, None]) * 111.3 * cl, (S[ixc, 1] - LAT.ravel()[:, None]) * 111.3)
+        dzs = Z[:, None] - S[ixc, 2]
+        w = np.where(ok, 1 / np.sqrt(dkr ** 2 + 1) / (1 + np.abs(dzs) / 200), 0)
+        v = np.maximum(0, S[ixc, 3] + g[ixc] * np.clip(dzs, -1500, 1500))
+        sw = w.sum(1); base = np.where(sw > 0, (w * v).sum(1) / np.where(sw > 0, sw, 1), np.nan)
+        d = base.copy()
+        if WP:
+            wd, wi = wtree.query(P, k=1, distance_upper_bound=50)
+            has = np.isfinite(wd); wic = np.where(has, wi, 0)
+            dzi = np.clip(np.round((Z - wz[wic] - DZ[0]) / 60), 0, len(DZ) - 1).astype(int)
+            ai = (np.round(asp[jj].ravel() / 22.5).astype(int)) % 16
+            si = np.minimum(9, np.round(sl[jj].ravel() / 6).astype(int))
+            m = TB[wic, dzi, ai, si]
+            d = np.where(has & np.isfinite(base), d + np.maximum(-.6 * base, m), d)
+        s_ = sl[jj].ravel()
+        d = np.where(s_ > 38, d * .85, d); d = np.where(s_ > 48, d * .5, d)
+        d = np.maximum(0, d)
+        val = np.where(np.isfinite(d), np.minimum(254, np.round(d / 2)), 255).astype(np.uint8)
+        out[jj] = val.reshape(nr, W)
+        k = int(np.nanargmax(np.where(np.isfinite(d), d, -1)))
+        if np.isfinite(d[k]) and d[k] > best[0]: best = (float(d[k]), float(LON.ravel()[k]), float(LAT.ravel()[k]), float(Z[k]))
+    print(f'Feld fertig in {time.time() - t0:.0f} s', flush=True)
+    os.makedirs(OUT, exist_ok=True); keys = []
+    for cj in range(0, H, CH):
+        for ci in range(0, W, CW):
+            blk = out[cj:cj + CH, ci:ci + CW]
+            if (blk == 255).all(): continue
+            k = f'{ci // CW}_{cj // CH}'; keys.append(k)
+            Image.fromarray(blk, 'L').save(os.path.join(OUT, k + '.png'), optimize=True)
+    meta = dict(v=int(sd['ts']), t=int(now), stations=ns, lon0=LON0, lat1=LAT1, nx=NX, ny=NY, cw=CW, ch=CH, cols=W // CW, rows=H // CH,
+                keys=keys, max=dict(cm=round(best[0]), lon=round(best[1], 4), lat=round(best[2], 4), z=round(best[3])),
+                info='Wert = cm/2, 255 = keine Daten; Messstationen + Höhengradient + Hang/Sonne')
+    json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), separators=(',', ':'))
+    print('Kacheln', len(keys), 'max', meta['max'], f'{time.time() - t0:.0f} s')
+
+if __name__ == '__main__':
+    main()

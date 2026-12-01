@@ -1,0 +1,42 @@
+# Schneehöhe genau: rechnet das Schneefeld der Alpen (ca. 200 m) zentral, sobald neue Stations- oder Wetterdaten da sind,
+# und legt es im Zweig „schnee-daten“ ab. Die App lädt nur die sichtbaren Kacheln:
+# https://raw.githubusercontent.com/lasselemmer2/skiradar/schnee-daten/meta.json
+name: Schneefeld berechnen
+on:
+  workflow_run:
+    workflows: ['Schneehöhen-Stationen aktualisieren', 'Wetterdaten aktualisieren']
+    types: [completed]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: schneefeld
+  cancel-in-progress: true
+jobs:
+  rechnen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow
+      - name: Gelände aus dem Cache
+        uses: actions/cache@v4
+        with:
+          path: gelaende-cache
+          key: gelaende-v1
+      - name: Schneefeld rechnen
+        run: python3 tools/schneefeld_bauen.py ausgabe
+      - name: Als Datei-Zweig ablegen (ein Commit, wird überschrieben)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ausgabe
+          git init -q -b schnee-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Schneefeld $(date -u +'%Y-%m-%d %H:%M UTC')"
+          for i in 1 2 3; do git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" schnee-daten && break; sleep 5; done
