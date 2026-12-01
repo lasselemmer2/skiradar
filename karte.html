@@ -4026,7 +4026,7 @@ async function heatUpdate(){if(!deepOn()){heatHide();return}heatLayer();
  cx.putImageData(im,0,0);
  map.getSource('deepheat').updateImage({url:cv.toDataURL(),coordinates:[[bb[0],bb[3]],[bb[2],bb[3]],[bb[2],bb[1]],[bb[0],bb[1]]]});
  // cm-Zahlen direkt auf der Karte: etwa alle 70 Bildschirmpunkte ein Wert (Mittel der Umgebung), dazu die Stelle mit dem meisten Schnee
- const LB=[],bk=Math.max(6,Math.round(70/cpx/Math.max(sc,.5))),pt=(i,j)=>[bb[0]+(i+.5)/W*(bb[2]-bb[0]),bb[3]-(j+.5)/Hh*(bb[3]-bb[1])];
+ const LB=[],bk=Math.max(4,Math.round(70*sc/cpx)),pt=(i,j)=>[bb[0]+(i+.5)/W*(bb[2]-bb[0]),bb[3]-(j+.5)/Hh*(bb[3]-bb[1])];
  for(let j0=0;j0<Hh;j0+=bk)for(let i0=0;i0<W;i0+=bk){const ic=Math.min(W-1,i0+(bk>>1)),jc=Math.min(Hh-1,j0+(bk>>1));let sm=0,nn=0;
   for(let j=Math.max(0,jc-1);j<=Math.min(Hh-1,jc+1);j++)for(let i=Math.max(0,ic-1);i<=Math.min(W-1,ic+1);i++){const v=D[j*W+i];if(v>=0){sm+=v;nn++}}
   if(nn<5)continue;const v=sm/nn;if(v<5)continue;LB.push({type:'Feature',properties:{t:(v<20?Math.round(v):Math.round(v/5)*5)+'',o:2},geometry:{type:'Point',coordinates:pt(ic,jc)}})}
