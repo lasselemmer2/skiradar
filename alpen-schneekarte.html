@@ -260,8 +260,8 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
 /* eigener Standort immer obenauf (über Hütten, Schildern, Pins) */
-.meTop{z-index:60!important}
-.meDot{width:24px;height:24px;z-index:60!important;pointer-events:none}.meDot i{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%}.meDot .meCore{background:#1a8cff;border:3.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 7px rgba(0,0,0,.55)}.meDot .meCone{position:absolute;left:-58px;top:-58px;width:140px;height:140px;display:none;pointer-events:none}.meDot.meHd .meCone{display:block}.meDot .meHalo{background:rgba(26,140,255,.4);animation:meP 2.2s ease-out infinite}@keyframes meP{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}.meDot.meFlash .meCore{animation:meF .5s ease-in-out 3}@keyframes meF{50%{transform:scale(1.45)}}
+.meTop{z-index:3!important}
+.meDot{width:24px;height:24px;z-index:3!important;pointer-events:none}.meDot i{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%}.meDot .meCore{background:#1a8cff;border:3.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 7px rgba(0,0,0,.55)}.meDot .meCone{position:absolute;left:-58px;top:-58px;width:140px;height:140px;display:none;pointer-events:none}.meDot.meHd .meCone{display:block}.meDot .meHalo{background:rgba(26,140,255,.4);animation:meP 2.2s ease-out infinite}@keyframes meP{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}.meDot.meFlash .meCore{animation:meF .5s ease-in-out 3}@keyframes meF{50%{transform:scale(1.45)}}
 .touch-only{display:none}@media(pointer:coarse){.touch-only{display:inline}.mouse-only{display:none}}
 @media(max-width:700px){
  #side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:80dvh;border-radius:20px 20px 0 0;border-bottom:0;padding:4px 14px calc(12px + env(safe-area-inset-bottom));overscroll-behavior:contain;transition:max-height .25s}
@@ -4042,7 +4042,7 @@ function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
  try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
   if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
   else map.getSource('meAcc').setData(fc)}catch(e){}}
-function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};{const H=ME.hist||(ME.hist=[]),tt=p.timestamp||ME.fix.t;if((c.accuracy||0)<60&&(!H.length||tt>H[H.length-1].t))H.push({ll:[c.longitude,c.latitude],t:tt,sp:c.speed});while(H.length&&tt-H[0].t>120e3)H.shift()}if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
  meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
  if(ME.want){ME.want=false;meGo()}else{meCard();if(ME.follow&&Date.now()>ME.flyUntil)meCam(!!ME.camFirst);ME.camFirst=false}ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
 function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
@@ -4267,7 +4267,8 @@ function rtName(ll){let best=null,bd=180;
  for(const f of PI.feat.values()){const c=f.geometry.coordinates;for(let i=0;i<c.length;i+=Math.max(1,c.length>>4)){const d=rtHv(ll,c[i]);if(d<bd){bd=d;best=f}}}
  if(best){const pr=best.properties;return (pr.k==='l'?'🚡 ':'⛷ ')+(pr.n||(pr.k==='l'?'Lift':'Piste'))}
  const near=R.map(r=>[r,rtHv(ll,[r.lon,r.lat])]).sort((a,b)=>a[1]-b[1])[0];return near&&near[1]<15000?'bei '+near[0].n:ll[1].toFixed(3)+', '+ll[0].toFixed(3)}
-function rtMarkers(){RT.markers.forEach(m=>m.remove());RT.markers=RT.pts.map((p,i)=>{const el=document.createElement('div');const c=p===RT.A?'#2ecc71':p===RT.B?'#ff4f9a':'#ffd34d';
+const rtIsMe=p=>!!(p&&/Mein Standort/.test(p.label||''));
+function rtMarkers(){RT.markers.forEach(m=>m.remove());RT.markers=RT.pts.filter(p=>!(p===RT.A&&rtIsMe(p)&&ME.fix)).map((p,i0)=>{const i=RT.pts.indexOf(p);const el=document.createElement('div');const c=p===RT.A?'#2ecc71':p===RT.B?'#ff4f9a':'#ffd34d';
  el.innerHTML='<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+c+';border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);display:grid;place-items:center"><b style="transform:rotate(45deg);font:700 12px Barlow;color:#06121f">'+(p===RT.A?'A':p===RT.B?'B':i)+'</b></div>';
  return new maplibregl.Marker({opacity:'1',opacityWhenCovered:'1',element:el,anchor:'bottom',draggable:true}).setLngLat(p.ll).on('dragend',ev=>{const l=ev.target.getLngLat();if(rtHv(p.ll,[l.lng,l.lat])<30){ev.target.setLngLat(p.ll);return}p.ll=[l.lng,l.lat];p.label=rtName(p.ll);rtUI();if(RT.A&&RT.B)rtRun()}).addTo(map)})}
 
@@ -4456,12 +4457,36 @@ function upBear(bb){const ex=Math.max(.012,(bb[1][0]-bb[0][0])*.3),ey=Math.max(.
  if(Math.hypot(gx,gy)<.04)return null;   // fast flach → Blickrichtung lassen
  return Math.atan2(gx,gy)*180/Math.PI}
 async function upBearAsync(bb){try{const ok=await Promise.race([terPrep([bb[0][0]-.05,bb[0][1]-.04,bb[1][0]+.05,bb[1][1]+.04],11),new Promise(r=>setTimeout(()=>r(false),900))]);return ok?upBear(bb):upBear(bb)}catch(e){return null}}
+// Fahre ich gerade Lift? Letzte ~20–90 s GPS: gleichmäßiges Tempo, gerade Linie, dicht an einer Liftlinie,
+// und deutlich Höhe gewonnen (bergauf geht nur mit Lift) bzw. bei Talfahrt sehr gleichmäßig und schnurgerade (Skifahrer fahren Kurven).
+function meLiftRide(ways){if(!ME.fix||Date.now()-ME.fix.t>30e3)return null;const H0=ME.hist||[],tl=H0.length?H0[H0.length-1].t:0,H=H0.filter(h=>tl-h.t<90e3);if(H.length<5)return null;const a=H[0],z=H[H.length-1],dt=(z.t-a.t)/1000;if(dt<18)return null;
+ let path=0;const sp=[];for(let i=1;i<H.length;i++){const d=rtHv(H[i-1].ll,H[i].ll),t=(H[i].t-H[i-1].t)/1000;path+=d;if(t>0)sp.push(d/t)}
+ const chord=rtHv(a.ll,z.ll),v=path/dt;if(v<1||v>10||chord<25)return null;
+ const m=sp.reduce((x,y)=>x+y,0)/sp.length,cv=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/sp.length)/(m||1),straight=chord/(path||1);
+ const za=rtElev(a.ll),zz=rtElev(z.ll),vz=(isFinite(za)&&isFinite(zz))?(zz-za)/dt:0;
+const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
+ // Liftlinie in der Nähe aller Punkte
+ const kx=111320*Math.cos(z.ll[1]*Math.PI/180),ky=110540;
+ const segD=(p,g)=>{let b=1e9,bi=0,bt=0;for(let i=1;i<g.length;i++){const ax=(g[i-1].lon-p[0])*kx,ay=(g[i-1].lat-p[1])*ky,bx=(g[i].lon-p[0])*kx,by=(g[i].lat-p[1])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0,qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx,qy);if(d<b){b=d;bi=i;bt=t}}return [b,bi,bt]};
+ // ein Lift ist in OSM oft in viele Stücke geteilt → je Liftname alle Stücke zusammen betrachten
+ const G=new Map();for(const w of ways){const t=w.tags||{};if(!t.aerialway||!w.geometry||w.geometry.length<2||/station|pylon|goods/.test(t.aerialway))continue;const k=t.name||('#'+w.id);(G.get(k)||G.set(k,[]).get(k)).push(w)}
+ let best=null;for(const [,ws] of G){let s=0;for(const h of H){let m=1e9;for(const w of ws)m=Math.min(m,segD(h.ll,w.geometry)[0]);s+=m}s/=H.length;if(s<35&&(!best||s<best.s))best={s,w:ws[0],ids:new Set(ws.map(w=>w.id))}}
+ if(!best)return null;const t=best.w.tags;
+ return {ids:best.ids,name:t.name||t['aerialway:name']||'',type:t.aerialway,down:!up,me:[z.ll[0],z.ll[1]],dir:[(z.ll[0]-a.ll[0])*kx,(z.ll[1]-a.ll[1])*ky]}}
+// Start im Lift: direkt mit dem nächsten Liftpunkt vorne verbinden (statt zur Piste darunter) – aussteigen kann man an jeder Station
+function rtLiftStart(g,lr,id){let bn=null,bd=1e9,bi=null;const kx=111320*Math.cos(lr.me[1]*Math.PI/180),ky=110540;
+ for(const [u,es] of g.adj){for(const [v,,info] of es){if(info.kind!=='lift'||!!info.down!==!!lr.down||!(lr.ids.has(info.w)||(lr.name&&(info.name||'').startsWith(lr.name))))continue;for(const n of [u,v]){const q=g.N.get(n);if(!q||typeof n==='string')continue;
+  const dx=(q[0]-lr.me[0])*kx,dy=(q[1]-lr.me[1])*ky,d=Math.hypot(dx,dy);if(d>600||dx*lr.dir[0]+dy*lr.dir[1]<=0)continue;if(d<bd){bd=d;bn=n;bi=info}}}}
+ if(bn==null)return false;g.N.set(id,lr.me);g.adj.set(id,[[bn,0,{kind:'lift',name:(bi&&bi.name)||lr.name||'Lift',type:(bi&&bi.type)||lr.type,len:bd,down:lr.down,geom:[lr.me,g.N.get(bn)]}]]);return true}
 async function rtRun(){
  if(RT.pts.length<2)return;let out=$('rtOut');if(!out)return;out.innerHTML='<span class="rtSpin"></span> Berechne Route …';
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
  const gen=RT.gen=(RT.gen||0)+1;let ways;try{ways=await rtLoad()}catch(e){if(gen===RT.gen)say('<span style="color:#ffb3cf">'+e.message+'</span>');return}
  if(gen!==RT.gen)return;
+ if(rtIsMe(RT.A)&&ME.fix&&Date.now()-ME.fix.t<120e3)RT.A.ll=[ME.fix.lon,ME.fix.lat];
  await rtPrepElev(RT.pts.map(p=>p.ll));if(gen!==RT.gen)return;
+ // Sitzt man gerade im Lift (Tempo gleichmäßig, Strecke gerade, entlang einer Liftlinie)? Dann geht die Route an dessen Endstation weiter
+ const lr=rtIsMe(RT.A)?meLiftRide(ways):null;
  if(!ways.length){rtClear();say('Hier sind keine Pisten in OpenStreetMap eingetragen.');return}
  const nmP=i=>RT.pts[i]===RT.A?'Start (A)':RT.pts[i]===RT.B?'Ziel (B)':'Zwischenstopp '+i;
  // Wie weit liegt jeder Punkt von Piste, Lift, Skiroute, Skitour oder Loipe weg – und worauf liegt er?
@@ -4477,7 +4502,7 @@ async function rtRun(){
  if(map.getZoom()<11)map.fitBounds([[Math.min(...RT.pts.map(p=>p.ll[0])),Math.min(...RT.pts.map(p=>p.ll[1]))],[Math.max(...RT.pts.map(p=>p.ll[0])),Math.max(...RT.pts.map(p=>p.ll[1]))]],{padding:80,maxZoom:13.5,duration:800});
  const search=()=>{const tryLevels=[RT_RANK[RT.level],4];
   for(const rank of [...new Set(tryLevels)])for(const WL of [200,600,1200]){const g=rtGraph(ways,rank,RT.free,WL);const legs=[];let ok=true;
-   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=rtAttach(g,RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
+   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=(i===1&&lr&&rtLiftStart(g,lr,a))?[a]:rtAttach(g,RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
     if(!na||!nb){ok=false;break}const r=rtDijkstra(g,a,b);if(!r){ok=false;break}legs.push(r)}
    if(ok)return {res:{g,legs},usedRank:rank,usedWL:WL}}
   return null};
@@ -4497,6 +4522,7 @@ async function rtRun(){
  const S2=[];for(const s of steps){const l=S2[S2.length-1];const nn=x=>(x||'').replace(/^Piste /,'');if(l&&l.kind===s.kind&&s.kind==='piste'&&l.name&&nn(l.name)===nn(s.name)){l.len+=s.len;if((RT_RANK[s.diff]??2)>(RT_RANK[l.diff]??2))l.diff=s.diff;l.coords.push(...s.coords.slice(1))}
   // ein in viele OSM-Stücke zerlegter Lift (z. B. Standseilbahn) ist eine Fahrt, nicht neun
   else if(l&&l.kind==='lift'&&s.kind==='lift'&&l.name===s.name&&!!l.down===!!s.down){l.len+=s.len;l.dz=(l.dz||0)+(s.dz||0);l.coords.push(...s.coords.slice(1))}else S2.push(s)}
+ if(lr&&S2[0]&&S2[0].kind==='lift')S2[0].now=1;
  let tSki=0,tLift=0,dSki=0,dLift=0,nL=0;
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
@@ -4519,7 +4545,7 @@ async function rtRun(){
  const hasFree=S2.some(st=>(st.kind==='piste'&&(st.diff==='freeride'||st.diff==='extreme'))||st.kind==='skin'),freeKey=RT.pts.map(p=>p.ll.map(x=>x.toFixed(5)).join(',')).join('|');
  out.innerHTML=(hasFree?'<div style="color:#ff9f1a;margin-bottom:6px;font-weight:600">⚠ Diese Route enthält Skirouten – nicht präpariert, nicht gesichert, Lawinengefahr.</div>':'')+(auto.length?'<div style="color:#7cc4ff;margin-bottom:6px">ℹ️ '+auto.join('<br>ℹ️ ')+'</div>':'')+(usedWL>200?'<div style="color:#ffd34d;margin-bottom:6px">🚶 Verbindung nur mit einem längeren Fußweg (bis ca. '+usedWL+' m) – z. B. durch den Ort zur nächsten Bahn.</div>':'')+(usedRank>RT_RANK[RT.level]?'<div style="color:#ffb347;margin-bottom:6px">⚠ Nur mit schwereren Pisten erreichbar – Route enthält schwarze Abschnitte.</div>':'')
  +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><span>⏱ <b>ca. '+fm(tSki+tLift)+'</b></span><span>⛷ '+(dSki/1000).toFixed(1).replace('.',DEC)+' km</span><span>🚡 '+nL+' Lift'+(nL===1?'':'e')+'</span></div>'
- +'<ol class="rtSteps">'+S2.filter(s=>!(s.kind==='walk'&&s.len<25)).map(s=>s.kind==='lift'?'<li><span class="rtI">🚡</span><div><b>'+s.name+'</b>'+(s.type&&s.type!==s.name?' · '+s.type:'')+(s.down?' (talwärts)':'')+'<small>'+Math.round(s.len)+' m'+(s.dz?' · '+(s.down?'−':'+')+Math.round(s.dz)+' Hm':'')+'</small></div></li>'
+ +'<ol class="rtSteps">'+S2.filter(s=>!(s.kind==='walk'&&s.len<25)).map(s=>s.kind==='lift'?'<li><span class="rtI">🚡</span><div><b>'+s.name+'</b>'+(s.type&&s.type!==s.name?' · '+s.type:'')+(s.down?' (talwärts)':'')+(s.now?' · <span style="color:#7cc4ff">du sitzt gerade drin</span>':'')+'<small>'+Math.round(s.len)+' m'+(s.dz?' · '+(s.down?'−':'+')+Math.round(s.dz)+' Hm':'')+'</small></div></li>'
   :s.kind==='skin'?'<li><span class="rtI">🥾</span><div><b>Aufstieg mit Fellen</b> · '+(s.name||'Skitour')+'<small>'+(s.len>=1000?(s.len/1000).toFixed(1).replace('.',DEC)+' km':Math.round(s.len)+' m')+(s.dz?' · +'+Math.round(s.dz)+' Hm':'')+' · ca. '+Math.round((s.len+s.dz*9)/60)+' min</small></div></li>'
   :s.kind==='nordic'?'<li><span class="rtI" style="background:#5fd3ff"></span><div><b>'+(s.name||'Loipe')+'</b> · Langlauf<small>'+(s.len>=1000?(s.len/1000).toFixed(1).replace('.',DEC)+' km':Math.round(s.len)+' m')+'</small></div></li>'
   :s.kind==='walk'?'<li><span class="rtI">🚶</span><div>'+(s.len<60?'Kurz rüber':'<b>Zu Fuß</b>')+' ('+Math.round(s.len)+' m'+(s.dz>8?', '+s.dz+' Hm bergauf':'')+')</div></li>'
@@ -4612,6 +4638,8 @@ function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
  if(!ME.fix){nb.innerHTML='<div class="nbS">Warte auf GPS …</div><div class="nbN">Als Erstes: '+rtStepText(RT.steps[0])+'</div><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbStop">✕</button>'}
  else{const me=[ME.fix.lon,ME.fix.lat];let bi=0,bd=1e9;
  RT.steps.forEach((st,i)=>{for(const c of st.coords){const d=rtHv(me,c);if(d<bd){bd=d;bi=i}}});
+ // vom Weg abgekommen (oder anders gefahren): ab der aktuellen Position neu berechnen
+ if(bd>80&&rtIsMe(RT.A)&&RT.B&&Date.now()-(RT.rr||0)>20000){RT.rr=Date.now();RT.A.ll=me;setTimeout(()=>rtRun(),0)}
  const last=RT.steps[RT.steps.length-1],goal=last.coords[last.coords.length-1],dg=rtHv(me,goal);
  if(dg<60)frDestEnd();nb.innerHTML=(RT.noRet&&dg>=60?'<div class="nbW">⚠ Vom Ziel kein Rückweg über Pisten – nur Bus/Taxi</div>':'')+(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+(bd<=150&&dg>=60?' <small style="color:var(--mut)">· noch '+(()=>{const C=RT.steps[bi].coords;let j=0,jd=1e9;C.forEach((c,i)=>{const d=rtHv(me,c);if(d<jd){jd=d;j=i}});let m=0;for(let i=j+1;i<C.length;i++)m+=rtHv(C[i-1],C[i]);return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',DEC)+' km'})()+'</small>':'')+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbRe" style="display:'+(ME.follow?'none':'')+'">◎ Zentrieren</button><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
  $('nbVo')&&($('nbVo').onclick=()=>{VO.on=!VO.on;try{localStorage.setItem('asr_voice',VO.on?'1':'0')}catch(e){}if(!VO.on&&'speechSynthesis' in window)speechSynthesis.cancel();else voSay(VL().start.trim());rtNavUpdate()});$('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose();if($('nbRe'))$('nbRe').onclick=()=>{ME.follow=true;meFollowUI();meCam(true)}}
@@ -4671,8 +4699,9 @@ function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.h
 async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.length;i+=Math.max(1,w.g.length>>4))P.push(w.g[i]);
  const xs=P.map(p=>p[0]).sort((a,b)=>a-b),ys=P.map(p=>p[1]).sort((a,b)=>a-b),q=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round(f*(a.length-1))))];
  const bb=[[q(xs,.03),q(ys,.03)],[q(xs,.97),q(ys,.97)]];
- await Promise.race([terPrep([bb[0][0]-.06,bb[0][1]-.045,bb[1][0]+.06,bb[1][1]+.045],11),new Promise(r=>setTimeout(r,9000))]);
- const Z=11,ex=PLAN.EX,el=p=>{const v=terAt(p[0],p[1],Z);return isFinite(v)?v:null};
+ // Zoom 10 reicht für die Kamera (4× weniger Geländekacheln als 11 → auch im Mobilnetz schnell)
+ await Promise.race([terPrep([bb[0][0]-.06,bb[0][1]-.045,bb[1][0]+.06,bb[1][1]+.045],10),new Promise(r=>setTimeout(r,5000))]);
+ const Z=10,ex=PLAN.EX,el=p=>{const v=terAt(p[0],p[1],Z);return isFinite(v)?v:null};
  const S=[];const step=Math.max(1,Math.floor(P.length/320));for(let i=0;i<P.length;i+=step){const z=el(P[i]);if(z!=null)S.push([P[i][0],P[i][1],z])}
  // „Gegen den Berg schauen“ wie auf dem Pistenplan: Hauptrichtung der Lifte bergauf (gewichtet mit Höhenmetern und Gipfelhöhe) –
  // die großen Bahnen zu den Hauptgipfeln bestimmen, wie Panoramakarten gezeichnet werden; Rückfall: Pisten, dann Geländeebene
@@ -4698,16 +4727,25 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
   const sc=fr*100+al*30+zoom*6+(pt-35)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
  if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
+// Kamera fürs Gebiet berechnen (oder aus dem Speicher) – gemerkt pro Netz und pro Gebietsname, damit der Knopf beim nächsten Mal sofort da ist
+async function planCamFor(seed){const nm=pisteArea(seed)||'',nk='asr_plan3n:'+nm;let cam=null;
+ if(nm)try{cam=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
+ if(cam&&cam.seedArea===nm&&cam.bb&&seed[0]>cam.bb[0][0]-.06&&seed[0]<cam.bb[1][0]+.06&&seed[1]>cam.bb[0][1]-.045&&seed[1]<cam.bb[1][1]+.045){PLAN.key=nk;return cam}
+ const net=await planNet(seed);if(!net||net.length<3)return null;
+ const key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){cam=null}
+ if(!cam){cam=await planCam(net);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
+ PLAN.key=nm?nk:key;return cam}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
- if(b)b.classList.add('busy');msg('🗺 Pistenplan wird erstellt …',6000);
- try{const net=await planNet(seed);if(!net||net.length<3){msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
-  const key=PLAN.key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
-  if(!cam){cam=await planCam(net);if(cam)try{localStorage.setItem(key,JSON.stringify(cam))}catch(e){}}
-  if(!cam){msg('🗺 Pistenplan konnte nicht berechnet werden.',4000);return}
+ if(b)b.classList.add('busy');const mt=setTimeout(()=>msg('🗺 Pistenplan wird erstellt …',8000),350);
+ try{let cam=null;try{cam=PLAN.warmP?await PLAN.warmP:null}catch(e){}if(!cam||!PLAN.warmFor||PLAN.warmFor!==(pisteArea(seed)||''))cam=await planCamFor(seed);
+  if(!cam){clearTimeout(mt);msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
   cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
-  if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();msg('');planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
- finally{if(b)b.classList.remove('busy')}}
+  if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();clearTimeout(mt);msg('',0);planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
+ finally{clearTimeout(mt);if(b)b.classList.remove('busy')}}
+// im Skigebiet schon vorab im Hintergrund berechnen → Knopf öffnet den Plan sofort
+ME.hooks.push(()=>{if(PLAN.on||!ME.fix||PLAN.warmBusy)return;const seed=[ME.fix.lon,ME.fix.lat],nm=pisteArea(seed)||'';if(!nm||PLAN.warmFor===nm)return;
+ PLAN.warmBusy=true;setTimeout(()=>{PLAN.warmFor=nm;PLAN.warmP=planCamFor(seed).catch(()=>null).finally(()=>{PLAN.warmBusy=false})},4000)});
 class PlanCtl{onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" id="planBtn" title="Pistenplan-Ansicht: Skigebiet immer aus derselben Perspektive" aria-label="Pistenplan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M2 19 9 7l4 6 3-4 6 10z"/><path d="M7.5 12.5 6 19M12 14l-1.5 5M16 11l1 8" stroke="#2f7bff"/></svg></button>';
  d.querySelector('button').onclick=e=>{e.stopPropagation();planGo()};return d}onRemove(){}}
 map.addControl(new PlanCtl(),'top-right');
