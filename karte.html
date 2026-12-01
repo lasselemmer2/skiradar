@@ -6298,9 +6298,9 @@ const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null
  return {ids:best.ids,name:t.name||t['aerialway:name']||'',type:t.aerialway,down:!up,me:[z.ll[0],z.ll[1]],dir:[(z.ll[0]-a.ll[0])*kx,(z.ll[1]-a.ll[1])*ky]}}
 // Start im Lift: direkt mit dem nächsten Liftpunkt vorne verbinden (statt zur Piste darunter) – aussteigen kann man an jeder Station
 function rtLiftStart(g,lr,id){let bn=null,bd=1e9,bi=null;const kx=111320*Math.cos(lr.me[1]*Math.PI/180),ky=110540;
- for(const [u,es] of g.adj){for(const [v,,info] of es){if(info.kind!=='lift'||!(lr.ids.has(info.w)||(lr.name&&(info.name||'').startsWith(lr.name))))continue;for(const n of [u,v]){const q=g.N.get(n);if(!q||typeof n==='string')continue;
+ for(const [u,es] of g.adj){for(const [v,,info] of es){if(info.kind!=='lift'||!!info.down!==!!lr.down||!(lr.ids.has(info.w)||(lr.name&&(info.name||'').startsWith(lr.name))))continue;for(const n of [u,v]){const q=g.N.get(n);if(!q||typeof n==='string')continue;
   const dx=(q[0]-lr.me[0])*kx,dy=(q[1]-lr.me[1])*ky,d=Math.hypot(dx,dy);if(d>600||dx*lr.dir[0]+dy*lr.dir[1]<=0)continue;if(d<bd){bd=d;bn=n;bi=info}}}}
- if(bn==null)return false;g.N.set(id,lr.me);g.adj.set(id,[[bn,0,{kind:'lift',name:(bi&&bi.name)||lr.name||'Lift',type:(bi&&bi.type)||lr.type,len:bd,down:bi?bi.down:lr.down,geom:[lr.me,g.N.get(bn)]}]]);return true}
+ if(bn==null)return false;g.N.set(id,lr.me);g.adj.set(id,[[bn,0,{kind:'lift',name:(bi&&bi.name)||lr.name||'Lift',type:(bi&&bi.type)||lr.type,len:bd,down:lr.down,geom:[lr.me,g.N.get(bn)]}]]);return true}
 async function rtRun(){
  if(RT.pts.length<2)return;let out=$('rtOut');if(!out)return;out.innerHTML='<span class="rtSpin"></span> Berechne Route …';
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
