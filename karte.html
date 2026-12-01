@@ -4467,7 +4467,7 @@ function sfPrep(){if(!STX.d)return false;if(SFD.ver===STX.d)return true;const no
  for(const s of st){const nb=sfNear(s.lon,s.lat,40);if(nb.length<4)continue;let zl=1e9,zh=-1e9,sw=0,mz=0,md=0;
   for(const [q,dk] of nb){const w=1/(1+dk/10);sw+=w;mz+=w*q.z;md+=w*q.d;zl=Math.min(zl,q.z);zh=Math.max(zh,q.z)}if(zh-zl<400)continue;mz/=sw;md/=sw;
   let cv=0,vz=0;for(const [q,dk] of nb){const w=1/(1+dk/10);cv+=w*(q.z-mz)*(q.d-md);vz+=w*(q.z-mz)**2}if(vz>0)s.g=Math.max(.02,Math.min(.25,cv/vz))}
- SFD.st=st;SFD.ver=STX.d;return true}
+ SFD.st=st;SFD.ver=STX.d;window.__dbgSF=SFD;return true}
 // Feld für einen Ausschnitt; Gelände (terPrep, Zoom tz) muss geladen sein. est(lon,lat[,nb]) → {d cm, z, sl}
 function sfMake(t,tz,cLon,cLat){const now=S.now||0,ok=sfPrep();const RC=new Map();
  // Wetter fürs Hang-/Zeit-Modell: nächstes Skigebiet mit Wetterdaten
