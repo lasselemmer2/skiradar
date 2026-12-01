@@ -260,7 +260,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 .kog input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
 .cost{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,211,77,.08);border:1px solid rgba(255,211,77,.25)}.cost .cl{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}.cost .cl small{display:block;color:var(--mut);font-size:11px}.cost .cl>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cost .cl>span:last-child{flex:0 0 auto;white-space:nowrap;font-weight:600;text-align:right;padding-left:6px}.cost{box-sizing:border-box;max-width:100%;overflow:hidden}.cost .row{gap:8px}.cost .row>b:first-child{flex:1 1 auto;min-width:0}
 #meBtn{position:fixed;z-index:11;right:12px;top:auto;bottom:calc(var(--tbd,0px) + 24px);width:52px;height:52px;border-radius:50%;font-size:22px;display:grid;place-items:center;padding:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#meBtn.on{background:var(--panel);color:var(--acc)}#planChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #2f7bff;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap}#planChip .btn{min-height:30px;padding:2px 10px}body.planon #time{display:none!important}body.navon #planChip{top:auto;bottom:calc(var(--sheet,150px) + 74px)}#planBtn.on{background:#2f7bff!important}#planBtn.on svg path{stroke:#fff}#planBtn.busy{animation:pulse 1s infinite}.retW{margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,140,40,.16);border:1px solid #ff9f1a;color:var(--ink);font-size:13px;line-height:1.35}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
+#meBtn.on{background:var(--panel);color:var(--acc)}#planChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #2f7bff;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap}#planChip .btn{min-height:30px;padding:2px 10px}body.planon #time{display:none!important}body.navon #planChip{top:auto;bottom:calc(var(--sheet,150px) + 74px)}#planBtn.on{background:#2f7bff!important}#planBtn.on svg path{stroke:#fff}#planBtn.busy{animation:pulse 1s infinite}.retW{margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,140,40,.16);border:1px solid #ff9f1a;color:var(--ink);font-size:13px;line-height:1.35}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn .meIc{transition:transform .25s}#meBtn.hu .meIc{transform:rotate(-45deg)}#meBtn.hu{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.45)}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
 #meCard{position:fixed;z-index:11;right:12px;bottom:86px;display:none;max-width:min(320px,calc(100vw - 24px));padding:10px 12px;font-size:13.5px}
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
@@ -5874,10 +5874,12 @@ function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
  const why=e&&e.code===1?(IS_APP?'Standortzugriff ist für MetaSnow aus. In den iPhone-Einstellungen › MetaSnow › Standort erlauben und nochmal 📍 tippen.':window.isSecureContext?'Standortzugriff wurde abgelehnt. In den Einstellungen (Safari → Website-Einstellungen → Standort bzw. Chrome → Website-Berechtigungen) erlauben und nochmal 📍 tippen.':'Der Browser gibt den Standort nur auf <b>https-Seiten</b> frei. Als lokal geöffnete Datei geht das auf dem Handy meist nicht.'):'Standort gerade nicht ermittelbar (kein GPS-Fix). Kurz ins Freie und nochmal 📍 tippen.';
  msg('📍 '+why,9000)}
 // Blickrichtung: in Fahrt der GPS-Kurs (zeigt, wohin man fährt), im Stehen der Kompass (wohin das Handy zeigt)
-function meHead(){if(!ME.mk)return;const f=ME.fix,now=Date.now();let h=null;
- if(f&&f.sp!=null&&f.sp>2.2&&f.hd!=null&&f.hd>=0&&now-f.t<8000)h=f.hd;
- else if(ME.hdC!=null&&now-ME.hdT<15000)h=ME.hdC;
- else if(f&&f.sp!=null&&f.sp>.8&&f.hd!=null&&f.hd>=0)h=f.hd;
+// Blickrichtung: beim Fahren die Fahrtrichtung, im Stehen der Kompass
+function meHdg(){const f=ME.fix,now=Date.now();
+ if(f&&f.sp!=null&&f.sp>2.2&&f.hd!=null&&f.hd>=0&&now-f.t<8000)return f.hd;
+ if(ME.hdC!=null&&now-ME.hdT<15000)return ME.hdC;
+ if(f&&f.sp!=null&&f.sp>.8&&f.hd!=null&&f.hd>=0)return f.hd;return null}
+function meHead(){if(!ME.mk)return;const h=meHdg();meRot();
  const el=ME.mk.getElement();el.classList.toggle('meHd',h!=null);if(h!=null&&Math.abs(((h-(ME.hdS||0))%360+540)%360-180)>1.5){ME.hdS=h;ME.mk.setRotation(h)}}
 window.__geoHead=(h,acc)=>{ME.hdC=h;ME.hdT=Date.now();if(!ME._hq){ME._hq=1;requestAnimationFrame(()=>{ME._hq=0;meHead()})}};
 // Browser (ohne App): Kompass aus dem Gerät, falls es ihn ohne Nachfrage liefert
@@ -5885,20 +5887,31 @@ function meCompass(){if(IS_APP||ME.cmp)return;ME.cmp=1;const on=e=>{let h=null;i
  window.addEventListener('deviceorientationabsolute',on);window.addEventListener('deviceorientation',on)}
 // Mitfahren: nach 📍 oder beim Navigieren folgt die Karte dem eigenen Punkt – bis man selbst wischt, zoomt oder dreht
 ME.follow=false;ME.flyUntil=0;
-function meFollowUI(){$('meBtn').classList.toggle('follow',!!ME.follow);const r=$('nbRe');if(r)r.style.display=ME.follow?'none':''}
+function meFollowUI(){if(!ME.follow)ME.hu=false;$('meBtn').classList.toggle('follow',!!ME.follow);$('meBtn').classList.toggle('hu',!!(ME.follow&&ME.hu));
+ $('meBtn').title=!ME.follow?'Mein Standort':ME.hu?'Karte dreht mit – nochmal tippen: Norden oben':'Nochmal tippen: Karte dreht in Blickrichtung';const r=$('nbRe');if(r)r.style.display=ME.follow?'none':''}
 function meNavDir(){const f=ME.fix;if(!f)return null;if(f.sp!=null&&f.sp>2.2&&f.hd!=null&&f.hd>=0)return f.hd;
  if(!(RT.nav&&RT.steps&&RT.steps.length))return null;const me=[f.lon,f.lat];let bs=0,bi=0,bd=1e9;
  RT.steps.forEach((st,s)=>st.coords.forEach((c,i)=>{const d=rtHv(me,c);if(d<bd){bd=d;bs=s;bi=i}}));
  // Punkt ~40 m weiter auf der Route als Blickrichtung
  let acc=0,prev=RT.steps[bs].coords[bi];for(let s=bs;s<RT.steps.length;s++){const C=RT.steps[s].coords;for(let i=(s===bs?bi+1:0);i<C.length;i++){acc+=rtHv(prev,C[i]);prev=C[i];if(acc>=110)return brg(me,C[i])}}
  return null}
+// Karte in Blickrichtung (2. Tipp auf 📍 wie bei Apple/Google Maps): dreht sich mit Handy bzw. Fahrtrichtung, Punkt bleibt in der Mitte
+function meDir(){if(RT.nav&&RT.steps&&RT.steps.length){const d=meNavDir();if(d!=null)return d}return meHdg()}
+function meOff(nav){const nb=$('navBar'),top=nav&&nb&&nb.offsetParent?nb.getBoundingClientRect().bottom+8:70,sd=$('side').getBoundingClientRect(),bot=PHONE()&&sd.top>0?Math.max(0,innerHeight-sd.top)+70:40,vis=Math.max(120,innerHeight-top-bot);
+ return [0,Math.round(top+vis*(nav?.74:ME.hu?.58:.42)-innerHeight/2)]}
+function meRot(){if(!ME.follow||!ME.hu||PLAN.on||!ME.fix||Date.now()<ME.flyUntil)return;const h=meDir();if(h==null)return;
+ const now=Date.now(),d=Math.abs(((h-map.getBearing())%360+540)%360-180);if(d<3||now-(ME.rotT||0)<180)return;ME.rotT=now;
+ map.easeTo({bearing:h,center:[ME.fix.lon,ME.fix.lat],offset:meOff(RT.nav&&RT.steps&&RT.steps.length),duration:350,easing:t=>t,essential:true})}
 function meCam(first){const f=ME.fix;if(!f||!ME.follow)return;if(PLAN.on){planKeep();if(first){const p=map.project([f.lon,f.lat]);if(p.x<0||p.y<0||p.x>map.getCanvas().clientWidth||p.y>map.getCanvas().clientHeight)map.easeTo({center:[f.lon,f.lat],duration:900})}return}const nav=RT.nav&&RT.steps&&RT.steps.length,ph=PHONE();
  const o={center:[f.lon,f.lat],duration:first?1500:950,essential:true};
  const nb=$('navBar'),top=nav&&nb&&nb.offsetParent?nb.getBoundingClientRect().bottom+8:70,sd=$('side').getBoundingClientRect(),bot=ph&&sd.top>0?Math.max(0,innerHeight-sd.top)+70:40,vis=Math.max(120,innerHeight-top-bot);
- if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.74-innerHeight/2)]}
- else{o.offset=[0,Math.round(top+vis*.42-innerHeight/2)];if(first)o.zoom=Math.max(map.getZoom(),15)}
+ if(nav){o.pitch=60;if(first)o.zoom=16;if(ME.hu){const h=meDir();if(h!=null)o.bearing=h}o.offset=meOff(true)}
+ else{o.offset=meOff(false);if(ME.hu){const h=meDir();if(h!=null)o.bearing=h}if(first)o.zoom=Math.max(map.getZoom(),15)}
  if(first){ME.flyUntil=Date.now()+o.duration+150;map.flyTo(o)}else map.easeTo(o)}
-map.on('movestart',e=>{if(e&&e.originalEvent&&ME.follow&&Date.now()>ME.flyUntil){ME.follow=false;meFollowUI()}});
+// Wischen beendet das Mitfahren; selbst drehen (oder Kompass-Knopf) beendet nur „Blickrichtung“; Zoomen lässt alles an
+map.on('dragstart',e=>{if(e&&e.originalEvent&&ME.follow&&Date.now()>ME.flyUntil){ME.follow=false;meFollowUI()}});
+map.on('rotatestart',e=>{if(e&&e.originalEvent&&ME.hu&&Date.now()>ME.flyUntil){ME.hu=false;meHuSave();meFollowUI()}});
+function meHuSave(){if(RT.nav)try{localStorage.setItem('asr_navHU',ME.hu?'1':'0')}catch(e){}}
 function meStart(){meCompass();if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
  ME.watch=navigator.geolocation.watchPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}
 function meGo(){const f=ME.fix;if(!f)return;ME.camFirst=false;if(PHONE())sheet(false);ME.follow=true;meFollowUI();
@@ -5935,6 +5948,13 @@ $('meBtn').onclick=()=>{
  if(!('geolocation' in navigator)){msg('📍 Dieser Browser kann keinen Standort liefern.',6000);return}
  if(!IS_APP&&!window.isSecureContext){msg('📍 Standort geht nur, wenn die Karte über eine <b>https-Adresse</b> geöffnet wird, nicht als lokale Datei.',9000);return}
  ME.hide=false;
+ // schon zentriert: 2. Tipp = Karte dreht in Blickrichtung, 3. Tipp = wieder Norden oben
+ if(ME.follow&&ME.fix&&!PLAN.on&&Date.now()-ME.fix.t<3*60e3){ME.hu=!ME.hu;meHuSave();meFollowUI();
+  if(ME.hu){msg('🧭 Karte dreht mit – nochmal tippen für Norden oben',2500);ME.rotT=0;const h=meDir();ME.flyUntil=Date.now()+650;
+   map.easeTo({bearing:h!=null?h:map.getBearing(),center:[ME.fix.lon,ME.fix.lat],offset:meOff(RT.nav&&RT.steps&&RT.steps.length),duration:600,essential:true});
+   if(h==null&&!IS_APP)msg('🧭 Noch keine Richtung – kurz losfahren oder Handy drehen',3500)}
+  else{msg('',0);ME.flyUntil=Date.now()+650;map.easeTo({bearing:0,center:[ME.fix.lon,ME.fix.lat],offset:meOff(RT.nav&&RT.steps&&RT.steps.length),duration:600,essential:true})}
+  return}
  if(ME.fix&&Date.now()-ME.fix.t<3*60e3){meGo();return}
  ME.follow=true;meFollowUI();ME.camFirst=true;
  ME.want=true;$('meBtn').classList.add('busy');msg('📍 Suche deinen Standort …',4000);clearTimeout(ME.wantT);ME.wantT=setTimeout(()=>{if(!ME.want)return;ME.want=false;$('meBtn').classList.remove('busy');msg('📍 Noch kein GPS-Signal – kurz ins Freie, dann nochmal tippen.',6000)},15000);if(PHONE())sheet(false);
@@ -6407,7 +6427,7 @@ function voUpdate(bi,me,bd,dg){const S_=RT.steps,L=VL();if(!VO.on||!S_.length)re
  if(de<170&&de>25){VO.pre=bi;const m=de<80?50:de<130?100:150,t=voStep(nx,cur);voSay(L.in.replace('{m}',m)+t.charAt(0).toLowerCase()+t.slice(1))}}
 function rtNav(on){RT.nav=on;VO.last=-1;VO.pre=-1;VO.goal=false;if(!on&&'speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}document.body.classList.toggle('navon',on);const nb=$('rtNavBtn');if(nb)nb.textContent=on?'■ Navigation beenden':'▶ Navigation starten';
  $('navBar').style.display=on?'block':'none';
- if(on){if(MOB.matches)$('routeBox').style.display='none';if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.on=false;meCard();ME.follow=true;meFollowUI();
+ if(on){if(MOB.matches)$('routeBox').style.display='none';if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.on=false;meCard();ME.follow=true;{let v=null;try{v=localStorage.getItem('asr_navHU')}catch(e){}ME.hu=v!=='0'}meFollowUI();
   if(ME.fix&&Date.now()-ME.fix.t<3*60e3){ME.flyUntil=Date.now()+2200;setTimeout(()=>meCam(true),450)}else{ME.camFirst=true;meStart();try{navigator.geolocation.getCurrentPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){}}
   rtNavUpdate()}
  else{ME.follow=false;meFollowUI();try{map.easeTo({pitch:Math.min(map.getPitch(),55),duration:600})}catch(e){}}}
