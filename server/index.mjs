@@ -546,13 +546,15 @@ route('PUT', '/v1/dest', async (req, u) => {
   return { lat, lon, name, sec, start: now(), notified: near.length };
 });
 route('DELETE', '/v1/dest', async (req, u) => { q('DELETE FROM dests WHERE user_id=?').run(u.id); return { ok: true }; });
+// Tracker aus → Position sofort weg (nur wer den Tracker an hat, ist für Freunde sichtbar); Tageskennzahlen bleiben für die Rangliste
+route('POST', '/v1/live/stop', async (req, u) => { q("UPDATE live SET lat=NULL, lon=NULL, state='off' WHERE user_id=?").run(u.id); q('DELETE FROM dests WHERE user_id=?').run(u.id); return { ok: true }; });
 route('GET', '/v1/live', async (req, u) => {
   const out = [];
   for (const id of friendIds(u.id)) {
     const f = q('SELECT * FROM users WHERE id=?').get(id), l = q('SELECT * FROM live WHERE user_id=?').get(id);
     if (!f || !l || !liveVisible(f, u.id) || now() - l.t > 14 * 3600e3) continue;
     let stats = null; try { stats = l.stats ? JSON.parse(l.stats) : null; } catch {}
-    const fresh = now() - l.t <= 30 * 60e3;                  // Position nur 30 min zeigen, Tageskennzahlen den ganzen Tag
+    const fresh = now() - l.t <= 30 * 60e3 && l.lat != null;  // Position nur 30 min zeigen (und nur solange der Tracker läuft), Tageskennzahlen den ganzen Tag
     if (!fresh && !stats) continue;
     const ds = fresh ? q('SELECT * FROM dests WHERE user_id=?').get(id) : null;
     const dest = ds && now() - ds.t < Math.max(3 * 3600e3, ds.sec * 3000) ? { lat: ds.lat, lon: ds.lon, name: ds.name, sec: ds.sec, start: ds.t, route: ds.route } : null;
