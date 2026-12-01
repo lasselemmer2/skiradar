@@ -6431,8 +6431,19 @@ function planChip(){let c=$('planChip');if(!PLAN.on){if(c)c.remove();return}
  $('planX').onclick=()=>planOff();$('planRe').onclick=()=>planFly(PLAN.cam,900)}
 function planLock(on){try{const f=on?'disable':'enable';map.dragRotate[f]();map.touchPitch[f]();map.keyboard[f]();if(on)map.touchZoomRotate.disableRotation();else map.touchZoomRotate.enableRotation()}catch(e){}}
 function planEx(x){try{const t=map.getTerrain();if(t&&t.exaggeration!==x)map.setTerrain({...t,exaggeration:x})}catch(e){}}
-function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:dur||1800,essential:true})}
-const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord'];function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}})}
+function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:dur||1800,essential:true});
+ if(!c.fixed&&c.pts){let n=0;const adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
+   const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,sd=$('side').getBoundingClientRect(),ch=$('planChip'),top=(ch?ch.getBoundingClientRect().bottom:60)+12,bot=(PHONE()&&sd.top>0?H-sd.top:30)+80,left=16,right=64;
+   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of c.pts){const q=map.project(p);if(!isFinite(q.x))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
+   const tw=W-left-right,th=H-top-bot,sc=Math.min(tw/Math.max(1,x1-x0),th/Math.max(1,y1-y0)),tx=left+tw/2,ty=top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
+   if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
+   n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
+  map.once('moveend',adj)}}
+const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
+function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}});
+ const bb=PLAN.cam&&PLAN.cam.bb;PLAN_CLIP.forEach(l=>{try{if(!map.getLayer(l))return;if(on&&bb){if(!(l in PLAN.f0))PLAN.f0[l]=map.getFilter(l);const dx=(bb[1][0]-bb[0][0])*.12+.01,dy=(bb[1][1]-bb[0][1])*.12+.008,
+   poly={type:'Polygon',coordinates:[[[bb[0][0]-dx,bb[0][1]-dy],[bb[1][0]+dx,bb[0][1]-dy],[bb[1][0]+dx,bb[1][1]+dy],[bb[0][0]-dx,bb[1][1]+dy],[bb[0][0]-dx,bb[0][1]-dy]]]};
+   map.setFilter(l,PLAN.f0[l]?['all',PLAN.f0[l],['within',poly]]:['within',poly])}else if(l in PLAN.f0){map.setFilter(l,PLAN.f0[l]);delete PLAN.f0[l]}}catch(e){console.warn('plan filter',e)}})}
 function planOff(){if(!PLAN.on)return;PLAN.on=false;planLock(false);planEx(PLAN.ex0);planLayers(false);planChip();document.body.classList.remove('planon');const b=$('planBtn');if(b)b.classList.remove('on')}
 // zusammenhängendes Pisten-/Liftnetz um einen Punkt (Lücken bis 250 m gelten als verbunden: Querung, Ausstieg, Ort)
 async function planNet(seed){const pad=[.16,.11];const bb=[seed[1]-pad[1],seed[0]-pad[0],seed[1]+pad[1],seed[0]+pad[0]];
@@ -6475,13 +6486,13 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
    for(let k=1;k<16;k++){const t=k/16,x=cx+(px-cx)*t,y=cy+(py-cy)*t,h=cz+(pz-cz)*t,tz=el([cen.lng+x/kx,cen.lat+y/ky]);if(tz!=null&&tz*ex>h+8){occ=true;break}}if(!occ)vis++}
   const fr=S.length?vis/S.length:1,al=ub==null?0:Math.cos((b-ub)*Math.PI/180);
   const sc=fr*100+al*14+(pt-42)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
- if(best){const f=planFit(S,best.bearing,best.pitch,{...pad,bottom:pad.bottom+40},ex);best.center=f.center;best.zoom=f.zoom}
+ if(best){const f=planFit(S,best.bearing,best.pitch,{...pad,bottom:pad.bottom+40},ex);best.center=f.center;best.zoom=f.zoom;best.pts=S.filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
  if(b)b.classList.add('busy');msg('🗺 Pistenplan wird erstellt …',6000);
  try{const net=await planNet(seed);if(!net||net.length<3){msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
-  const key='asr_plan:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  const key=PLAN.key='asr_plan2:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
   if(!cam){cam=await planCam(net);if(cam)try{localStorage.setItem(key,JSON.stringify(cam))}catch(e){}}
   if(!cam){msg('🗺 Pistenplan konnte nicht berechnet werden.',4000);return}
   PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
