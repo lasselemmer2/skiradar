@@ -5888,12 +5888,12 @@ function meNavDir(){const f=ME.fix;if(!f)return null;if(f.sp!=null&&f.sp>2.2&&f.
  if(!(RT.nav&&RT.steps&&RT.steps.length))return null;const me=[f.lon,f.lat];let bs=0,bi=0,bd=1e9;
  RT.steps.forEach((st,s)=>st.coords.forEach((c,i)=>{const d=rtHv(me,c);if(d<bd){bd=d;bs=s;bi=i}}));
  // Punkt ~40 m weiter auf der Route als Blickrichtung
- let acc=0,prev=RT.steps[bs].coords[bi];for(let s=bs;s<RT.steps.length;s++){const C=RT.steps[s].coords;for(let i=(s===bs?bi+1:0);i<C.length;i++){acc+=rtHv(prev,C[i]);prev=C[i];if(acc>=40)return brg(me,C[i])}}
+ let acc=0,prev=RT.steps[bs].coords[bi];for(let s=bs;s<RT.steps.length;s++){const C=RT.steps[s].coords;for(let i=(s===bs?bi+1:0);i<C.length;i++){acc+=rtHv(prev,C[i]);prev=C[i];if(acc>=110)return brg(me,C[i])}}
  return null}
 function meCam(first){const f=ME.fix;if(!f||!ME.follow)return;const nav=RT.nav&&RT.steps&&RT.steps.length,ph=PHONE();
  const o={center:[f.lon,f.lat],duration:first?1500:950,essential:true};
  const nb=$('navBar'),top=nav&&nb&&nb.offsetParent?nb.getBoundingClientRect().bottom+8:70,sd=$('side').getBoundingClientRect(),bot=ph&&sd.top>0?Math.max(0,innerHeight-sd.top)+70:40,vis=Math.max(120,innerHeight-top-bot);
- if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.7-innerHeight/2)]}
+ if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.78-innerHeight/2)]}
  else{o.offset=[0,Math.round(top+vis*.42-innerHeight/2)];if(first)o.zoom=Math.max(map.getZoom(),15)}
  if(first){ME.flyUntil=Date.now()+o.duration+150;map.flyTo(o)}else map.easeTo(o)}
 map.on('movestart',e=>{if(e&&e.originalEvent&&ME.follow&&Date.now()>ME.flyUntil){ME.follow=false;meFollowUI()}});
