@@ -260,7 +260,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 .kog input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
 .cost{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,211,77,.08);border:1px solid rgba(255,211,77,.25)}.cost .cl{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}.cost .cl small{display:block;color:var(--mut);font-size:11px}.cost .cl>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cost .cl>span:last-child{flex:0 0 auto;white-space:nowrap;font-weight:600;text-align:right;padding-left:6px}.cost{box-sizing:border-box;max-width:100%;overflow:hidden}.cost .row{gap:8px}.cost .row>b:first-child{flex:1 1 auto;min-width:0}
 #meBtn{position:fixed;z-index:11;right:12px;top:auto;bottom:calc(var(--tbd,0px) + 24px);width:52px;height:52px;border-radius:50%;font-size:22px;display:grid;place-items:center;padding:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#meBtn.on{background:var(--panel);color:var(--acc)}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
+#meBtn.on{background:var(--panel);color:var(--acc)}.retW{margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,140,40,.16);border:1px solid #ff9f1a;color:var(--ink);font-size:13px;line-height:1.35}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
 #meCard{position:fixed;z-index:11;right:12px;bottom:86px;display:none;max-width:min(320px,calc(100vw - 24px));padding:10px 12px;font-size:13.5px}
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
@@ -5209,7 +5209,7 @@ function guessHTML(g){const pc=Math.round(g.p*100),col=pc>=70?'#3fbf6a':pc>=35?'
   +'<div class="m" style="font-size:11px">⚠ Nur eine grobe Schätzung aus Wetter- und Gebietsdaten, keine offizielle Info. Ob die Piste wirklich offen ist, bitte beim Skigebiet bzw. im Pistenbericht nachschauen.</div>'}
 async function pisteClick(f,lngLat){const ll=[lngLat.lng,lngLat.lat],p=f.properties,g=pisteGeom(f),hd=pisteHead(f,ll,g);
  if(pPop)pPop.remove();const mine=pPop=new maplibregl.Popup({maxWidth:'290px'}).setLngLat(lngLat).addTo(map);
- const box=b=>{if(pPop===mine)mine.setHTML('<div class="pp">'+hd.html+b+'<div class="m" style="margin-top:6px">Daten: OpenStreetMap'+(p.k!=='l'?', Wetter: Open-Meteo':'')+'</div></div>')};
+ let rw='',lastB='';const box=b=>{lastB=b;if(pPop===mine)mine.setHTML('<div class="pp">'+hd.html+rw+b+'<div class="m" style="margin-top:6px">Daten: OpenStreetMap'+(p.k!=='l'?', Wetter: Open-Meteo':'')+'</div></div>')};
  const goBtn=(pt,label,n)=>'<button class="btn goDest" style="width:100%;margin-top:6px" data-ll="'+pt[0].toFixed(5)+','+pt[1].toFixed(5)+'" data-n="'+String(n).replace(/"/g,'&quot;')+'">'+label+'</button>';
  const areaName=hd.r?hd.r.n:'';
  if(p.k==='l'){const [r]=nearestRes(ll);const L=r?liftInfo(r,S.loaded?S.t:(S.now||0)):null;const bt=liftBottom(g);
@@ -5221,6 +5221,7 @@ async function pisteClick(f,lngLat){const ll=[lngLat.lng,lngLat.lat],p=f.propert
  const _nb0=null;box(guessHTML(pisteGuess(f,hd,null)).replace('<b>Offen? Geschätzt</b>','<b>Offen? Geschätzt</b> <span class="m">(Wetter lädt …)</span>'));
  let PR=null;try{const pr=await ptFetch(ll,zm);PR=pr;wx=fromH(pr.h)}catch(e){if(hd.r&&hd.r.h&&S.lvl==='berg'){wx=fromH(hd.r.h);PR=hd.r}}
  const nb=nearestBottom(ll,4000),base=guessHTML(pisteGuess(f,hd,wx))+(nb?goBtn(nb[0],'🚗 Zur nächsten Talstation fahren – Kosten','Talstation '+(nb[1]||'Lift')+(areaName?' ('+areaName+')':'')):'');
+ if(p.k==='p')pisteRetCheck(g).then(ok=>{if(ok===false&&pPop===mine){rw=retBox('');box(lastB)}}).catch(()=>{});
  if(p.k!=='p'){box(base);return}
  box('<div class="m" style="margin:6px 0">☀️ Sonne &amp; ❄️ Schneequalität werden berechnet …</div>'+base);let ex='';try{ex=await pisteExtra(g,PR,wx)}catch(e){console.warn('Piste extra',e)}box(ex+base)}
 // Sonne (Geländeschatten) und Schneequalität genau für diese Piste: Exposition/Neigung aus dem Geländemodell, Wetter auf Pistenhöhe
@@ -5723,7 +5724,8 @@ function pickPiste(x){if(!x)return;$('sugg').style.display='none';$('q').value=x
  const ph=PHONE(),pbb=[[x0,y0],[x1,y1]];upBearAsync(pbb).then(ub=>{map.fitBounds(pbb,{padding:{top:ph?150:90,bottom:ph?170:80,left:ph?40:60,right:ph?70:80},bearing:ub!=null?ub:map.getBearing(),pitch:55,maxZoom:15.2,duration:1800,essential:true});
  map.once('moveend',()=>{if(PIX.pop)PIX.pop.remove();
   const html='<div class="pp"><h3><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:'+col+';border:1.5px solid #fff;margin-right:6px"></i><span class="notr">'+esc(x.n)+'</span></h3><div class="m">'+(x.d&&PDN[x.d]?PDN[x.d]+' · ':'')+km.toFixed(1).replace('.',',')+' km'+(x.ar?' · <span class="notr">'+esc(x.ar)+'</span>':'')+'</div><div class="wkBtns"><button class="btn on" id="piRoute">🧭 Route hierher</button></div></div>';
-  PIX.pop=new maplibregl.Popup({maxWidth:'280px',offset:10}).setLngLat(top).setHTML(html).addTo(map);
+  PIX.pop=new maplibregl.Popup({maxWidth:'280px',offset:10}).setLngLat(top).setHTML(html).addTo(map);const pp=PIX.pop;
+  pisteRetCheck(lines).then(ok=>{if(ok!==false||PIX.pop!==pp)return;const e=pp.getElement().querySelector('.wkBtns');if(e)e.insertAdjacentHTML('beforebegin',retBox(''))}).catch(()=>{});
   const b=document.getElementById('piRoute');if(b)b.onclick=()=>{PIX.pop.remove();PIX.pop=null;rtSet('B',top,'⛷ '+x.n);if(!RT.A)msg('Tippe auf die Karte für den Start – oder unten auf 📍 Mein Standort.',4000)}})})}
 function showSugg(){const q=norm($('q').value);if(!q){$('sugg').style.display='none';return}clearTimeout(SQ.t);if(q.length>=3)SQ.t=setTimeout(()=>osmAreaSearch(q),350);
  sugg=R.filter(r=>norm(r.n).includes(q)||norm(FLAG[r.c]).startsWith(q)).sort((a,b)=>norm(a.n).indexOf(q)-norm(b.n).indexOf(q)).slice(0,10);sel=0;
@@ -5863,7 +5865,7 @@ function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
  try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
   if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
   else map.getSource('meAcc').setData(fc)}catch(e){}}
-function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};try{localStorage.setItem('asr_meOK','1')}catch(e){}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
  meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
  if(ME.want){ME.want=false;meGo()}else{meCard();if(ME.follow&&Date.now()>ME.flyUntil)meCam(!!ME.camFirst);ME.camFirst=false}ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
 function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
@@ -5893,7 +5895,7 @@ function meNavDir(){const f=ME.fix;if(!f)return null;if(f.sp!=null&&f.sp>2.2&&f.
 function meCam(first){const f=ME.fix;if(!f||!ME.follow)return;const nav=RT.nav&&RT.steps&&RT.steps.length,ph=PHONE();
  const o={center:[f.lon,f.lat],duration:first?1500:950,essential:true};
  const nb=$('navBar'),top=nav&&nb&&nb.offsetParent?nb.getBoundingClientRect().bottom+8:70,sd=$('side').getBoundingClientRect(),bot=ph&&sd.top>0?Math.max(0,innerHeight-sd.top)+70:40,vis=Math.max(120,innerHeight-top-bot);
- if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.78-innerHeight/2)]}
+ if(nav){o.pitch=60;if(first)o.zoom=16;const h=meNavDir();if(h!=null)o.bearing=h;o.offset=[0,Math.round(top+vis*.74-innerHeight/2)]}
  else{o.offset=[0,Math.round(top+vis*.42-innerHeight/2)];if(first)o.zoom=Math.max(map.getZoom(),15)}
  if(first){ME.flyUntil=Date.now()+o.duration+150;map.flyTo(o)}else map.easeTo(o)}
 map.on('movestart',e=>{if(e&&e.originalEvent&&ME.follow&&Date.now()>ME.flyUntil){ME.follow=false;meFollowUI()}});
@@ -6109,7 +6111,45 @@ async function rtLocal(bb){const ks=[];for(let la=Math.floor(bb[0]/PB)*PB;la<bb[
 // Absolute Geländehöhe (m ü. M.) aus dem Höhenmodell. Achtung: map.queryTerrainElevation liefert die Höhe RELATIV zur
 // Kartenmitte (und überhöht) – daher direkt das DEM lesen und durch die Überhöhung teilen. Kachel nicht geladen → null.
 function absElev(ll){try{const T=map.terrain;if(!T)return null;const v=T.getElevationForLngLatZoom(maplibregl.LngLat.convert(ll),map.transform.tileZoom)/(T.exaggeration||1.6);return v===0||!isFinite(v)?null:v}catch(e){return null}}
-function rtElev(ll){return absElev(ll)}
+// Höhe für die Richtung von Pisten (bergab) und Liften (bergauf): aus den Geländekacheln des ganzen Routengebiets –
+// die Karte selbst hat nur den sichtbaren Ausschnitt grob geladen, das drehte Pisten/Lifte manchmal falsch herum
+function rtElev(ll){if(RT.ez){const v=terAt(ll[0],ll[1],RT.ez);if(isFinite(v)&&v>-500)return v}return absElev(ll)}
+async function rtPrepElev(pts){const lo=pts.map(p=>p[0]),la=pts.map(p=>p[1]),pd=.05,tb=[Math.min(...lo)-pd*1.4,Math.min(...la)-pd,Math.max(...lo)+pd*1.4,Math.max(...la)+pd];
+ for(const z of [12,11,10]){try{const ok=await Promise.race([terPrep(tb,z),new Promise(r=>setTimeout(()=>r(false),8000))]);if(ok){RT.ez=z;return z}}catch(e){}}RT.ez=null;return null}
+// ---------- Rückweg-Prüfung: kommt man von einem Punkt über Pisten, Lifte (und kurze Fußwege) zurück zum Start? ----------
+const RET={c:new Map(),warned:new Set(),t:0};
+async function rtCanReturn(from,to){if(!from||!to)return null;if(rtHv(from,to)<200)return true;
+ const key=from.map(v=>v.toFixed(3)).join(',')+'>'+to.map(v=>v.toFixed(3)).join(',');if(RET.c.has(key))return RET.c.get(key);
+ const pad=.04,bb=[Math.min(from[1],to[1])-pad,Math.min(from[0],to[0])-pad*1.4,Math.max(from[1],to[1])+pad,Math.max(from[0],to[0])+pad*1.4];
+ if(bb[2]-bb[0]>.5||bb[3]-bb[1]>.7)return false;   // > ~40 km auseinander: über Pisten sicher nicht
+ let ways=null;try{ways=await rtLocal(bb)}catch(e){}if(!ways||!ways.length)return null;
+ await rtPrepElev([from,to]);
+ const g=rtGraph(ways,4,true,600);
+ // Start (z. B. Hotel im Ort) liegt evtl. abseits jeder Piste: auf den nächsten Pisten-/Liftpunkt bis 2,5 km setzen – das letzte Stück läuft man
+ const snap=ll=>{let b=null,bd=2500;for(const [k,q] of g.N){if(typeof k==='string')continue;const d=rtHv(ll,q);if(d<bd){bd=d;b=q}}return b};
+ let [na]=rtAttach(g,from,'RS',false),[nb]=rtAttach(g,to,'RE',true);
+ if(!na){const q=snap(from);if(q)[na]=rtAttach(g,q,'RS2',false);if(na)na='RS2'}else na='RS';
+ if(!nb){const q=snap(to);if(q)[nb]=rtAttach(g,q,'RE2',true);if(nb)nb='RE2'}else nb='RE';
+ if(!na||!nb){RET.c.set(key,null);return null}
+ const ok=!!rtDijkstra(g,na,nb);RET.c.set(key,ok);return ok}
+// Start des Tages: erster Punkt der heutigen Spur, sonst der erste Standort dieser Sitzung
+function dayStart(){try{for(const c of TRL.seg)if(c.length)return c[0]}catch(e){}return ME.start||null}
+const RET_TXT='Von dort kommst du nicht über Pisten & Lifte zurück zu deinem Start – nur mit Bus, Zug oder Taxi.';
+function retBox(nm){return '<div class="retW">⚠️ <b>Kein Rückweg über Pisten</b><br>'+(nm?'<span class="notr">'+esc(nm)+'</span>: ':'')+RET_TXT+'</div>'}
+// Pisten-Ende: der tiefere Endpunkt
+function pisteBottom(co){const L=Array.isArray(co[0][0])?co.flat():co;const a=L[0],b=L[L.length-1],za=rtElev(a),zb=rtElev(b);return za!=null&&zb!=null&&za<zb?a:b}
+async function pisteRetCheck(co){const st=dayStart()||(ME.fix?[ME.fix.lon,ME.fix.lat]:null);if(!st)return null;const L=Array.isArray(co[0][0])?co.flat():co;
+ await rtPrepElev([L[0],L[L.length-1],st]);const bt=pisteBottom(co);if(rtHv(bt,st)>40000)return false;return rtCanReturn(bt,st)}
+// Live beim Fahren: biegt man auf eine Piste ab, deren Ende keinen Rückweg zum Start hat → einmal deutlich warnen
+async function retLive(){const f=ME.fix;if(!f||Date.now()-RET.t<20000||f.sp==null||f.sp<3)return;RET.t=Date.now();
+ const me=[f.lon,f.lat],st=dayStart();if(!st||rtHv(me,st)<300)return;let best=null,bd=30;
+ for(const ft of PI.feat.values()){const p=ft.properties;if(p.k!=='p')continue;const c=ft.geometry.coordinates;if(!c||c.length<2)continue;
+  if(Math.abs(c[0][0]-me[0])>.05||Math.abs(c[0][1]-me[1])>.035)continue;for(const q of c){const d=rtHv(me,q);if(d<bd){bd=d;best=ft}}}
+ if(!best||RET.warned.has(best.properties.id))return;
+ const ok=await pisteRetCheck(best.geometry.coordinates);if(ok!==false)return;RET.warned.add(best.properties.id);
+ const nm=pName(best.properties.n,best.properties.ref,'Piste');msg('⚠️ <b>'+esc(nm)+'</b>: '+RET_TXT,12000);
+ try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if(VO.on)voSay('Achtung: Von dieser Piste kommst du nicht über Lifte zurück zum Start.')}catch(e){}}
+ME.hooks.push(()=>{retLive().catch(()=>{})});
 
 // Name mit Pistennummer: „Riedkopf (7)“; steckt die Nummer schon im Namen („7 - Riedkopf“), nicht doppelt
 function pName(n,ref,pre){n=n||'';ref=ref?String(ref).trim():'';if(!ref)return n;if(!n)return (pre?pre+' ':'')+ref;
@@ -6217,6 +6257,7 @@ async function rtRun(){
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
  const gen=RT.gen=(RT.gen||0)+1;let ways;try{ways=await rtLoad()}catch(e){if(gen===RT.gen)say('<span style="color:#ffb3cf">'+e.message+'</span>');return}
  if(gen!==RT.gen)return;
+ await rtPrepElev(RT.pts.map(p=>p.ll));if(gen!==RT.gen)return;
  if(!ways.length){rtClear();say('Hier sind keine Pisten in OpenStreetMap eingetragen.');return}
  const nmP=i=>RT.pts[i]===RT.A?'Start (A)':RT.pts[i]===RT.B?'Ziel (B)':'Zwischenstopp '+i;
  // Wie weit liegt jeder Punkt von Piste, Lift, Skiroute, Skitour oder Loipe weg – und worauf liegt er?
@@ -6254,7 +6295,8 @@ async function rtRun(){
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
   if(s.kind==='piste'){dSki+=s.len;tSki+=s.len/(RT_SPEED[s.diff]||9)}if(s.kind==='skin')tSki+=s.len+s.dz*9;if(s.kind==='walk')tSki+=s.len/1.1;   /* zu Fuß in Skischuhen ≈ 4 km/h */if(s.kind==='nordic'){dSki+=s.len;tSki+=s.len/4.2}if(s.kind==='lift'){dLift+=s.len;nL++;const L=Object.values(RT_LIFT).find(x=>x[2]===s.type)||[4,120];tLift+=s.len/L[0]+L[1]}}
- RT.sec=tSki+tLift;RT.steps=S2.filter(st=>!(st.kind==='walk'&&st.len<25));rtAnimStart();if(PHONE())rtSize(LAND.matches?'full':'half');RT.feats=feats;map.getSource('route').setData({type:'FeatureCollection',features:feats});
+ RT.sec=tSki+tLift;RT.steps=S2.filter(st=>!(st.kind==='walk'&&st.len<25));rtAnimStart();if(PHONE())rtSize(LAND.matches?'full':'half');RT.feats=feats;map.getSource('route').setData({type:'FeatureCollection',features:feats});RT.noRet=false;
+ {const st=dayStart()||RT.A.ll,gl=RT.B.ll,my=gen;if(rtHv(st,gl)>300)rtCanReturn(gl,st).then(ok=>{if(my!==RT.gen||ok!==false)return;RT.noRet=true;const o=$('rtOut');if(o&&!o.querySelector('.retW'))o.insertAdjacentHTML('afterbegin',retBox('Ziel'));rtMini();rtNavUpdate()}).catch(()=>{})}
  const all=feats.flatMap(f=>f.geometry.coordinates);if(all.length){const rb=$('routeBox').getBoundingClientRect();
   const pad=MOB.matches?{top:Math.max(90,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh'))||90),bottom:Math.min(innerHeight*.62,innerHeight-(innerHeight-parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet')||'150')-10-Math.min($('routeBox').scrollHeight,innerHeight*.42))+24),left:30,right:30}
    :LAND.matches?{top:70,bottom:70,left:30,right:Math.max(60,innerWidth-rb.left+16)}:{top:80,bottom:160,left:380,right:380};
@@ -6365,7 +6407,7 @@ function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
  else{const me=[ME.fix.lon,ME.fix.lat];let bi=0,bd=1e9;
  RT.steps.forEach((st,i)=>{for(const c of st.coords){const d=rtHv(me,c);if(d<bd){bd=d;bi=i}}});
  const last=RT.steps[RT.steps.length-1],goal=last.coords[last.coords.length-1],dg=rtHv(me,goal);
- if(dg<60)frDestEnd();nb.innerHTML=(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+(bd<=150&&dg>=60?' <small style="color:var(--mut)">· noch '+(()=>{const C=RT.steps[bi].coords;let j=0,jd=1e9;C.forEach((c,i)=>{const d=rtHv(me,c);if(d<jd){jd=d;j=i}});let m=0;for(let i=j+1;i<C.length;i++)m+=rtHv(C[i-1],C[i]);return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',DEC)+' km'})()+'</small>':'')+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbRe" style="display:'+(ME.follow?'none':'')+'">◎ Zentrieren</button><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
+ if(dg<60)frDestEnd();nb.innerHTML=(RT.noRet&&dg>=60?'<div class="nbW">⚠ Vom Ziel kein Rückweg über Pisten – nur Bus/Taxi</div>':'')+(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+(bd<=150&&dg>=60?' <small style="color:var(--mut)">· noch '+(()=>{const C=RT.steps[bi].coords;let j=0,jd=1e9;C.forEach((c,i)=>{const d=rtHv(me,c);if(d<jd){jd=d;j=i}});let m=0;for(let i=j+1;i<C.length;i++)m+=rtHv(C[i-1],C[i]);return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',DEC)+' km'})()+'</small>':'')+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbRe" style="display:'+(ME.follow?'none':'')+'">◎ Zentrieren</button><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
  $('nbVo')&&($('nbVo').onclick=()=>{VO.on=!VO.on;try{localStorage.setItem('asr_voice',VO.on?'1':'0')}catch(e){}if(!VO.on&&'speechSynthesis' in window)speechSynthesis.cancel();else voSay(VL().start.trim());rtNavUpdate()});$('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose();if($('nbRe'))$('nbRe').onclick=()=>{ME.follow=true;meFollowUI();meCam(true)}}
 ME.hooks.push(()=>rtNavUpdate());
 
