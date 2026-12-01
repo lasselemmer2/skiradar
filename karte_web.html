@@ -6292,11 +6292,13 @@ function meLiftRide(ways){const H=(ME.hist||[]).filter(h=>Date.now()-h.t<90e3);i
  const kx=111320*Math.cos(z.ll[1]*Math.PI/180),ky=110540;
  const segD=(p,g)=>{let b=1e9,bi=0,bt=0;for(let i=1;i<g.length;i++){const ax=(g[i-1].lon-p[0])*kx,ay=(g[i-1].lat-p[1])*ky,bx=(g[i].lon-p[0])*kx,by=(g[i].lat-p[1])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0,qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx,qy);if(d<b){b=d;bi=i;bt=t}}return [b,bi,bt]};
  let best=null;for(const w of ways){const t=w.tags||{};if(!t.aerialway||!w.geometry||w.geometry.length<2)continue;let s=0;for(const h of H)s+=segD(h.ll,w.geometry)[0];s/=H.length;if(s<35&&(!best||s<best.s))best={s,w}}
- if(!best)return null;const g=best.w.geometry,[,bi,bt]=segD(z.ll,g),[,ai,at]=segD(a.ll,g);const fwd=(bi+bt)>(ai+at);   // Fahrtrichtung entlang der Linie
- const end=fwd?[g[g.length-1].lon,g[g.length-1].lat]:[g[0].lon,g[0].lat];
- const rest=fwd?g.slice(bi).map(q=>[q.lon,q.lat]):g.slice(0,bi).reverse().map(q=>[q.lon,q.lat]);const coords=[[z.ll[0],z.ll[1]],...rest];
- let len=0;for(let i=1;i<coords.length;i++)len+=rtHv(coords[i-1],coords[i]);const ze=rtElev(end);
- const t=best.w.tags;return {name:t.name||t['aerialway:name']||'Lift',type:t.aerialway,end,coords,len,down:!up,dz:isFinite(ze)&&isFinite(zz)?Math.round(Math.abs(ze-zz)):0}}
+ if(!best)return null;const t=best.w.tags;
+ return {name:t.name||t['aerialway:name']||'',type:t.aerialway,down:!up,me:[z.ll[0],z.ll[1]],dir:[(z.ll[0]-a.ll[0])*kx,(z.ll[1]-a.ll[1])*ky]}}
+// Start im Lift: direkt mit dem nächsten Liftpunkt vorne verbinden (statt zur Piste darunter) – aussteigen kann man an jeder Station
+function rtLiftStart(g,lr,id){let bn=null,bd=1e9;const kx=111320*Math.cos(lr.me[1]*Math.PI/180),ky=110540;
+ for(const [u,es] of g.adj){for(const [v,,info] of es){if(info.kind!=='lift'||(lr.name&&info.name!==lr.name))continue;for(const n of [u,v]){const q=g.N.get(n);if(!q||typeof n==='string')continue;
+  const dx=(q[0]-lr.me[0])*kx,dy=(q[1]-lr.me[1])*ky,d=Math.hypot(dx,dy);if(d>600||dx*lr.dir[0]+dy*lr.dir[1]<=0)continue;if(d<bd){bd=d;bn=n}}}}
+ if(bn==null)return false;g.N.set(id,lr.me);g.adj.set(id,[[bn,0,{kind:'lift',name:lr.name||'Lift',type:lr.type,len:bd,down:lr.down,geom:[lr.me,g.N.get(bn)]}]]);return true}
 async function rtRun(){
  if(RT.pts.length<2)return;let out=$('rtOut');if(!out)return;out.innerHTML='<span class="rtSpin"></span> Berechne Route …';
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
@@ -6321,7 +6323,7 @@ async function rtRun(){
  if(map.getZoom()<11)map.fitBounds([[Math.min(...RT.pts.map(p=>p.ll[0])),Math.min(...RT.pts.map(p=>p.ll[1]))],[Math.max(...RT.pts.map(p=>p.ll[0])),Math.max(...RT.pts.map(p=>p.ll[1]))]],{padding:80,maxZoom:13.5,duration:800});
  const search=()=>{const tryLevels=[RT_RANK[RT.level],4];
   for(const rank of [...new Set(tryLevels)])for(const WL of [200,600,1200]){const g=rtGraph(ways,rank,RT.free,WL);const legs=[];let ok=true;
-   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=rtAttach(g,i===1&&lr?lr.end:RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
+   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=(i===1&&lr&&rtLiftStart(g,lr,a))?[a]:rtAttach(g,RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
     if(!na||!nb){ok=false;break}const r=rtDijkstra(g,a,b);if(!r){ok=false;break}legs.push(r)}
    if(ok)return {res:{g,legs},usedRank:rank,usedWL:WL}}
   return null};
@@ -6341,7 +6343,7 @@ async function rtRun(){
  const S2=[];for(const s of steps){const l=S2[S2.length-1];const nn=x=>(x||'').replace(/^Piste /,'');if(l&&l.kind===s.kind&&s.kind==='piste'&&l.name&&nn(l.name)===nn(s.name)){l.len+=s.len;if((RT_RANK[s.diff]??2)>(RT_RANK[l.diff]??2))l.diff=s.diff;l.coords.push(...s.coords.slice(1))}
   // ein in viele OSM-Stücke zerlegter Lift (z. B. Standseilbahn) ist eine Fahrt, nicht neun
   else if(l&&l.kind==='lift'&&s.kind==='lift'&&l.name===s.name&&!!l.down===!!s.down){l.len+=s.len;l.dz=(l.dz||0)+(s.dz||0);l.coords.push(...s.coords.slice(1))}else S2.push(s)}
- if(lr){const f0=S2[0];if(f0&&f0.kind==='lift'&&f0.name===lr.name){f0.coords=[...lr.coords,...f0.coords.slice(1)];f0.len+=lr.len;f0.now=1}else S2.unshift({key:'lift|now',kind:'lift',name:lr.name,type:lr.type,down:lr.down,dz:lr.dz,len:lr.len,coords:lr.coords,now:1})}
+ if(lr&&S2[0]&&S2[0].kind==='lift')S2[0].now=1;
  let tSki=0,tLift=0,dSki=0,dLift=0,nL=0;
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
