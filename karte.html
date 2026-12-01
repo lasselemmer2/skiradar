@@ -260,7 +260,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 .kog input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
 .cost{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,211,77,.08);border:1px solid rgba(255,211,77,.25)}.cost .cl{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}.cost .cl small{display:block;color:var(--mut);font-size:11px}.cost .cl>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cost .cl>span:last-child{flex:0 0 auto;white-space:nowrap;font-weight:600;text-align:right;padding-left:6px}.cost{box-sizing:border-box;max-width:100%;overflow:hidden}.cost .row{gap:8px}.cost .row>b:first-child{flex:1 1 auto;min-width:0}
 #meBtn{position:fixed;z-index:11;right:12px;top:auto;bottom:calc(var(--tbd,0px) + 24px);width:52px;height:52px;border-radius:50%;font-size:22px;display:grid;place-items:center;padding:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#meBtn.on{background:var(--acc);color:#06121f}#meBtn.follow{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--acc)}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
+#meBtn.on{background:var(--panel);color:var(--acc)}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
 #meCard{position:fixed;z-index:11;right:12px;bottom:86px;display:none;max-width:min(320px,calc(100vw - 24px));padding:10px 12px;font-size:13.5px}
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
@@ -523,7 +523,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 <button id="rtBtn" aria-label="Route planen" title="Route von A nach B über Pisten &amp; Lifte"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 22 C 8 12, 22 18, 22 8" fill="none" stroke="#ffe14d" stroke-width="2.4" stroke-dasharray="3 2.6" stroke-linecap="round"/><circle cx="8" cy="23" r="4.2" fill="#3fbf6a" stroke="#fff" stroke-width="1.4"/><text x="8" y="25.3" font-size="6.5" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui">A</text><path d="M22 2.5c-3 0-5 2.2-5 4.9 0 3.5 5 8.3 5 8.3s5-4.8 5-8.3c0-2.7-2-4.9-5-4.9z" fill="#ff2d95" stroke="#fff" stroke-width="1.3"/><text x="22" y="9.6" font-size="6.5" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui">B</text></svg></button>
 <div id="routeBox" class="panel"></div>
 <div id="navBar" class="panel"></div>
-<button id="meBtn" aria-label="Meinen Standort zeigen" title="Mein Standort">📍</button>
+<button id="meBtn" aria-label="Meinen Standort zeigen" title="Mein Standort"><svg class="meIc" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20.6 3.4 3.9 10.3c-.8.3-.7 1.4.1 1.6l6.6 1.5 1.5 6.6c.2.8 1.3.9 1.6.1l6.9-16.7c.3-.6-.4-1.3-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
 <div id="meCard" class="panel"></div>
 <div id="msg" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(560px,90vw);background:#1b2a40;border:1px solid #ff4f9a;color:#eaf3ff;padding:10px 14px;border-radius:10px;font-size:14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div>
 <div id="startBox" style="display:none"><div class="panel sb"><div class="sbT"><b>❄️ Schnee &amp; Wetter laden</b><span>Skigebiete, Pisten und Fahrzeiten siehst du schon. Neuschnee, Zeitleiste und Prognosen kommen nach einmal Laden (wird gespeichert).</span></div><button class="btn on" id="startLoad">Jetzt laden</button></div></div>
@@ -3494,7 +3494,7 @@ const homeNm=()=>HOME?HOME.name:'Startort';
 let homeMarker=null;
 function showHome(){$('homeName').textContent=HOME?HOME.name:'Startort';if($('homeNowN'))$('homeNowN').textContent=HOME?HOME.name:(window.I18N&&I18N.tr?I18N.tr('noch keiner'):'noch keiner');$('homeQ').placeholder=HOME?'Anderen Startort eingeben: Stadt, PLZ oder Adresse':'Startort eingeben: Stadt, PLZ oder Adresse';
  if(!HOME){if(homeMarker){homeMarker.remove();homeMarker=null}return}
- if(!S.mapReady)return;const el=document.createElement('div');el.innerHTML='<div class="pill" style="--c:#ffd34d;transform:none">🏠 '+HOME.name+'</div>';
+ if(!S.mapReady)return;const el=document.createElement('div');el.innerHTML='<div class="pill" style="--c:#ffd34d;transform:none">🏠 '+(/^Mein Standort$/.test(HOME.name)?'Startort (Fahrzeiten)':HOME.name)+'</div>';
  if(homeMarker)homeMarker.remove();homeMarker=new maplibregl.Marker({opacity:'1',opacityWhenCovered:'1',element:el,anchor:'bottom'}).setLngLat([HOME.lon,HOME.lat]).addTo(map)}
 let HS=[],HSel=0,HTimer=null,HSeq=0;
 function hsShow(html){const u=$('hsugg');u.innerHTML=html;u.style.display=html?'block':'none'}
@@ -5935,7 +5935,7 @@ $('meBtn').onclick=()=>{
  ME.hide=false;
  if(ME.fix&&Date.now()-ME.fix.t<3*60e3){meGo();return}
  ME.follow=true;meFollowUI();ME.camFirst=true;
- ME.want=true;$('meBtn').classList.add('busy');msg('📍 Suche deinen Standort …',4000);if(PHONE())sheet(false);
+ ME.want=true;$('meBtn').classList.add('busy');msg('📍 Suche deinen Standort …',4000);clearTimeout(ME.wantT);ME.wantT=setTimeout(()=>{if(!ME.want)return;ME.want=false;$('meBtn').classList.remove('busy');msg('📍 Noch kein GPS-Signal – kurz ins Freie, dann nochmal tippen.',6000)},15000);if(PHONE())sheet(false);
  if(ME.watch==null)meStart();else navigator.geolocation.getCurrentPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
 $('meCard').addEventListener('dblclick',()=>{ME.on=false;meCard()});
 // ---------- Pisten-Routing: von A nach B (mit Zwischenstopps) über Pisten und Lifte ----------
