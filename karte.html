@@ -3741,7 +3741,7 @@ const STXSRC={slf:'SLF',euregio:'Lawinenwarndienst (Euregio)',geosphere:'GeoSphe
 const STXF=new Intl.DateTimeFormat(LOC,{hour:'2-digit',minute:'2-digit'}),STXD=new Intl.DateTimeFormat(LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'});
 function stxAgo(t){const d=new Date(t*1000);return (d.toDateString()===new Date().toDateString()?STXF:STXD).format(d)}
 async function stxLoad(force){if(STX.busy)return STX.busy;if(!force&&STX.d&&Date.now()-STX.at<45*60e3)return STX.d;
- return STX.busy=(async()=>{try{const r=await fetch(STX.url+'?t='+Math.floor(Date.now()/600e3),{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.s){STX.d=j;STX.at=Date.now();stxDraw();R.forEach(r=>r.rawL&&derive(r));if(S.loaded)render(false);if(popup&&popup.r)fillPopup(popup.r)}}}catch(e){console.warn('Stationen',e)}STX.busy=null;return STX.d})()}
+ return STX.busy=(async()=>{try{const r=await fetch(STX.url+'?t='+Math.floor(Date.now()/600e3),{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.s){STX.d=j;STX.at=Date.now();stxDraw();if(typeof deepOn==='function'&&deepOn())heatTick();R.forEach(r=>r.rawL&&derive(r));if(S.loaded)render(false);if(popup&&popup.r)fillPopup(popup.r)}}}catch(e){console.warn('Stationen',e)}STX.busy=null;return STX.d})()}
 // beste Messstation für einen Ort: höchstens 12 km entfernt, höchstens 350 m Höhenunterschied, nicht älter als 36 h
 function stxFor(r){if(!STX.d)return null;const z=r.pt?r.el:lvlEl(r);if(z==null)return null;const cl=Math.cos(r.lat*Math.PI/180),now=Date.now()/1000;let best=null,bs=1e9;
  // echte Messstationen zuerst; SNOWGRID-Rasterwerte (Analyse von gestern, Österreich) nur, wenn keine Station passt
