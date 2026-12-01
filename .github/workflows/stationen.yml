@@ -1,10 +1,10 @@
-# Holt alle 2 Stunden gemessene Schneehöhen (SLF, Lawinenwarndienste Tirol/Südtirol/Trentino, GeoSphere, Météo-France, DWD)
+# Holt (geplant alle 30 min) gemessene Schneehöhen (SLF, Lawinenwarndienste Tirol/Südtirol/Trentino, GeoSphere, Météo-France, DWD)
 # und legt sie als eine kleine Datei im Zweig „stationen-daten“ ab. Die App lädt:
 # https://raw.githubusercontent.com/lasselemmer2/skiradar/stationen-daten/stationen.json
 name: Schneehöhen-Stationen aktualisieren
 on:
   schedule:
-    - cron: '41 */2 * * *'
+    - cron: '11,41 * * * *'   # GitHub lässt geplante Läufe oft aus – öfter anstoßen, damit die Messwerte frisch bleiben
   workflow_dispatch: {}
 permissions:
   contents: write
