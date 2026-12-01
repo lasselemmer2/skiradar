@@ -5865,7 +5865,7 @@ function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
  try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
   if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
   else map.getSource('meAcc').setData(fc)}catch(e){}}
-function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};{const H=ME.hist||(ME.hist=[]);if((c.accuracy||0)<60)H.push({ll:[c.longitude,c.latitude],t:ME.fix.t,sp:c.speed});while(H.length&&ME.fix.t-H[0].t>120e3)H.shift()}if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
  meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
  if(ME.want){ME.want=false;meGo()}else{meCard();if(ME.follow&&Date.now()>ME.flyUntil)meCam(!!ME.camFirst);ME.camFirst=false}ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
 function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
@@ -6090,7 +6090,8 @@ function rtName(ll){let best=null,bd=180;
  for(const f of PI.feat.values()){const c=f.geometry.coordinates;for(let i=0;i<c.length;i+=Math.max(1,c.length>>4)){const d=rtHv(ll,c[i]);if(d<bd){bd=d;best=f}}}
  if(best){const pr=best.properties;return (pr.k==='l'?'🚡 ':'⛷ ')+(pr.n||(pr.k==='l'?'Lift':'Piste'))}
  const near=R.map(r=>[r,rtHv(ll,[r.lon,r.lat])]).sort((a,b)=>a[1]-b[1])[0];return near&&near[1]<15000?'bei '+near[0].n:ll[1].toFixed(3)+', '+ll[0].toFixed(3)}
-function rtMarkers(){RT.markers.forEach(m=>m.remove());RT.markers=RT.pts.map((p,i)=>{const el=document.createElement('div');const c=p===RT.A?'#2ecc71':p===RT.B?'#ff4f9a':'#ffd34d';
+const rtIsMe=p=>!!(p&&/Mein Standort/.test(p.label||''));
+function rtMarkers(){RT.markers.forEach(m=>m.remove());RT.markers=RT.pts.filter(p=>!(p===RT.A&&rtIsMe(p)&&ME.fix)).map((p,i0)=>{const i=RT.pts.indexOf(p);const el=document.createElement('div');const c=p===RT.A?'#2ecc71':p===RT.B?'#ff4f9a':'#ffd34d';
  el.innerHTML='<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+c+';border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);display:grid;place-items:center"><b style="transform:rotate(45deg);font:700 12px Barlow;color:#06121f">'+(p===RT.A?'A':p===RT.B?'B':i)+'</b></div>';
  return new maplibregl.Marker({opacity:'1',opacityWhenCovered:'1',element:el,anchor:'bottom',draggable:true}).setLngLat(p.ll).on('dragend',ev=>{const l=ev.target.getLngLat();if(rtHv(p.ll,[l.lng,l.lat])<30){ev.target.setLngLat(p.ll);return}p.ll=[l.lng,l.lat];p.label=rtName(p.ll);rtUI();if(RT.A&&RT.B)rtRun()}).addTo(map)})}
 
@@ -6279,12 +6280,32 @@ function upBear(bb){const ex=Math.max(.012,(bb[1][0]-bb[0][0])*.3),ey=Math.max(.
  if(Math.hypot(gx,gy)<.04)return null;   // fast flach → Blickrichtung lassen
  return Math.atan2(gx,gy)*180/Math.PI}
 async function upBearAsync(bb){try{const ok=await Promise.race([terPrep([bb[0][0]-.05,bb[0][1]-.04,bb[1][0]+.05,bb[1][1]+.04],11),new Promise(r=>setTimeout(()=>r(false),900))]);return ok?upBear(bb):upBear(bb)}catch(e){return null}}
+// Fahre ich gerade Lift? Letzte ~20–90 s GPS: gleichmäßiges Tempo, gerade Linie, dicht an einer Liftlinie,
+// und deutlich Höhe gewonnen (bergauf geht nur mit Lift) bzw. bei Talfahrt sehr gleichmäßig und schnurgerade (Skifahrer fahren Kurven).
+function meLiftRide(ways){const H=(ME.hist||[]).filter(h=>Date.now()-h.t<90e3);if(H.length<5)return null;const a=H[0],z=H[H.length-1],dt=(z.t-a.t)/1000;if(dt<18)return null;
+ let path=0;const sp=[];for(let i=1;i<H.length;i++){const d=rtHv(H[i-1].ll,H[i].ll),t=(H[i].t-H[i-1].t)/1000;path+=d;if(t>0)sp.push(d/t)}
+ const chord=rtHv(a.ll,z.ll),v=path/dt;if(v<1||v>10||chord<25)return null;
+ const m=sp.reduce((x,y)=>x+y,0)/sp.length,cv=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/sp.length)/(m||1),straight=chord/(path||1);
+ const za=rtElev(a.ll),zz=rtElev(z.ll),vz=(isFinite(za)&&isFinite(zz))?(zz-za)/dt:0;
+ const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
+ // Liftlinie in der Nähe aller Punkte
+ const kx=111320*Math.cos(z.ll[1]*Math.PI/180),ky=110540;
+ const segD=(p,g)=>{let b=1e9,bi=0,bt=0;for(let i=1;i<g.length;i++){const ax=(g[i-1].lon-p[0])*kx,ay=(g[i-1].lat-p[1])*ky,bx=(g[i].lon-p[0])*kx,by=(g[i].lat-p[1])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0,qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx,qy);if(d<b){b=d;bi=i;bt=t}}return [b,bi,bt]};
+ let best=null;for(const w of ways){const t=w.tags||{};if(!t.aerialway||!w.geometry||w.geometry.length<2)continue;let s=0;for(const h of H)s+=segD(h.ll,w.geometry)[0];s/=H.length;if(s<35&&(!best||s<best.s))best={s,w}}
+ if(!best)return null;const g=best.w.geometry,[,bi,bt]=segD(z.ll,g),[,ai,at]=segD(a.ll,g);const fwd=(bi+bt)>(ai+at);   // Fahrtrichtung entlang der Linie
+ const end=fwd?[g[g.length-1].lon,g[g.length-1].lat]:[g[0].lon,g[0].lat];
+ const rest=fwd?g.slice(bi).map(q=>[q.lon,q.lat]):g.slice(0,bi).reverse().map(q=>[q.lon,q.lat]);const coords=[[z.ll[0],z.ll[1]],...rest];
+ let len=0;for(let i=1;i<coords.length;i++)len+=rtHv(coords[i-1],coords[i]);const ze=rtElev(end);
+ const t=best.w.tags;return {name:t.name||t['aerialway:name']||'Lift',type:t.aerialway,end,coords,len,down:!up,dz:isFinite(ze)&&isFinite(zz)?Math.round(Math.abs(ze-zz)):0}}
 async function rtRun(){
  if(RT.pts.length<2)return;let out=$('rtOut');if(!out)return;out.innerHTML='<span class="rtSpin"></span> Berechne Route …';
  const say=h=>{const o=$('rtOut');if(o)o.innerHTML=h;$('routeBox').style.display='block';if(PHONE())rtSize('half');rtMini()};
  const gen=RT.gen=(RT.gen||0)+1;let ways;try{ways=await rtLoad()}catch(e){if(gen===RT.gen)say('<span style="color:#ffb3cf">'+e.message+'</span>');return}
  if(gen!==RT.gen)return;
+ if(rtIsMe(RT.A)&&ME.fix&&Date.now()-ME.fix.t<120e3)RT.A.ll=[ME.fix.lon,ME.fix.lat];
  await rtPrepElev(RT.pts.map(p=>p.ll));if(gen!==RT.gen)return;
+ // Sitzt man gerade im Lift (Tempo gleichmäßig, Strecke gerade, entlang einer Liftlinie)? Dann geht die Route an dessen Endstation weiter
+ const lr=rtIsMe(RT.A)?meLiftRide(ways):null;
  if(!ways.length){rtClear();say('Hier sind keine Pisten in OpenStreetMap eingetragen.');return}
  const nmP=i=>RT.pts[i]===RT.A?'Start (A)':RT.pts[i]===RT.B?'Ziel (B)':'Zwischenstopp '+i;
  // Wie weit liegt jeder Punkt von Piste, Lift, Skiroute, Skitour oder Loipe weg – und worauf liegt er?
@@ -6300,7 +6321,7 @@ async function rtRun(){
  if(map.getZoom()<11)map.fitBounds([[Math.min(...RT.pts.map(p=>p.ll[0])),Math.min(...RT.pts.map(p=>p.ll[1]))],[Math.max(...RT.pts.map(p=>p.ll[0])),Math.max(...RT.pts.map(p=>p.ll[1]))]],{padding:80,maxZoom:13.5,duration:800});
  const search=()=>{const tryLevels=[RT_RANK[RT.level],4];
   for(const rank of [...new Set(tryLevels)])for(const WL of [200,600,1200]){const g=rtGraph(ways,rank,RT.free,WL);const legs=[];let ok=true;
-   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=rtAttach(g,RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
+   for(let i=1;i<RT.pts.length;i++){const a='S'+i,b='T'+i;const [na]=rtAttach(g,i===1&&lr?lr.end:RT.pts[i-1].ll,a,false),[nb]=rtAttach(g,RT.pts[i].ll,b,true);
     if(!na||!nb){ok=false;break}const r=rtDijkstra(g,a,b);if(!r){ok=false;break}legs.push(r)}
    if(ok)return {res:{g,legs},usedRank:rank,usedWL:WL}}
   return null};
@@ -6320,6 +6341,7 @@ async function rtRun(){
  const S2=[];for(const s of steps){const l=S2[S2.length-1];const nn=x=>(x||'').replace(/^Piste /,'');if(l&&l.kind===s.kind&&s.kind==='piste'&&l.name&&nn(l.name)===nn(s.name)){l.len+=s.len;if((RT_RANK[s.diff]??2)>(RT_RANK[l.diff]??2))l.diff=s.diff;l.coords.push(...s.coords.slice(1))}
   // ein in viele OSM-Stücke zerlegter Lift (z. B. Standseilbahn) ist eine Fahrt, nicht neun
   else if(l&&l.kind==='lift'&&s.kind==='lift'&&l.name===s.name&&!!l.down===!!s.down){l.len+=s.len;l.dz=(l.dz||0)+(s.dz||0);l.coords.push(...s.coords.slice(1))}else S2.push(s)}
+ if(lr){const f0=S2[0];if(f0&&f0.kind==='lift'&&f0.name===lr.name){f0.coords=[...lr.coords,...f0.coords.slice(1)];f0.len+=lr.len;f0.now=1}else S2.unshift({key:'lift|now',kind:'lift',name:lr.name,type:lr.type,down:lr.down,dz:lr.dz,len:lr.len,coords:lr.coords,now:1})}
  let tSki=0,tLift=0,dSki=0,dLift=0,nL=0;
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
@@ -6342,7 +6364,7 @@ async function rtRun(){
  const hasFree=S2.some(st=>(st.kind==='piste'&&(st.diff==='freeride'||st.diff==='extreme'))||st.kind==='skin'),freeKey=RT.pts.map(p=>p.ll.map(x=>x.toFixed(5)).join(',')).join('|');
  out.innerHTML=(hasFree?'<div style="color:#ff9f1a;margin-bottom:6px;font-weight:600">⚠ Diese Route enthält Skirouten – nicht präpariert, nicht gesichert, Lawinengefahr.</div>':'')+(auto.length?'<div style="color:#7cc4ff;margin-bottom:6px">ℹ️ '+auto.join('<br>ℹ️ ')+'</div>':'')+(usedWL>200?'<div style="color:#ffd34d;margin-bottom:6px">🚶 Verbindung nur mit einem längeren Fußweg (bis ca. '+usedWL+' m) – z. B. durch den Ort zur nächsten Bahn.</div>':'')+(usedRank>RT_RANK[RT.level]?'<div style="color:#ffb347;margin-bottom:6px">⚠ Nur mit schwereren Pisten erreichbar – Route enthält schwarze Abschnitte.</div>':'')
  +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px"><span>⏱ <b>ca. '+fm(tSki+tLift)+'</b></span><span>⛷ '+(dSki/1000).toFixed(1).replace('.',DEC)+' km</span><span>🚡 '+nL+' Lift'+(nL===1?'':'e')+'</span></div>'
- +'<ol class="rtSteps">'+S2.filter(s=>!(s.kind==='walk'&&s.len<25)).map(s=>s.kind==='lift'?'<li><span class="rtI">🚡</span><div><b>'+s.name+'</b>'+(s.type&&s.type!==s.name?' · '+s.type:'')+(s.down?' (talwärts)':'')+'<small>'+Math.round(s.len)+' m'+(s.dz?' · '+(s.down?'−':'+')+Math.round(s.dz)+' Hm':'')+'</small></div></li>'
+ +'<ol class="rtSteps">'+S2.filter(s=>!(s.kind==='walk'&&s.len<25)).map(s=>s.kind==='lift'?'<li><span class="rtI">🚡</span><div><b>'+s.name+'</b>'+(s.type&&s.type!==s.name?' · '+s.type:'')+(s.down?' (talwärts)':'')+(s.now?' · <span style="color:#7cc4ff">du sitzt gerade drin</span>':'')+'<small>'+Math.round(s.len)+' m'+(s.dz?' · '+(s.down?'−':'+')+Math.round(s.dz)+' Hm':'')+'</small></div></li>'
   :s.kind==='skin'?'<li><span class="rtI">🥾</span><div><b>Aufstieg mit Fellen</b> · '+(s.name||'Skitour')+'<small>'+(s.len>=1000?(s.len/1000).toFixed(1).replace('.',DEC)+' km':Math.round(s.len)+' m')+(s.dz?' · +'+Math.round(s.dz)+' Hm':'')+' · ca. '+Math.round((s.len+s.dz*9)/60)+' min</small></div></li>'
   :s.kind==='nordic'?'<li><span class="rtI" style="background:#5fd3ff"></span><div><b>'+(s.name||'Loipe')+'</b> · Langlauf<small>'+(s.len>=1000?(s.len/1000).toFixed(1).replace('.',DEC)+' km':Math.round(s.len)+' m')+'</small></div></li>'
   :s.kind==='walk'?'<li><span class="rtI">🚶</span><div>'+(s.len<60?'Kurz rüber':'<b>Zu Fuß</b>')+' ('+Math.round(s.len)+' m'+(s.dz>8?', '+s.dz+' Hm bergauf':'')+')</div></li>'
@@ -6435,6 +6457,8 @@ function rtNavUpdate(){if(!RT.nav||!RT.steps.length)return;const nb=$('navBar');
  if(!ME.fix){nb.innerHTML='<div class="nbS">Warte auf GPS …</div><div class="nbN">Als Erstes: '+rtStepText(RT.steps[0])+'</div><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbStop">✕</button>'}
  else{const me=[ME.fix.lon,ME.fix.lat];let bi=0,bd=1e9;
  RT.steps.forEach((st,i)=>{for(const c of st.coords){const d=rtHv(me,c);if(d<bd){bd=d;bi=i}}});
+ // vom Weg abgekommen (oder anders gefahren): ab der aktuellen Position neu berechnen
+ if(bd>80&&rtIsMe(RT.A)&&RT.B&&Date.now()-(RT.rr||0)>20000){RT.rr=Date.now();RT.A.ll=me;setTimeout(()=>rtRun(),0)}
  const last=RT.steps[RT.steps.length-1],goal=last.coords[last.coords.length-1],dg=rtHv(me,goal);
  if(dg<60)frDestEnd();nb.innerHTML=(RT.noRet&&dg>=60?'<div class="nbW">⚠ Vom Ziel kein Rückweg über Pisten – nur Bus/Taxi</div>':'')+(dg<60?'<div class="nbS">🏁 Ziel erreicht!</div>':(bd>150?'<div class="nbW">⚠ '+Math.round(bd)+' m neben der Route</div>':'')+'<div class="nbS">'+rtStepText(RT.steps[bi])+(bd<=150&&dg>=60?' <small style="color:var(--mut)">· noch '+(()=>{const C=RT.steps[bi].coords;let j=0,jd=1e9;C.forEach((c,i)=>{const d=rtHv(me,c);if(d<jd){jd=d;j=i}});let m=0;for(let i=j+1;i<C.length;i++)m+=rtHv(C[i-1],C[i]);return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',DEC)+' km'})()+'</small>':'')+'</div>'+(RT.steps[bi+1]?'<div class="nbN">danach: '+rtStepText(RT.steps[bi+1])+'</div>':'<div class="nbN">dann bist du am Ziel</div>'))+'<button class="btn" id="nbRe" style="display:'+(ME.follow?'none':'')+'">◎ Zentrieren</button><button class="btn" id="nbOpen">Route</button><button class="btn" id="nbVo" title="Sprachansagen">'+(VO.on?'🔊':'🔇')+'</button><button class="btn" id="nbStop">✕</button>';voUpdate(bi,me,bd,dg)}
  $('nbVo')&&($('nbVo').onclick=()=>{VO.on=!VO.on;try{localStorage.setItem('asr_voice',VO.on?'1':'0')}catch(e){}if(!VO.on&&'speechSynthesis' in window)speechSynthesis.cancel();else voSay(VL().start.trim());rtNavUpdate()});$('nbOpen').onclick=()=>{$('routeBox').style.display='block';rtUI();rtSize('half')};$('nbStop').onclick=()=>rtClose();if($('nbRe'))$('nbRe').onclick=()=>{ME.follow=true;meFollowUI();meCam(true)}}
