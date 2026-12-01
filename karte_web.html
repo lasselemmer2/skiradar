@@ -4036,7 +4036,7 @@ async function heatUpdate(){if(!deepOn()){heatHide();return}heatLayer();
  const cv0=map.getCanvas(),pw=cv0.clientWidth||800,ph=cv0.clientHeight||600,b=map.getBounds();
  let bb=[Math.max(b.getWest(),4.5),Math.max(b.getSouth(),43.5),Math.min(b.getEast(),17.5),Math.min(b.getNorth(),48.5)];if(bb[2]<=bb[0]||bb[3]<=bb[1]){heatHide('außerhalb der Alpen');return}
  const q=v=>Math.round(v*100)/100,key=[q(bb[0]),q(bb[1]),q(bb[2]),q(bb[3]),Math.round(zm*4),m.t].join('|');
- if(key===HEAT.key){map.setLayoutProperty('deepheat-lbl','visibility','visible');return}
+ if(key===HEAT.key){map.setLayoutProperty('deepheat-lbl','visibility','visible');heatLegend('',HEAT.g&&HEAT.g.r);return}
  const gen=++HEAT.gen,c0=map.getCenter(),[rN,dN]=nearestRes([c0.lng,c0.lat]),rr=zm>=11&&rN&&dN<14000?rN:null;
  if(!HEAT.g)heatLegend('lädt …',rr);
  // bei großer Ansicht nur die Zahlen-Stichproben laden (die Fläche lädt ihre Kacheln selbst)
