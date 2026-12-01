@@ -6478,15 +6478,18 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
  const ub=upBear(bb);const ph=PHONE(),cv=map.getCanvas(),H=cv.clientHeight||800,W_=cv.clientWidth||400;
  const sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:Math.max(40,innerHeight-sd.top)+30,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
  const fov=0.6435,D=0.5*H/Math.tan(fov/2);let best=null;
- for(let b=0;b<360;b+=15)for(const pt of [58,50,42]){let c=null;try{c=map.cameraForBounds(bb,{bearing:b,padding:pad})}catch(e){}if(!c)continue;
-  const zoom=c.zoom-(pt>50?.35:pt>45?.2:.1),cen=maplibregl.LngLat.convert(c.center),lat=cen.lat,mpp=40075016.686*Math.cos(lat*Math.PI/180)/(512*2**zoom),Dm=D*mpp;
+ // Ausreißer (einzelne lange Skirouten am Rand) nicht in den Bildausschnitt rechnen
+ const ST=S.filter(p=>p[0]>=bb[0][0]&&p[0]<=bb[1][0]&&p[1]>=bb[0][1]&&p[1]<=bb[1][1]),fpad={...pad,bottom:pad.bottom+40};
+ for(let b=0;b<360;b+=15)for(const pt of [58,50,42,35]){const f=planFit(ST.length>20?ST:S,b,pt,fpad,ex);
+  const zoom=f.zoom,cen=maplibregl.LngLat.convert(f.center),lat=cen.lat,mpp=40075016.686*Math.cos(lat*Math.PI/180)/(512*2**zoom),Dm=D*mpp;
   const kx=111320*Math.cos(lat*Math.PI/180),ky=110540,br=b*Math.PI/180,zc=(el([cen.lng,cen.lat])??2000)*ex;
   const cx=-Math.sin(br)*Dm*Math.sin(pt*Math.PI/180),cy=-Math.cos(br)*Dm*Math.sin(pt*Math.PI/180),cz=zc+Dm*Math.cos(pt*Math.PI/180);
   let vis=0;for(const [lo,la,z] of S){const px=(lo-cen.lng)*kx,py=(la-cen.lat)*ky,pz=z*ex;let occ=false;
    for(let k=1;k<16;k++){const t=k/16,x=cx+(px-cx)*t,y=cy+(py-cy)*t,h=cz+(pz-cz)*t,tz=el([cen.lng+x/kx,cen.lat+y/ky]);if(tz!=null&&tz*ex>h+8){occ=true;break}}if(!occ)vis++}
   const fr=S.length?vis/S.length:1,al=ub==null?0:Math.cos((b-ub)*Math.PI/180);
-  const sc=fr*100+al*14+(pt-42)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
- if(best){const f=planFit(S,best.bearing,best.pitch,{...pad,bottom:pad.bottom+40},ex);best.center=f.center;best.zoom=f.zoom;best.pts=S.filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
+  // sichtbar (keine Piste hinterm Grat) > bergauf ausgerichtet > Gebiet groß im Bild > eher schräg (3D-Gefühl)
+  const sc=fr*100+al*14+zoom*9+(pt-35)*.2;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
+ if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
