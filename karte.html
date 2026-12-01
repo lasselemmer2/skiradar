@@ -6287,7 +6287,7 @@ function meLiftRide(ways){const H=(ME.hist||[]).filter(h=>Date.now()-h.t<90e3);i
  const chord=rtHv(a.ll,z.ll),v=path/dt;if(v<1||v>10||chord<25)return null;
  const m=sp.reduce((x,y)=>x+y,0)/sp.length,cv=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/sp.length)/(m||1),straight=chord/(path||1);
  const za=rtElev(a.ll),zz=rtElev(z.ll),vz=(isFinite(za)&&isFinite(zz))?(zz-za)/dt:0;
- const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
+ ME.lrWhy={n:H.length,dt,v,straight,cv,vz,za,zz};const up=vz>0.25,down=vz<-0.25&&straight>0.95&&cv<0.35;if(!up&&!down)return null;
  // Liftlinie in der Nähe aller Punkte
  const kx=111320*Math.cos(z.ll[1]*Math.PI/180),ky=110540;
  const segD=(p,g)=>{let b=1e9,bi=0,bt=0;for(let i=1;i<g.length;i++){const ax=(g[i-1].lon-p[0])*kx,ay=(g[i-1].lat-p[1])*ky,bx=(g[i].lon-p[0])*kx,by=(g[i].lat-p[1])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)):0,qx=ax+t*dx,qy=ay+t*dy,d=Math.hypot(qx,qy);if(d<b){b=d;bi=i;bt=t}}return [b,bi,bt]};
