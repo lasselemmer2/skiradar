@@ -421,3 +421,26 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =Gemessen in der Nähe: ¦ Measured nearby: ¦ Mesuré à proximité : ¦ Misurato nelle vicinanze:
 =Schätzung aus Schneehöhe des Gebiets, Höhe, Schneefall und Sonne auf genau diesem Hang (Nordhänge halten, Südhänge schmelzen). Wind und Pistenpflege sind nicht drin – vor Ort selbst schauen. ¦ Estimate from the resort's snow depth, altitude, snowfall and sun on exactly this slope (north faces hold, south faces melt). Wind and grooming are not included – always check on site. ¦ Estimation à partir de la hauteur de neige du domaine, de l'altitude, des chutes de neige et du soleil sur cette pente précise (les versants nord tiennent, les sud fondent). Vent et damage non compris – vérifie sur place. ¦ Stima da altezza neve del comprensorio, quota, nevicate e sole su questo pendio preciso (i versanti nord tengono, quelli sud si sciolgono). Vento e battitura non inclusi – controlla sul posto.
 =an Messstationen angeglichen ¦ calibrated to measuring stations ¦ calé sur les stations de mesure ¦ tarato sulle stazioni di misura
+=📏 Schneehöhe als Heatmap (nah am Skigebiet, ab Zoom 12) ¦ 📏 Snow depth as heatmap (close to a ski resort, from zoom 12) ¦ 📏 Hauteur de neige en carte de chaleur (près d'un domaine, dès le zoom 12) ¦ 📏 Altezza neve come heatmap (vicino a un comprensorio, da zoom 12)
+=Schneehöhe ¦ Snow depth ¦ Hauteur de neige ¦ Altezza neve
+=am meisten: ¦ most: ¦ le plus : ¦ di più:
+=auf ¦ at ¦ à ¦ a
+=Lange auf die Karte drücken = Wert an der Stelle ¦ Long-press the map = value at that spot ¦ Appui long sur la carte = valeur à cet endroit ¦ Tieni premuto sulla mappa = valore in quel punto
+=Schnee hier (geschätzt) ¦ snow here (estimated) ¦ de neige ici (estimé) ¦ di neve qui (stimata)
+=🗺 Heatmap zeigen ¦ 🗺 Show heatmap ¦ 🗺 Afficher la carte de chaleur ¦ 🗺 Mostra heatmap
+=näher an ein Skigebiet heranzoomen ¦ zoom in closer to a ski resort ¦ zoome plus près d'un domaine skiable ¦ avvicinati con lo zoom a un comprensorio
+=kein Skigebiet in der Nähe ¦ no ski resort nearby ¦ pas de domaine skiable à proximité ¦ nessun comprensorio nelle vicinanze
+=Wetterdaten laden noch … ¦ weather data still loading … ¦ chargement des données météo … ¦ caricamento dati meteo …
+=rechne … ¦ calculating … ¦ calcul … ¦ calcolo …
+=Gelände lädt nicht – später nochmal ¦ terrain not loading – try again later ¦ le relief ne se charge pas – réessaie plus tard ¦ il terreno non si carica – riprova più tardi
+=Schneehöhe fehlt gerade ¦ snow depth currently missing ¦ hauteur de neige manquante pour l'instant ¦ altezza neve al momento mancante
+=📏 Heatmap: nah an ein Skigebiet heranzoomen. ¦ 📏 Heatmap: zoom in close to a ski resort. ¦ 📏 Carte de chaleur : zoome près d'un domaine skiable. ¦ 📏 Heatmap: avvicinati con lo zoom a un comprensorio.
+=📏 Schnee genau ¦ 📏 Exact snow ¦ 📏 Neige précise ¦ 📏 Neve precisa
+=Schneehöhe genau im Skigebiet: Heatmap mit cm-Werten auf der Karte ¦ Exact snow depth in the ski resort: heatmap with cm values on the map ¦ Hauteur de neige précise dans le domaine : carte de chaleur avec valeurs en cm ¦ Altezza neve precisa nel comprensorio: heatmap con valori in cm sulla mappa
+=📏 Schneehöhe genau: ¦ 📏 Exact snow depth: ¦ 📏 Hauteur de neige précise : ¦ 📏 Altezza neve precisa:
+=📏 Schneehöhe genau (Heatmap mit cm-Werten, ganze Alpen) ¦ 📏 Exact snow depth (heatmap with cm values, whole Alps) ¦ 📏 Hauteur de neige précise (carte de chaleur en cm, toutes les Alpes) ¦ 📏 Altezza neve precisa (heatmap con valori in cm, tutte le Alpi)
+=näher heranzoomen (ab Alpen-Ansicht) ¦ zoom in closer (from Alps view) ¦ zoome plus près (dès la vue des Alpes) ¦ avvicina lo zoom (dalla vista delle Alpi)
+=Messstationen laden noch … ¦ measuring stations still loading … ¦ chargement des stations de mesure … ¦ caricamento stazioni di misura …
+=außerhalb der Alpen ¦ outside the Alps ¦ hors des Alpes ¦ fuori dalle Alpi
+=Basis: ¦ Based on: ¦ Base : ¦ Base:
+=Messstationen, hochgerechnet auf Höhe, Hang & Sonne ¦ measuring stations, extrapolated to altitude, slope & sun ¦ stations de mesure, extrapolées selon altitude, pente et soleil ¦ stazioni di misura, estrapolate per quota, pendio e sole
