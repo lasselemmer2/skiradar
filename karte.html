@@ -6432,7 +6432,8 @@ function planChip(){let c=$('planChip');if(!PLAN.on){if(c)c.remove();return}
 function planLock(on){try{const f=on?'disable':'enable';map.dragRotate[f]();map.touchPitch[f]();map.keyboard[f]();if(on)map.touchZoomRotate.disableRotation();else map.touchZoomRotate.enableRotation()}catch(e){}}
 function planEx(x){try{const t=map.getTerrain();if(t&&t.exaggeration!==x)map.setTerrain({...t,exaggeration:x})}catch(e){}}
 function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:dur||1800,essential:true})}
-function planOff(){if(!PLAN.on)return;PLAN.on=false;planLock(false);planEx(PLAN.ex0);planChip();document.body.classList.remove('planon');const b=$('planBtn');if(b)b.classList.remove('on')}
+const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord'];function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}})}
+function planOff(){if(!PLAN.on)return;PLAN.on=false;planLock(false);planEx(PLAN.ex0);planLayers(false);planChip();document.body.classList.remove('planon');const b=$('planBtn');if(b)b.classList.remove('on')}
 // zusammenhängendes Pisten-/Liftnetz um einen Punkt (Lücken bis 250 m gelten als verbunden: Querung, Ausstieg, Ort)
 async function planNet(seed){const pad=[.16,.11];const bb=[seed[1]-pad[1],seed[0]-pad[0],seed[1]+pad[1],seed[0]+pad[0]];
  let ways=null;try{ways=await rtLocal(bb)}catch(e){}if(!ways||!ways.length)return null;
@@ -6444,6 +6445,17 @@ async function planNet(seed){const pad=[.16,.11];const bb=[seed[1]-pad[1],seed[0
      let ok=false;for(const q of [v.g[0],v.g[v.g.length-1],...v.g.filter((_,k)=>k%3===0)]){if(rtHv(e,q)<200){ok=true;break}}if(ok){seen.add(j);Q.push(j)}}}}}
  return [...seen].map(i=>W[i])}
 // Kamera berechnen: Richtung & Neigung mit möglichst wenig verdeckten Pisten, oben im Bild = bergauf
+// Ausschnitt so wählen, dass das ganze Netz im freien Bildbereich liegt – mit echter Schrägansicht und Geländehöhe gerechnet
+function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.height;tr.bearing=b;tr.pitch=pt;
+ let cx=0,cy=0;for(const p of P){cx+=p[0];cy+=p[1]}tr.center=new maplibregl.LngLat(cx/P.length,cy/P.length);tr.zoom=11;
+ const pts=P.map(p=>[maplibregl.MercatorCoordinate.fromLngLat([p[0],p[1]]),(p[2]||0)*ex]);
+ for(let it=0;it<10;it++){try{const ce=terAt(tr.center.lng,tr.center.lat,11);if(isFinite(ce))tr.elevation=ce*ex}catch(e){}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [m,z] of pts){const q=tr.coordinatePoint(m,z);if(!isFinite(q.x)||!isFinite(q.y))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
+  const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(tw/Math.max(1,x1-x0),th/Math.max(1,y1-y0));
+  const tx=pad.left+tw/2,ty=pad.top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
+  try{tr.center=tr.pointLocation(new maplibregl.Point(W/2+(bx-tx),H/2+(by-ty)))}catch(e){}
+  tr.zoom=Math.max(8,Math.min(16,tr.zoom+Math.log2(sc)*.8))}
+ return {center:[tr.center.lng,tr.center.lat],zoom:tr.zoom}}
 async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.length;i+=Math.max(1,w.g.length>>4))P.push(w.g[i]);
  const xs=P.map(p=>p[0]).sort((a,b)=>a-b),ys=P.map(p=>p[1]).sort((a,b)=>a-b),q=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round(f*(a.length-1))))];
  const bb=[[q(xs,.03),q(ys,.03)],[q(xs,.97),q(ys,.97)]];
@@ -6461,6 +6473,7 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
    for(let k=1;k<16;k++){const t=k/16,x=cx+(px-cx)*t,y=cy+(py-cy)*t,h=cz+(pz-cz)*t,tz=el([cen.lng+x/kx,cen.lat+y/ky]);if(tz!=null&&tz*ex>h+8){occ=true;break}}if(!occ)vis++}
   const fr=S.length?vis/S.length:1,al=ub==null?0:Math.cos((b-ub)*Math.PI/180);
   const sc=fr*100+al*14+(pt-42)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
+ if(best){const f=planFit(S,best.bearing,best.pitch,{...pad,bottom:pad.bottom+40},ex);best.center=f.center;best.zoom=f.zoom}
  return best}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
@@ -6469,7 +6482,7 @@ async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
   const key='asr_plan:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
   if(!cam){cam=await planCam(net);if(cam)try{localStorage.setItem(key,JSON.stringify(cam))}catch(e){}}
   if(!cam){msg('🗺 Pistenplan konnte nicht berechnet werden.',4000);return}
-  PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);
+  PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
   if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();msg('');planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
  finally{if(b)b.classList.remove('busy')}}
 class PlanCtl{onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" id="planBtn" title="Pistenplan-Ansicht: Skigebiet immer aus derselben Perspektive" aria-label="Pistenplan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M2 19 9 7l4 6 3-4 6 10z"/><path d="M7.5 12.5 6 19M12 14l-1.5 5M16 11l1 8" stroke="#2f7bff"/></svg></button>';
