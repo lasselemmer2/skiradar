@@ -4001,7 +4001,7 @@ function heatHide(m){if(map.getLayer('deepheat'))map.setLayoutProperty('deepheat
 async function heatUpdate(){if(!deepOn()){heatHide();return}heatLayer();
  const zm=map.getZoom();if(zm<6.5){heatHide('näher heranzoomen (ab Alpen-Ansicht)');return}
  if(!S.T.length){heatHide('Wetterdaten laden noch …');return}
- if(!STX.d){heatHide('Messstationen laden noch …');return}
+ if(!STX.d){heatHide('Messstationen laden noch …');try{stxLoad().then(()=>{if(STX.d)heatTick();else setTimeout(heatTick,8000)})}catch(e){}return}
  const t=S.loaded?S.t:(S.now||0),cv0=map.getCanvas(),pw=cv0.clientWidth||800,ph=cv0.clientHeight||600,b=map.getBounds();
  let bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];const pdx=(bb[2]-bb[0])*.08,pdy=(bb[3]-bb[1])*.08;bb=[bb[0]-pdx,bb[1]-pdy,bb[2]+pdx,bb[3]+pdy];
  bb=[Math.max(bb[0],4.5),Math.max(bb[1],43.4),Math.min(bb[2],17.2),Math.min(bb[3],48.4)];if(bb[2]<=bb[0]||bb[3]<=bb[1]){heatHide('außerhalb der Alpen');return}
