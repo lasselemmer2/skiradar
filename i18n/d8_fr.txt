@@ -444,3 +444,5 @@ Ohne Startort gibt es keine Fahrzeiten – bitte zuerst den Standort erlauben od
 =außerhalb der Alpen ¦ outside the Alps ¦ hors des Alpes ¦ fuori dalle Alpi
 =Basis: ¦ Based on: ¦ Base : ¦ Base:
 =Messstationen, hochgerechnet auf Höhe, Hang & Sonne ¦ measuring stations, extrapolated to altitude, slope & sun ¦ stations de mesure, extrapolées selon altitude, pente et soleil ¦ stazioni di misura, estrapolate per quota, pendio e sole
+=Legende Schneehöhe zeigen ¦ Show snow depth legend ¦ Afficher la légende de hauteur de neige ¦ Mostra legenda altezza neve
+=Legende ausblenden ¦ Hide legend ¦ Masquer la légende ¦ Nascondi legenda
