@@ -6130,7 +6130,7 @@ async function rtCanReturn(from,to){if(!from||!to)return null;if(rtHv(from,to)<2
  let [na]=rtAttach(g,from,'RS',false),[nb]=rtAttach(g,to,'RE',true);
  if(!na){const q=snap(from);if(q)[na]=rtAttach(g,q,'RS2',false);if(na)na='RS2'}else na='RS';
  if(!nb){const q=snap(to);if(q)[nb]=rtAttach(g,q,'RE2',true);if(nb)nb='RE2'}else nb='RE';
- if(!na||!nb){RET.c.set(key,null);return null}
+ if(!na||!nb)return null;
  const ok=!!rtDijkstra(g,na,nb);RET.c.set(key,ok);return ok}
 // Start des Tages: erster Punkt der heutigen Spur, sonst der erste Standort dieser Sitzung
 function dayStart(){try{for(const c of TRL.seg)if(c.length)return c[0]}catch(e){}return ME.start||null}
