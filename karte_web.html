@@ -3905,7 +3905,7 @@ function hutLayer(){if(map.getSource('huts'))return;
  $('hutOn').onchange=()=>{const on=$('hutOn').checked;try{localStorage.setItem('asr_hut',on?'1':'0')}catch(e){}hutVis()}}
 // ======================= Gelände: Hangneigung, Sonne & Schatten auf den Pisten =======================
 // Geländemodell-Kacheln (Terrarium, dieselben wie fürs 3D-Gelände) werden selbst dekodiert und gecacht.
-const DT={c:new Map(),p:new Map(),max:260};
+const DT={c:new Map(),p:new Map(),max:matchMedia('(pointer:coarse)').matches?130:260,cv:null};   // Handy: weniger Gelände-Kacheln im Speicher (je 256 KB)
 async function terTile(z,x,y){const k=z+'/'+x+'/'+y;if(DT.c.has(k)){const v=DT.c.get(k);DT.c.delete(k);DT.c.set(k,v);return v}
  if(DT.p.has(k))return DT.p.get(k);
  const pr=(async()=>{const u=DEM.replace('{z}',z).replace('{x}',x).replace('{y}',y);let b=null;
@@ -3913,7 +3913,7 @@ async function terTile(z,x,y){const k=z+'/'+x+'/'+y;if(DT.c.has(k)){const v=DT.c
   if(!b){try{const h=await offGet(offKey(u));if(h&&h.b)b=h.b}catch(e){}}
   if(!b){try{b=await offDemUp(u)}catch(e){}}
   if(!b)return null;
-  try{const im=await createImageBitmap(new Blob([b]));const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+  try{const im=await createImageBitmap(new Blob([b]));if(!DT.cv){DT.cv=document.createElement('canvas');DT.cv.width=DT.cv.height=256}const cx=DT.cv.getContext('2d',{willReadFrequently:true});cx.clearRect(0,0,256,256);cx.drawImage(im,0,0);try{im.close()}catch(x){}   // eine Leinwand für alle Kacheln (iOS gibt Canvas-Speicher spät frei)
    const d=cx.getImageData(0,0,256,256).data,e=new Float32Array(65536);for(let i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return e}catch(e){return null}})();
  DT.p.set(k,pr);const v=await pr;DT.p.delete(k);DT.c.set(k,v);while(DT.c.size>DT.max)DT.c.delete(DT.c.keys().next().value);return v}
 const terTX=(lon,z)=>(lon+180)/360*2**z,terTY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*2**z};
@@ -4005,8 +4005,8 @@ async function heatUpdate(){if(!deepOn()){heatHide();return}heatLayer();
  const t=S.loaded?S.t:(S.now||0),cv0=map.getCanvas(),pw=cv0.clientWidth||800,ph=cv0.clientHeight||600,b=map.getBounds();
  let bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];const pdx=(bb[2]-bb[0])*.08,pdy=(bb[3]-bb[1])*.08;bb=[bb[0]-pdx,bb[1]-pdy,bb[2]+pdx,bb[3]+pdy];
  bb=[Math.max(bb[0],4.5),Math.max(bb[1],43.4),Math.min(bb[2],17.2),Math.min(bb[3],48.4)];if(bb[2]<=bb[0]||bb[3]<=bb[1]){heatHide('außerhalb der Alpen');return}
- let tz=Math.max(7,Math.min(12,Math.round(zm-1.2)));
- const tiles=z=>(Math.floor(terTX(bb[2],z))-Math.floor(terTX(bb[0],z))+1)*(Math.floor(terTY(bb[1],z))-Math.floor(terTY(bb[3],z))+1);while(tz>7&&tiles(tz)>48)tz--;
+let tz=Math.max(7,Math.min(12,Math.round(zm-(PHONE()?1.7:1.2))));const tmax=PHONE()?24:48;
+ const tiles=z=>(Math.floor(terTX(bb[2],z))-Math.floor(terTX(bb[0],z))+1)*(Math.floor(terTY(bb[1],z))-Math.floor(terTY(bb[3],z))+1);while(tz>7&&tiles(tz)>tmax)tz--;
  const q=v=>Math.round(v*40)/40,key=[q(bb[0]),q(bb[1]),q(bb[2]),q(bb[3]),tz,t,PI.feat.size>0?1:0].join('|')+'|'+(STX.d?STX.d.s.length:0);
  if(key===HEAT.key){map.setLayoutProperty('deepheat','visibility','visible');map.setLayoutProperty('deepheat-lbl','visibility','visible');return}
  const gen=++HEAT.gen,c0=map.getCenter(),[rN,dN]=nearestRes([c0.lng,c0.lat]),rr=zm>=11&&rN&&dN<14000?rN:null;heatLegend('rechne …',rr);
@@ -4021,7 +4021,7 @@ async function heatUpdate(){if(!deepOn()){heatHide();return}heatLayer();
   for(let j=jb;j<Math.min(Hh,jb+BK);j++){const lat=bb[3]-(j+.5)/Hh*(bb[3]-bb[1]);
    for(let i=ib;i<Math.min(W,ib+BK);i++){const lon=bb[0]+(i+.5)/W*(bb[2]-bb[0]),e=M.est(lon,lat,nb);if(!e)continue;D[j*W+i]=e.d;if(!mx||e.d>mx.d)mx={d:e.d,ll:[lon,lat],z:e.z,sl:e.sl}}}
   if(performance.now()-t0>35){await new Promise(z=>setTimeout(z,0));t0=performance.now();if(gen!==HEAT.gen)return}}
- const cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const cx=cv.getContext('2d'),im=cx.createImageData(W,Hh),o=im.data;
+ if(!HEAT.cv)HEAT.cv=document.createElement('canvas');const cv=HEAT.cv;cv.width=W;cv.height=Hh;const cx=cv.getContext('2d'),im=cx.createImageData(W,Hh),o=im.data;
  for(let k=0;k<W*Hh;k++){const c=heatCol(D[k]);o[k*4]=c[0];o[k*4+1]=c[1];o[k*4+2]=c[2];o[k*4+3]=Math.round(c[3]*255)}
  cx.putImageData(im,0,0);
  map.getSource('deepheat').updateImage({url:cv.toDataURL(),coordinates:[[bb[0],bb[3]],[bb[2],bb[3]],[bb[2],bb[1]],[bb[0],bb[1]]]});
