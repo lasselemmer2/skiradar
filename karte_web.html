@@ -5948,13 +5948,13 @@ function rtUI(){
  const nm=i=>RT.pts[i]===RT.A?'Start':RT.pts[i]===RT.B?'Ziel':'Stopp '+i;
  b.innerHTML='<div class="rtHead"><div class="rtGrab" aria-hidden="true"></div><div class="row" style="margin:0"><b style="font:700 19px \'Barlow Condensed\'">🅰→🅱 Route<span class="rtT2"> über Pisten &amp; Lifte</span></b><span style="display:flex;gap:6px"><button class="btn" id="rtMin" aria-label="Einklappen – Route bleibt aktiv" title="Einklappen – Route und Navigation bleiben aktiv" style="min-height:32px;padding:2px 12px">▾</button><button class="btn" id="rtX" aria-label="Route beenden" title="Route beenden" style="min-height:32px;padding:2px 10px">✕</button></span></div><div class="rtMini" id="rtMini"></div></div>'
  +'<div id="rtList">'+RT.pts.map((p,i)=>'<div class="row" style="margin:3px 0"><span><span class="rtDot" style="background:'+(p===RT.A?'#2ecc71':p===RT.B?'#ff4f9a':'#ffd34d')+'"></span>'+nm(i)+': '+p.label+'</span><button class="btn" data-del="'+i+'" style="min-height:30px;padding:2px 8px">✕</button></div>').join('')+'</div>'
- +'<div id="rtAvi">'+(RT.aviH||'')+'</div>'+'<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn'+(RT.pick?' on':'')+'" id="rtPick">'+(RT.pick?'👆 Tippe auf die Karte …':(!RT.A?'Start auf Karte':!RT.B?'Ziel auf Karte':'+ Zwischenstopp'))+'</button><button class="btn" id="rtMe">📍 Mein Standort</button>'+(FR.tok&&RT.B&&RT.A?'<button class="btn'+(FR.dest?' on':'')+'" id="rtShare">'+(FR.dest?'📣 Ziel geteilt ✓':'📣 Ziel mit Freunden teilen')+'</button>':'')+'</div>'
+ +'<div id="rtAvi">'+(RT.aviH||'')+'</div>'+'<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn'+(RT.pick?' on':'')+'" id="rtPick">'+(RT.pick?'👆 Tippe auf die Karte …':(!RT.A?'Start auf Karte':!RT.B?'Ziel auf Karte':'+ Zwischenstopp'))+'</button><button class="btn" id="rtMe">📍 Mein Standort</button>'+(RT.A&&RT.B&&rtHv(RT.A.ll,RT.B.ll)>40?'<button class="btn" id="rtLoop">🔁 Rundtour (zurück zum Start)</button>':'')+(RT.A&&RT.B?'<button class="btn" id="rtSave">💾 Als Tour speichern</button>':'')+(FR.tok&&RT.B&&RT.A?'<button class="btn'+(FR.dest?' on':'')+'" id="rtShare">'+(FR.dest?'📣 Ziel geteilt ✓':'📣 Ziel mit Freunden teilen')+'</button>':'')+'</div>'
  +'<label class="t" style="margin:10px 0 4px">Schwierigkeit</label><div class="seg" id="rtLv">'+lv.map(([k,t])=>'<button data-l="'+k+'" class="'+(RT.level===k?'on':'')+'">'+t+'</button>').join('')+'</div>'
  +'<label class="chk"><input type="checkbox" id="rtFree" '+(RT.free?'checked':'')+'> <span class="lg">Skirouten (unpräpariert) erlauben</span><span class="sh">Skirouten erlauben</span></label>'
  +'<label class="chk"><input type="checkbox" id="rtPref" '+(RT.prefFree?'checked':'')+'> <span class="lg">Skirouten bevorzugen (leicht – kein großer Umweg)</span><span class="sh">Skirouten bevorzugen</span></label>'
  +'<label class="chk"><input type="checkbox" id="rtTour" '+(RT.tour?'checked':'')+'> <span class="lg">Mit Tourenski: Skirouten &amp; Skitouren auch aufsteigen</span><span class="sh">Tourenski</span></label>'
  +'<label class="chk"><input type="checkbox" id="rtNordic" '+(RT.nordic?'checked':'')+'> <span class="lg">Langlaufloipen nutzen (klassisch &amp; Skating, beide Richtungen)</span><span class="sh">Loipen</span></label>'
-  +'<div id="rtOut" style="margin-top:8px;font-size:13.5px"></div>'
+  +'<div id="rtOut" style="margin-top:8px;font-size:13.5px"></div>'+tourListHTML()
  +'<div class="disc">Route aus OpenStreetMap-Daten, ohne Gewähr. Pisten und Lifte können geschlossen, gesperrt oder anders verlaufen. Skirouten und Tourenabschnitte sind nicht gesichert – Lawinengefahr! Sperrungen und Beschilderung vor Ort gehen immer vor.</div>';
  $('rtX').onclick=()=>{rtClose()};
  $('rtMin').onclick=()=>{if(MOB.matches){rtSize(b.dataset.sz==='min'?'half':'min');return}b.style.display='none';if(!RT.nav&&RT.A&&RT.B)msg('Route bleibt auf der Karte. Wieder aufklappen: Routen-Knopf rechts.',4000)};
@@ -5967,10 +5967,34 @@ function rtUI(){
  $('rtTour').onchange=e=>{RT.tour=e.target.checked;if(RT.tour)RT.noFree=false;try{localStorage.setItem('asr_rt',JSON.stringify({tour:RT.tour,nordic:RT.nordic,pref:RT.prefFree}))}catch(x){}if(RT.A&&RT.B)rtRun()};
  $('rtNordic').onchange=e=>{RT.nordic=e.target.checked;try{localStorage.setItem('asr_rt',JSON.stringify({tour:RT.tour,nordic:RT.nordic,pref:RT.prefFree}))}catch(x){}if(RT.A&&RT.B)rtRun()};
  if(keep&&$('rtOut')){$('rtOut').innerHTML=keep;b.scrollTop=keepTop}
- rtMini();
+ rtMini();tourWire(b);
  b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const p=RT.pts[+x.dataset.del];if(p===RT.A)RT.A=null;else if(p===RT.B)RT.B=null;else RT.V=RT.V.filter(v=>v!==p);rtSync();rtMarkers();rtClear();rtNav(false);rtUI();if(RT.A&&RT.B)rtRun()});
 }
 // Handy: Routenfeld als Bottom-Sheet in drei Stufen (klein · halb · groß), per Wischen am Kopf oder Tipp auf ▾
+// ---------- Eigene Touren: Route speichern, als Rundtour planen, dauerhaft ein-/ausblendbar auf der Karte ----------
+const TOUR={L:[]};try{TOUR.L=JSON.parse(localStorage.getItem('asr_tours')||'[]')}catch(e){TOUR.L=[]}
+function tourSave(){try{localStorage.setItem('asr_tours',JSON.stringify(TOUR.L))}catch(e){msg('Speichern nicht möglich (Speicher voll?).',4000)}tourDraw()}
+function tourListHTML(){if(!TOUR.L.length)return '';return '<label class="t" style="margin:12px 0 4px">⭐ Meine Touren</label>'+TOUR.L.map((t,i)=>'<div class="row tourRow" style="margin:3px 0;gap:6px"><span style="flex:1;min-width:0"><span class="rtDot" style="background:'+(t.on?'#ff8a00':'#55606e')+'"></span><span class="notr">'+esc(t.n)+'</span> <small style="color:var(--mut)">'+(t.km?t.km.toFixed(1).replace('.',DEC)+' km':'')+'</small></span><span style="display:flex;gap:5px"><button class="btn'+(t.on?' on':'')+'" data-tvis="'+i+'" style="min-height:30px;padding:2px 9px" title="Auf der Karte zeigen">'+(t.on?'👁 an':'👁 aus')+'</button><button class="btn" data-tgo="'+i+'" style="min-height:30px;padding:2px 9px" title="Als Route laden (mit Navigation)">▶</button><button class="btn" data-tdel="'+i+'" style="min-height:30px;padding:2px 8px" aria-label="Tour löschen">🗑</button></span></div>').join('')}
+function tourWire(b){
+ const lp=$('rtLoop');if(lp)lp.onclick=()=>{if(!RT.A||!RT.B)return;RT.V.push(RT.B);RT.B={ll:RT.A.ll.slice(),label:'🔁 zurück zum Start'};rtSync();rtMarkers();rtUI();rtRun()};
+ const sv=$('rtSave');if(sv)sv.onclick=()=>{if(!RT.feats||!RT.feats.length){msg('Route wird noch berechnet – gleich nochmal tippen.',3000);return}
+  const def=(RT.B&&RT.A&&rtHv(RT.A.ll,RT.B.ll)<40?'Rundtour ':'Tour ')+new Date().toLocaleDateString(LOC||'de-DE',{day:'2-digit',month:'2-digit'});
+  const n=prompt('Name der Tour:',def);if(n==null)return;
+  const co=[];let km=0;for(const f of RT.feats){const g=f.geometry;const L=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const c of L){if(c.length<2)continue;co.push(c.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]));for(let i=1;i<c.length;i++)km+=rtHv(c[i-1],c[i])/1000}}
+  TOUR.L.unshift({id:Date.now(),n:(n.trim()||def).slice(0,60),on:true,km,pts:RT.pts.map(p=>({ll:p.ll,label:p.label})),lv:RT.level,co});tourSave();rtUI();msg('⭐ Tour gespeichert – bleibt auf der Karte, bis du sie ausblendest.',4000)};
+ b.querySelectorAll('[data-tvis]').forEach(x=>x.onclick=()=>{const t=TOUR.L[+x.dataset.tvis];t.on=!t.on;tourSave();rtUI();if(t.on)tourFit(t)});
+ b.querySelectorAll('[data-tdel]').forEach(x=>x.onclick=()=>{const t=TOUR.L[+x.dataset.tdel];if(!confirm('Tour „'+t.n+'“ löschen?'))return;TOUR.L.splice(+x.dataset.tdel,1);tourSave();rtUI()});
+ b.querySelectorAll('[data-tgo]').forEach(x=>x.onclick=()=>{const t=TOUR.L[+x.dataset.tgo];if(!t.pts||t.pts.length<2)return;
+  RT.A={ll:t.pts[0].ll,label:t.pts[0].label};RT.B={ll:t.pts[t.pts.length-1].ll,label:t.pts[t.pts.length-1].label};RT.V=t.pts.slice(1,-1).map(p=>({ll:p.ll,label:p.label}));if(t.lv)RT.level=t.lv;
+  rtSync();RT.pick=null;map.getCanvas().style.cursor='';rtMarkers();rtUI();rtRun();t.on=true;tourSave()})}
+function tourFit(t){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of t.co)for(const [a,b] of c){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}if(x0<1e9)map.fitBounds([[x0,y0],[x1,y1]],{padding:PHONE()?{top:120,bottom:260,left:40,right:70}:80,pitch:45,maxZoom:15,duration:1500})}
+function tourDraw(){try{const fc={type:'FeatureCollection',features:TOUR.L.filter(t=>t.on).flatMap(t=>t.co.map(c=>({type:'Feature',properties:{n:t.n},geometry:{type:'LineString',coordinates:c}})))};
+ if(!map.getSource('tours')){map.addSource('tours',{type:'geojson',data:fc});const b=map.getLayer('trail-case')?'trail-case':map.getLayer('meAcc')?'meAcc':undefined;
+  map.addLayer({id:'tours-case',type:'line',source:'tours',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],10,4,15,10]}},b);
+  map.addLayer({id:'tours',type:'line',source:'tours',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff8a00','line-width':['interpolate',['linear'],['zoom'],10,2,15,5.5],'line-dasharray':[2,1.2]}},b);
+  map.addLayer({id:'tours-lbl',type:'symbol',source:'tours',minzoom:12,layout:{'symbol-placement':'line','text-field':['concat','⭐ ',['get','n']],'text-font':WK_FONTB,'text-size':12,'symbol-spacing':400,'text-max-angle':60},paint:{'text-color':'#b35c00','text-halo-color':'#fff','text-halo-width':1.8}},b)}
+ else map.getSource('tours').setData(fc)}catch(e){console.warn('Touren',e)}}
+{const go=()=>{if(TOUR.L.some(t=>t.on))tourDraw()};map.loaded()?go():map.once('load',go)}
 function rtMini(){const m=$('rtMini');if(!m)return;const o=$('rtOut'),sum=o&&o.querySelector('div[style*="display:flex"]');
  m.innerHTML=!RT.A?'👆 Start auf der Karte antippen (oder lange drücken)':!RT.B?'👆 Jetzt das Ziel auf der Karte antippen':sum?sum.innerHTML+'<span style="color:var(--mut);font-size:12px">Nach oben wischen für die Wegbeschreibung</span>':(o&&o.textContent.trim().slice(0,70))||''}
 function rtSize(s){const b=$('routeBox');if(!b)return;if(!PHONE()){delete b.dataset.sz;return}b.dataset.sz=s;rtMini();if(s!=='min')b.scrollTop=Math.max(0,($('rtOut')||{}).offsetTop-60||0)}
@@ -6198,7 +6222,7 @@ async function rtRun(){
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
   if(s.kind==='piste'){dSki+=s.len;tSki+=s.len/(RT_SPEED[s.diff]||9)}if(s.kind==='skin')tSki+=s.len+s.dz*9;if(s.kind==='walk')tSki+=s.len/1.1;   /* zu Fuß in Skischuhen ≈ 4 km/h */if(s.kind==='nordic'){dSki+=s.len;tSki+=s.len/4.2}if(s.kind==='lift'){dLift+=s.len;nL++;const L=Object.values(RT_LIFT).find(x=>x[2]===s.type)||[4,120];tLift+=s.len/L[0]+L[1]}}
- RT.sec=tSki+tLift;RT.steps=S2.filter(st=>!(st.kind==='walk'&&st.len<25));rtAnimStart();if(PHONE())rtSize(LAND.matches?'full':'half');map.getSource('route').setData({type:'FeatureCollection',features:feats});
+ RT.sec=tSki+tLift;RT.steps=S2.filter(st=>!(st.kind==='walk'&&st.len<25));rtAnimStart();if(PHONE())rtSize(LAND.matches?'full':'half');RT.feats=feats;map.getSource('route').setData({type:'FeatureCollection',features:feats});
  const all=feats.flatMap(f=>f.geometry.coordinates);if(all.length){const rb=$('routeBox').getBoundingClientRect();
   const pad=MOB.matches?{top:Math.max(90,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh'))||90),bottom:Math.min(innerHeight*.62,innerHeight-(innerHeight-parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet')||'150')-10-Math.min($('routeBox').scrollHeight,innerHeight*.42))+24),left:30,right:30}
    :LAND.matches?{top:70,bottom:70,left:30,right:Math.max(60,innerWidth-rb.left+16)}:{top:80,bottom:160,left:380,right:380};
