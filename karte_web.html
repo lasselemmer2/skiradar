@@ -3985,8 +3985,22 @@ const HEATC=(()=>{const hx=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),A=[0,.
  return [[0,[...hx(SNOW[1]),0]],...[5,25,50,90,140,220].map((v,k)=>[v,[...hx(SNOW[k+1]),A[k+1]]])]})();
 function heatCol(d){if(!(d>0))return [0,0,0,0];for(let k=1;k<HEATC.length;k++){const [a,ca]=HEATC[k-1],[b,cb]=HEATC[k];if(d<=b){const f=(d-a)/(b-a);return ca.map((v,i)=>v+(cb[i]-v)*f)}}return HEATC[HEATC.length-1][1]}
 function deepOn(){return !!($('deepOn')&&$('deepOn').checked)}
-function heatLayer(){if(map.getSource('deepheat'))return;const cv=document.createElement('canvas');cv.width=cv.height=2;
- map.addSource('deepheat',{type:'image',url:cv.toDataURL(),coordinates:[[0,1],[1,1],[1,0],[0,0]]});
+// Fläche als Kacheln (wie die Hangneigung): füllt immer die ganze sichtbare Karte, keine Rechteck-Kanten beim Verschieben/Kippen
+HEAT.ver=0;HEAT.tkey='';HEAT.Ms=new Map();
+try{maplibregl.addProtocol('deep',async(pr,ac)=>{const m=pr.url.replace('deep://','').split('/');const v=+m[0].slice(1),z=+m[1],x=+m[2],y=+m[3];
+ const N=PHONE()?40:56;if(!HEAT.cv2){HEAT.cv2=document.createElement('canvas')}const cv=HEAT.cv2;
+ const empty=async()=>{cv.width=cv.height=1;cv.getContext('2d').clearRect(0,0,1,1);const b=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await b.arrayBuffer()}};
+ if(!deepOn()||v!==HEAT.ver||!S.T.length||!sfPrep())return empty();
+ const lon0=x/2**z*360-180,lon1=(x+1)/2**z*360-180,la=t=>Math.atan(Math.sinh(Math.PI*(1-2*t/2**z)))*180/Math.PI,lat0=la(y),lat1=la(y+1);
+ if(lon1<4.5||lon0>17.2||lat0<43.4||lat1>48.4)return empty();
+ const tz=Math.max(7,Math.min(12,z));if(!await terPrep([lon0,lat1,lon1,lat0],tz))return empty();if(v!==HEAT.ver)return empty();
+ const t=S.loaded?S.t:(S.now||0),k=v+'|'+tz;let M=HEAT.Ms.get(k);if(!M){if(HEAT.Ms.size>8)HEAT.Ms.clear();M=sfMake(t,tz,(lon0+lon1)/2,(lat0+lat1)/2);HEAT.Ms.set(k,M)}
+ cv.width=cv.height=N;const cx=cv.getContext('2d'),im=cx.createImageData(N,N),o=im.data,BK=8;
+ for(let jb=0;jb<N;jb+=BK)for(let ib=0;ib<N;ib+=BK){const nb=M.near(lon0+(ib+BK/2)/N*(lon1-lon0),lat0+(jb+BK/2)/N*(lat1-lat0));
+  for(let j=jb;j<Math.min(N,jb+BK);j++){const lat=lat0+(j+.5)/N*(lat1-lat0);for(let i=ib;i<Math.min(N,ib+BK);i++){const e=M.est(lon0+(i+.5)/N*(lon1-lon0),lat,nb);const c=heatCol(e?e.d:-1),q=(j*N+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=Math.round(c[3]*255)}}}
+ cx.putImageData(im,0,0);const b=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await b.arrayBuffer()}})}catch(e){console.warn('deep-Protokoll',e)}
+function heatLayer(){if(map.getSource('deepheat'))return;
+ map.addSource('deepheat',{type:'raster',tiles:['deep://v0/{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:13});
  const before=map.getLayer('pistes-case')?'pistes-case':undefined;
  map.addSource('deepheat-lbl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'deepheat',type:'raster',source:'deepheat',layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],7,.78,11,.7,14,.6],'raster-resampling':'linear','raster-fade-duration':0}},before);
@@ -4009,22 +4023,20 @@ let tz=Math.max(7,Math.min(12,Math.round(zm-(PHONE()?1.7:1.2))));const tmax=PHON
  const tiles=z=>(Math.floor(terTX(bb[2],z))-Math.floor(terTX(bb[0],z))+1)*(Math.floor(terTY(bb[1],z))-Math.floor(terTY(bb[3],z))+1);while(tz>7&&tiles(tz)>tmax)tz--;
  const q=v=>Math.round(v*40)/40,key=[q(bb[0]),q(bb[1]),q(bb[2]),q(bb[3]),tz,t,PI.feat.size>0?1:0].join('|')+'|'+(STX.d?STX.d.s.length:0);
  if(key===HEAT.key){map.setLayoutProperty('deepheat','visibility','visible');map.setLayoutProperty('deepheat-lbl','visibility','visible');return}
+ {const tk=t+'|'+(STX.d?STX.d.s.length:0);if(tk!==HEAT.tkey){HEAT.tkey=tk;HEAT.ver++;HEAT.Ms.clear();map.getSource('deepheat').setTiles(['deep://v'+HEAT.ver+'/{z}/{x}/{y}'])}}
+ map.setLayoutProperty('deepheat','visibility','visible');
  const gen=++HEAT.gen,c0=map.getCenter(),[rN,dN]=nearestRes([c0.lng,c0.lat]),rr=zm>=11&&rN&&dN<14000?rN:null;heatLegend('rechne …',rr);
  if(!await terPrep(bb,tz)){heatHide('Gelände lädt nicht – später nochmal');return}if(gen!==HEAT.gen)return;
  const M=sfMake(t,tz,c0.lng,c0.lat);
  // Raster: etwa alle 5 Bildschirmpunkte ein Wert
  const fx=(bb[2]-bb[0])/((b.getEast()-b.getWest())||1),fy=(bb[3]-bb[1])/((b.getNorth()-b.getSouth())||1);
- const cpx=PHONE()?7:5;let W=Math.round(pw*fx/cpx),Hh=Math.round(ph*fy/cpx);const sc=Math.sqrt(Math.min(1,(PHONE()?18000:46000)/(W*Hh)));W=Math.max(8,Math.round(W*sc));Hh=Math.max(8,Math.round(Hh*sc));
+ const cpx=PHONE()?14:10;let W=Math.round(pw*fx/cpx),Hh=Math.round(ph*fy/cpx);const sc=Math.sqrt(Math.min(1,(PHONE()?18000:46000)/(W*Hh)));W=Math.max(8,Math.round(W*sc));Hh=Math.max(8,Math.round(Hh*sc));
  const D=new Float32Array(W*Hh).fill(-1),BK=6;let mx=null,t0=performance.now();
  for(let jb=0;jb<Hh;jb+=BK)for(let ib=0;ib<W;ib+=BK){
   const nb=M.near(bb[0]+(ib+BK/2)/W*(bb[2]-bb[0]),bb[3]-(jb+BK/2)/Hh*(bb[3]-bb[1]));   // Nachbarstationen je Block einmal suchen
   for(let j=jb;j<Math.min(Hh,jb+BK);j++){const lat=bb[3]-(j+.5)/Hh*(bb[3]-bb[1]);
    for(let i=ib;i<Math.min(W,ib+BK);i++){const lon=bb[0]+(i+.5)/W*(bb[2]-bb[0]),e=M.est(lon,lat,nb);if(!e)continue;D[j*W+i]=e.d;if(!mx||e.d>mx.d)mx={d:e.d,ll:[lon,lat],z:e.z,sl:e.sl}}}
   if(performance.now()-t0>35){await new Promise(z=>setTimeout(z,0));t0=performance.now();if(gen!==HEAT.gen)return}}
- if(!HEAT.cv)HEAT.cv=document.createElement('canvas');const cv=HEAT.cv;cv.width=W;cv.height=Hh;const cx=cv.getContext('2d'),im=cx.createImageData(W,Hh),o=im.data;
- for(let k=0;k<W*Hh;k++){const c=heatCol(D[k]);o[k*4]=c[0];o[k*4+1]=c[1];o[k*4+2]=c[2];o[k*4+3]=Math.round(c[3]*255)}
- cx.putImageData(im,0,0);
- map.getSource('deepheat').updateImage({url:cv.toDataURL(),coordinates:[[bb[0],bb[3]],[bb[2],bb[3]],[bb[2],bb[1]],[bb[0],bb[1]]]});
  // cm-Zahlen direkt auf der Karte: etwa alle 70 Bildschirmpunkte ein Wert (Mittel der Umgebung), dazu die Stelle mit dem meisten Schnee
  const LB=[],bk=Math.max(4,Math.round(70*sc/cpx)),pt=(i,j)=>[bb[0]+(i+.5)/W*(bb[2]-bb[0]),bb[3]-(j+.5)/Hh*(bb[3]-bb[1])];
  for(let j0=0;j0<Hh;j0+=bk)for(let i0=0;i0<W;i0+=bk){const ic=Math.min(W-1,i0+(bk>>1)),jc=Math.min(Hh-1,j0+(bk>>1));let sm=0,nn=0;
