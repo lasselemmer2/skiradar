@@ -6448,8 +6448,10 @@ async function planNet(seed){const pad=[.16,.11];const bb=[seed[1]-pad[1],seed[0
 // Ausschnitt so wählen, dass das ganze Netz im freien Bildbereich liegt – mit echter Schrägansicht und Geländehöhe gerechnet
 function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.height;tr.bearing=b;tr.pitch=pt;
  let cx=0,cy=0;for(const p of P){cx+=p[0];cy+=p[1]}tr.center=new maplibregl.LngLat(cx/P.length,cy/P.length);tr.zoom=11;
- const pts=P.map(p=>[maplibregl.MercatorCoordinate.fromLngLat([p[0],p[1]]),(p[2]||0)*ex]);
- for(let it=0;it<10;it++){try{const ce=terAt(tr.center.lng,tr.center.lat,11);if(isFinite(ce))tr.elevation=ce*ex}catch(e){}
+ // Höhen relativ zur mittleren Höhe des Gebiets (die Kamera steht über dieser Ebene) – so bleibt die Rechnung stabil
+ let zm=0;for(const p of P)zm+=(p[2]||0);zm/=P.length;
+ const pts=P.map(p=>[maplibregl.MercatorCoordinate.fromLngLat([p[0],p[1]]),((p[2]||zm)-zm)*ex]);
+ for(let it=0;it<10;it++){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [m,z] of pts){const q=tr.coordinatePoint(m,z);if(!isFinite(q.x)||!isFinite(q.y))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
   const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(tw/Math.max(1,x1-x0),th/Math.max(1,y1-y0));
   const tx=pad.left+tw/2,ty=pad.top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
