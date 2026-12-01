@@ -6475,7 +6475,11 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
  await Promise.race([terPrep([bb[0][0]-.06,bb[0][1]-.045,bb[1][0]+.06,bb[1][1]+.045],11),new Promise(r=>setTimeout(r,9000))]);
  const Z=11,ex=PLAN.EX,el=p=>{const v=terAt(p[0],p[1],Z);return isFinite(v)?v:null};
  const S=[];const step=Math.max(1,Math.floor(P.length/320));for(let i=0;i<P.length;i+=step){const z=el(P[i]);if(z!=null)S.push([P[i][0],P[i][1],z])}
- const ub=upBear(bb);const ph=PHONE(),cv=map.getCanvas(),H=cv.clientHeight||800,W_=cv.clientWidth||400;
+ // „Gegen den Berg schauen“ wie auf dem Pistenplan: Richtung, in die die Pisten bergauf zeigen (nach Länge gewichtet) –
+ // so zeigt die Ansicht die Hänge mit den meisten Pisten frontal, auch wenn das Gebiet beide Talseiten hat
+ let ub=null;{let ux=0,uy=0,tot=0;const kx0=111320*Math.cos(bb[0][1]*Math.PI/180);for(const w of net){if(w.l||w.g.length<2)continue;const a=w.g[0],c=w.g[w.g.length-1],za=el(a),zc=el(c);if(za==null||zc==null||Math.abs(za-zc)<30)continue;
+   const lo=za<zc?a:c,hi=za<zc?c:a,dx=(hi[0]-lo[0])*kx0,dy=(hi[1]-lo[1])*110540,L=Math.hypot(dx,dy);if(L<50)continue;let len=0;for(let i=1;i<w.g.length;i++)len+=rtHv(w.g[i-1],w.g[i]);ux+=dx/L*len;uy+=dy/L*len;tot+=len}
+  if(tot>0&&Math.hypot(ux,uy)/tot>.15)ub=Math.atan2(ux,uy)*180/Math.PI;else ub=upBear(bb)}const ph=PHONE(),cv=map.getCanvas(),H=cv.clientHeight||800,W_=cv.clientWidth||400;
  const sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:Math.max(40,innerHeight-sd.top)+30,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
  const fov=0.6435,D=0.5*H/Math.tan(fov/2);let best=null;
  // Ausreißer (einzelne lange Skirouten am Rand) nicht in den Bildausschnitt rechnen
