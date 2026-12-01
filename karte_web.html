@@ -6295,7 +6295,9 @@ async function rtRun(){
  for(const leg of res.legs)for(const [u,v,info] of leg.path){const a=res.g.N.get(u),b=res.g.N.get(v);const key=info.kind+'|'+(info.w||'walk');
   const last=steps[steps.length-1];if(last&&last.key===key){last.len+=info.len;if(info.kind==='walk')last.dz=(last.dz||0)+(info.dz||0);if(info.geom)last.coords.push(...info.geom.slice(1));else last.coords.push(b)}else steps.push({key,kind:info.kind,name:info.name,diff:info.diff,type:info.type,dz:info.dz,down:info.down,len:info.len,coords:info.geom?[...info.geom]:[a,b]})}
  // gleichnamige direkt aufeinanderfolgende Pisten verschmelzen, Mini-Gehstücke ausblenden
- const S2=[];for(const s of steps){const l=S2[S2.length-1];const nn=x=>(x||'').replace(/^Piste /,'');if(l&&l.kind===s.kind&&s.kind==='piste'&&l.name&&nn(l.name)===nn(s.name)){l.len+=s.len;if((RT_RANK[s.diff]??2)>(RT_RANK[l.diff]??2))l.diff=s.diff;l.coords.push(...s.coords.slice(1))}else S2.push(s)}
+ const S2=[];for(const s of steps){const l=S2[S2.length-1];const nn=x=>(x||'').replace(/^Piste /,'');if(l&&l.kind===s.kind&&s.kind==='piste'&&l.name&&nn(l.name)===nn(s.name)){l.len+=s.len;if((RT_RANK[s.diff]??2)>(RT_RANK[l.diff]??2))l.diff=s.diff;l.coords.push(...s.coords.slice(1))}
+  // ein in viele OSM-Stücke zerlegter Lift (z. B. Standseilbahn) ist eine Fahrt, nicht neun
+  else if(l&&l.kind==='lift'&&s.kind==='lift'&&l.name===s.name&&!!l.down===!!s.down){l.len+=s.len;l.dz=(l.dz||0)+(s.dz||0);l.coords.push(...s.coords.slice(1))}else S2.push(s)}
  let tSki=0,tLift=0,dSki=0,dLift=0,nL=0;
  for(const s of S2){const col=s.kind==='lift'?'#ffffff':s.kind==='walk'?'#ffd34d':s.kind==='skin'?'#b07cff':s.kind==='nordic'?'#5fd3ff':RT_COL[s.diff]||'#e8212b';
   feats.push({type:'Feature',properties:{c:col,k:s.kind},geometry:{type:'LineString',coordinates:s.coords}});
