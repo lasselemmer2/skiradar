@@ -5890,7 +5890,7 @@ function meGo(){const f=ME.fix;if(!f)return;ME.on=true;ME.hide=false;meCard();if
 (async()=>{let ok=false;try{ok=localStorage.getItem('asr_meOK')==='1'}catch(e){}
  if(IS_APP&&window.__geoAuth!=null)ok=window.__geoAuth===3||window.__geoAuth===4;   // App: iOS-Freigabe entscheidet
  if(!ok&&!IS_APP)try{const q=await navigator.permissions.query({name:'geolocation'});ok=q.state==='granted'}catch(e){}
- if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart,meHead};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
+ if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart,meHead,TOUR,TRL,tourDraw};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}meFresh()},0)});
@@ -6465,12 +6465,27 @@ async function tkStart(){
  tkRender()}
 function tkStop(){TK.rec=false;if(TK.watch!=null)navigator.geolocation.clearWatch(TK.watch);TK.watch=null;try{TK.wake&&TK.wake.release()}catch(e){}TK.wake=null;tkSave(true);tkRender()}
 let tkSaveT=0;async function tkSave(force){if(!TK.day)return;if(!force&&Date.now()-tkSaveT<15000)return;tkSaveT=Date.now();await tkDB.set(TK.day,{id:TK.day,pts:TK.pts.map(A)})}
+// ---------- Heute gefahrene Strecke: dauerhaft als Spur auf der Karte (Orientierung, wo man schon war) ----------
+// App: Punkte kommen vom iPhone-Tracker (msTrailSet beim Start, msTrail laufend); Browser: aus dem Web-Tracker
+const TRL={seg:[],last:null,t:null};
+function trlPush(p){const [lo,la,t]=p;const L=TRL.last;
+ if(L){const d=rtHv([L[0],L[1]],[lo,la]);if(d<6)return;if(d>400||(t&&L[2]&&t-L[2]>600))TRL.seg.push([])}
+ if(!TRL.seg.length)TRL.seg.push([]);TRL.seg[TRL.seg.length-1].push([lo,la]);TRL.last=[lo,la,t||0]}
+function trlDraw(){if(TRL.t)return;TRL.t=setTimeout(()=>{TRL.t=null;try{
+ const fc={type:'FeatureCollection',features:TRL.seg.filter(c=>c.length>1).map(c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}))};
+ if(!map.getSource('trail')){map.addSource('trail',{type:'geojson',data:fc});const b=map.getLayer('meAcc')?'meAcc':undefined;
+  map.addLayer({id:'trail-case',type:'line',source:'trail',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-opacity':.9,'line-width':['interpolate',['linear'],['zoom'],10,3,15,8]}},b);
+  map.addLayer({id:'trail',type:'line',source:'trail',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#b026ff','line-opacity':.95,'line-width':['interpolate',['linear'],['zoom'],10,1.6,15,4.5]}},b)}
+ else map.getSource('trail').setData(fc)}catch(e){}},map.loaded()?300:1500)}
+window.msTrailSet=a=>{TRL.seg=[];TRL.last=null;(a||[]).forEach(trlPush);trlDraw()};
+window.msTrail=a=>{(a||[]).forEach(trlPush);trlDraw()};
+{const h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.skiAuth;if(h){const ask=()=>{try{h.postMessage({a:'trail'})}catch(e){}};map.loaded()?ask():map.once('load',ask)}}
 function tkFix(pos){const c=pos.coords;if(c.accuracy>40)return;let al=c.altitude;
  if(al==null)al=absElev([c.longitude,c.latitude]);
  if(al==null)al=TK.pts.length?TK.pts[TK.pts.length-1].al:0;
  const t=pos.timestamp/1000;const last=TK.pts[TK.pts.length-1];if(last&&t<=last.t)return;
  let sp=c.speed;if(sp==null||sp<0)sp=last?rtHv([last.lo,last.la],[c.longitude,c.latitude])/Math.max(1,t-last.t):-1;
- TK.pts.push({t,la:c.latitude,lo:c.longitude,al,ba:null,ha:c.accuracy,va:c.altitudeAccuracy||25,sp,ac:0});TK.speed=Math.max(0,sp);TK.last=Date.now();
+ TK.pts.push({t,la:c.latitude,lo:c.longitude,al,ba:null,ha:c.accuracy,va:c.altitudeAccuracy||25,sp,ac:0});window.msTrail([[c.longitude,c.latitude,t]]);TK.speed=Math.max(0,sp);TK.last=Date.now();
  if(tkId(t*1000)!==TK.day){tkSave(true);TK.day=tkId(t*1000);TK.pts=TK.pts.slice(-1)}
  tkSave(false);if(Date.now()-(TK.lastCalc||0)>6000){TK.lastCalc=Date.now();TK.res=SG.run(TK.pts);const ls=TK.res.segs[TK.res.segs.length-1];TK.live=ls?ls.kind:'pause';if($('trkBox').style.display==='block'&&TK.tab==='today')tkRender()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TK.rec){(async()=>{try{if(navigator.wakeLock&&!TK.wake)TK.wake=await navigator.wakeLock.request('screen')}catch(e){}})()}});
