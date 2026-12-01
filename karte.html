@@ -4381,7 +4381,7 @@ async function frSendPost(){const t=$('frTxt').value.trim(),f=$('frPic').files[0
 // Von der App: Anmeldung fertig (identityToken + Name von Apple) / Einladungslink geöffnet
 window.msAppleDone=async(idToken,name)=>{try{const r=await frApi('POST','/v1/auth/apple',{identityToken:idToken,name});frSetTok(r.token);FR.me=r.me;await frLoad();frStart();if(FR.pendingCode){const c=FR.pendingCode;FR.pendingCode=null;frAccept(c)}}catch(e){msg('⚠ Anmeldung: '+frEsc(e.message),6000)}};
 window.msInvite=code=>frAccept(code);
-window.msTrackState=v=>{FR.rec=!!v;if(FR.open&&FR.tab==='freunde')frRender()};
+window.__dbgFR=()=>FR;window.msTrackState=v=>{FR.rec=!!v;if(FR.open&&FR.tab==='freunde')frRender()};
 window.msOpenFriends=t=>{FR.pbUser=null;if(t&&/^tag:/.test(t)){FR.day=t.slice(4);FR.tab='tag'}else if(t==='pb:me')FR.tab='profil';else if(t&&/^pb:/.test(t)){FR.tab='freunde';FR.pbUser=t.slice(3)}else if(t)FR.tab=t;frOpen(true)};
 window.msAppleFail=m=>msg('⚠ Anmeldung mit Apple: '+frEsc(m),5000);
 window.msOpenResort=n=>{const r=R.find(x=>x.n===n);if(!r)return;if(PHONE())sheet(false);pickResort(r)};
