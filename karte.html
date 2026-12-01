@@ -6494,8 +6494,9 @@ function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.h
 async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.length;i+=Math.max(1,w.g.length>>4))P.push(w.g[i]);
  const xs=P.map(p=>p[0]).sort((a,b)=>a-b),ys=P.map(p=>p[1]).sort((a,b)=>a-b),q=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round(f*(a.length-1))))];
  const bb=[[q(xs,.03),q(ys,.03)],[q(xs,.97),q(ys,.97)]];
- await Promise.race([terPrep([bb[0][0]-.06,bb[0][1]-.045,bb[1][0]+.06,bb[1][1]+.045],11),new Promise(r=>setTimeout(r,9000))]);
- const Z=11,ex=PLAN.EX,el=p=>{const v=terAt(p[0],p[1],Z);return isFinite(v)?v:null};
+ // Zoom 10 reicht für die Kamera (4× weniger Geländekacheln als 11 → auch im Mobilnetz schnell)
+ await Promise.race([terPrep([bb[0][0]-.06,bb[0][1]-.045,bb[1][0]+.06,bb[1][1]+.045],10),new Promise(r=>setTimeout(r,5000))]);
+ const Z=10,ex=PLAN.EX,el=p=>{const v=terAt(p[0],p[1],Z);return isFinite(v)?v:null};
  const S=[];const step=Math.max(1,Math.floor(P.length/320));for(let i=0;i<P.length;i+=step){const z=el(P[i]);if(z!=null)S.push([P[i][0],P[i][1],z])}
  // „Gegen den Berg schauen“ wie auf dem Pistenplan: Hauptrichtung der Lifte bergauf (gewichtet mit Höhenmetern und Gipfelhöhe) –
  // die großen Bahnen zu den Hauptgipfeln bestimmen, wie Panoramakarten gezeichnet werden; Rückfall: Pisten, dann Geländeebene
@@ -6521,16 +6522,25 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
   const sc=fr*100+al*30+zoom*6+(pt-35)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
  if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
+// Kamera fürs Gebiet berechnen (oder aus dem Speicher) – gemerkt pro Netz und pro Gebietsname, damit der Knopf beim nächsten Mal sofort da ist
+async function planCamFor(seed){const nm=pisteArea(seed)||'',nk='asr_plan3n:'+nm;let cam=null;
+ if(nm)try{cam=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
+ if(cam&&cam.seedArea===nm&&cam.bb&&seed[0]>cam.bb[0][0]-.06&&seed[0]<cam.bb[1][0]+.06&&seed[1]>cam.bb[0][1]-.045&&seed[1]<cam.bb[1][1]+.045){PLAN.key=nk;return cam}
+ const net=await planNet(seed);if(!net||net.length<3)return null;
+ const key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){cam=null}
+ if(!cam){cam=await planCam(net);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
+ PLAN.key=nm?nk:key;return cam}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
- if(b)b.classList.add('busy');msg('🗺 Pistenplan wird erstellt …',6000);
- try{const net=await planNet(seed);if(!net||net.length<3){msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
-  const key=PLAN.key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
-  if(!cam){cam=await planCam(net);if(cam)try{localStorage.setItem(key,JSON.stringify(cam))}catch(e){}}
-  if(!cam){msg('🗺 Pistenplan konnte nicht berechnet werden.',4000);return}
+ if(b)b.classList.add('busy');const mt=setTimeout(()=>msg('🗺 Pistenplan wird erstellt …',8000),350);
+ try{let cam=null;try{cam=PLAN.warmP?await PLAN.warmP:null}catch(e){}if(!cam||!PLAN.warmFor||PLAN.warmFor!==(pisteArea(seed)||''))cam=await planCamFor(seed);
+  if(!cam){clearTimeout(mt);msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
   cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
-  if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();msg('');planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
- finally{if(b)b.classList.remove('busy')}}
+  if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();clearTimeout(mt);msg('',0);planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
+ finally{clearTimeout(mt);if(b)b.classList.remove('busy')}}
+// im Skigebiet schon vorab im Hintergrund berechnen → Knopf öffnet den Plan sofort
+ME.hooks.push(()=>{if(PLAN.on||!ME.fix||PLAN.warmBusy)return;const seed=[ME.fix.lon,ME.fix.lat],nm=pisteArea(seed)||'';if(!nm||PLAN.warmFor===nm)return;
+ PLAN.warmBusy=true;setTimeout(()=>{PLAN.warmFor=nm;PLAN.warmP=planCamFor(seed).catch(()=>null).finally(()=>{PLAN.warmBusy=false})},4000)});
 class PlanCtl{onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" id="planBtn" title="Pistenplan-Ansicht: Skigebiet immer aus derselben Perspektive" aria-label="Pistenplan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M2 19 9 7l4 6 3-4 6 10z"/><path d="M7.5 12.5 6 19M12 14l-1.5 5M16 11l1 8" stroke="#2f7bff"/></svg></button>';
  d.querySelector('button').onclick=e=>{e.stopPropagation();planGo()};return d}onRemove(){}}
 map.addControl(new PlanCtl(),'top-right');
