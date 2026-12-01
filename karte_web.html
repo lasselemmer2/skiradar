@@ -266,7 +266,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 .maplibregl-ctrl-geolocate{display:none!important}
 /* eigener Standort immer obenauf (über Hütten, Schildern, Pins) */
 .meTop{z-index:60!important}
-.meDot{width:24px;height:24px;z-index:60!important;pointer-events:none}.meDot i{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%}.meDot .meCore{background:#1a8cff;border:3.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 7px rgba(0,0,0,.55)}.meDot .meHalo{background:rgba(26,140,255,.4);animation:meP 2.2s ease-out infinite}@keyframes meP{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}.meDot.meFlash .meCore{animation:meF .5s ease-in-out 3}@keyframes meF{50%{transform:scale(1.45)}}
+.meDot{width:24px;height:24px;z-index:60!important;pointer-events:none}.meDot i{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%}.meDot .meCore{background:#1a8cff;border:3.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 7px rgba(0,0,0,.55)}.meDot .meCone{position:absolute;left:-48px;top:-48px;width:120px;height:120px;display:none;pointer-events:none}.meDot.meHd .meCone{display:block}.meDot .meHalo{background:rgba(26,140,255,.4);animation:meP 2.2s ease-out infinite}@keyframes meP{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}.meDot.meFlash .meCore{animation:meF .5s ease-in-out 3}@keyframes meF{50%{transform:scale(1.45)}}
 .touch-only{display:none}@media(pointer:coarse){.touch-only{display:inline}.mouse-only{display:none}}
 @media(max-width:700px){
  #side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:80dvh;border-radius:20px 20px 0 0;border-bottom:0;padding:4px 14px calc(12px + env(safe-area-inset-bottom));overscroll-behavior:contain;transition:max-height .25s}
@@ -5858,12 +5858,12 @@ const ME={on:false,fix:null,first:true,watch:null,mk:null,want:false,hooks:[]};
 // Eigenes Symbol (statt MapLibre-Punkt): groß, pulsierend, immer obenauf und im 3D-Gelände nie abgedunkelt.
 function meCircle(ll,m){const n=48,R=6378137,k=Math.PI/180,c=[];for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;c.push([ll[0]+m*Math.sin(a)/(R*Math.cos(ll[1]*k))/k,ll[1]+m*Math.cos(a)/R/k])}return {type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}}
 function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
- if(!ME.mk){const el=document.createElement('div');el.className='meDot';el.innerHTML='<i class="meHalo"></i><i class="meCore"></i>';ME.mk=new maplibregl.Marker({element:el,anchor:'center',opacity:'1',opacityWhenCovered:'1'})}
- ME.mk.setLngLat(ll);if(!ME.mk._map)ME.mk.addTo(map);
+ if(!ME.mk){const el=document.createElement('div');el.className='meDot';el.innerHTML='<svg class="meCone" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="meCg" cx="60" cy="60" r="60" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#1a8cff" stop-opacity=".85"/><stop offset="1" stop-color="#1a8cff" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L28 6 A62 62 0 0 1 92 6 Z" fill="url(#meCg)"/></svg><i class="meHalo"></i><i class="meCore"></i>';ME.mk=new maplibregl.Marker({element:el,anchor:'center',opacity:'1',opacityWhenCovered:'1',rotationAlignment:'map',pitchAlignment:'viewport'})}
+ ME.mk.setLngLat(ll);if(!ME.mk._map)ME.mk.addTo(map);meHead();
  try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
   if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
   else map.getSource('meAcc').setData(fc)}catch(e){}}
-function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now()};try{localStorage.setItem('asr_meOK','1')}catch(e){}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};try{localStorage.setItem('asr_meOK','1')}catch(e){}
  meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
  if(ME.want){ME.want=false;meGo()}else meCard();ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
 function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
@@ -5871,15 +5871,26 @@ function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
  if(!asked)return;ME.want=false;ME.on=false;meCard();
  const why=e&&e.code===1?(IS_APP?'Standortzugriff ist für MetaSnow aus. In den iPhone-Einstellungen › MetaSnow › Standort erlauben und nochmal 📍 tippen.':window.isSecureContext?'Standortzugriff wurde abgelehnt. In den Einstellungen (Safari → Website-Einstellungen → Standort bzw. Chrome → Website-Berechtigungen) erlauben und nochmal 📍 tippen.':'Der Browser gibt den Standort nur auf <b>https-Seiten</b> frei. Als lokal geöffnete Datei geht das auf dem Handy meist nicht.'):'Standort gerade nicht ermittelbar (kein GPS-Fix). Kurz ins Freie und nochmal 📍 tippen.';
  msg('📍 '+why,9000)}
-function meStart(){if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
+// Blickrichtung: in Fahrt der GPS-Kurs (zeigt, wohin man fährt), im Stehen der Kompass (wohin das Handy zeigt)
+function meHead(){if(!ME.mk)return;const f=ME.fix,now=Date.now();let h=null;
+ if(f&&f.sp!=null&&f.sp>2.2&&f.hd!=null&&f.hd>=0&&now-f.t<8000)h=f.hd;
+ else if(ME.hdC!=null&&now-ME.hdT<15000)h=ME.hdC;
+ else if(f&&f.sp!=null&&f.sp>.8&&f.hd!=null&&f.hd>=0)h=f.hd;
+ const el=ME.mk.getElement();el.classList.toggle('meHd',h!=null);if(h!=null&&Math.abs(((h-(ME.hdS||0))%360+540)%360-180)>1.5){ME.hdS=h;ME.mk.setRotation(h)}}
+window.__geoHead=(h,acc)=>{ME.hdC=h;ME.hdT=Date.now();if(!ME._hq){ME._hq=1;requestAnimationFrame(()=>{ME._hq=0;meHead()})}};
+// Browser (ohne App): Kompass aus dem Gerät, falls es ihn ohne Nachfrage liefert
+function meCompass(){if(IS_APP||ME.cmp)return;ME.cmp=1;const on=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=(360-e.alpha)%360;if(h!=null)window.__geoHead(h)};
+ window.addEventListener('deviceorientationabsolute',on);window.addEventListener('deviceorientation',on)}
+function meStart(){meCompass();if(ME.watch!=null||!('geolocation' in navigator)||(!IS_APP&&!window.isSecureContext))return;
  ME.watch=navigator.geolocation.watchPosition(meFix,meErr,{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}
 function meGo(){const f=ME.fix;if(!f)return;ME.on=true;ME.hide=false;meCard();if(PHONE())sheet(false);
  map.flyTo({center:[f.lon,f.lat],offset:[0,PHONE()?-110:-60],zoom:Math.max(map.getZoom(),15),pitch:Math.min(Math.max(map.getPitch(),35),55),duration:1500,essential:true});
  const el=ME.mk&&ME.mk.getElement();if(el){el.classList.remove('meFlash');void el.offsetWidth;el.classList.add('meFlash')}}
 // Freigabe schon erteilt (früher genutzt oder Browser meldet „granted“) → Punkt gleich beim Start zeigen, ohne die Karte zu bewegen
 (async()=>{let ok=false;try{ok=localStorage.getItem('asr_meOK')==='1'}catch(e){}
+ if(IS_APP&&window.__geoAuth!=null)ok=window.__geoAuth===3||window.__geoAuth===4;   // App: iOS-Freigabe entscheidet
  if(!ok&&!IS_APP)try{const q=await navigator.permissions.query({name:'geolocation'});ok=q.state==='granted'}catch(e){}
- if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
+ if(ok)map.loaded()?meStart():map.once('load',meStart)})();window.__dbgMap=map;window.__dbgHUT=HUT;window.__dbgME=ME;window.__me={meFix,meGo,meStart,meHead};window.__dbgR=R;window.__dbgS=S;window.__dbgSQ=sqFor;window.__dbgVal=val;window.__dbgF={fScore,fWhy,fParts,hutCount,wxCat,tipUpd};window.__dbgSim=sqRun;window.__dbgSc=sqScore;window.__dbgSP=sunPos;window.__dbgPI=PI;window.__dbgPC=pisteClick;window.__dbgSU=sunUpdate;window.__nav={rtNav,rtNavUpdate,get RT(){return RT},get VO(){return VO}};window.__fr={FR,frLoad,frStart,frOpen,frRender,frPoll};window.__go={goPick,aviPoint,aviHere,frEta,frDestDraw,get GO(){return GO},get RT(){return RT}};window.__wk={WOLK,wolkSet,wolkGo,cloudBlock,wolkAt};window.__ter={SUN,terPrep,terAt,terSlope,terSun,terShade,DT,pisteSunDay,pisteExtra};
 // MapLibre 4: nach flyTo/easeTo bleibt die Kamerahöhe über Gelände eingefroren (nur Ziehen mit dem Finger taut sie auf).
 // War das Höhenmodell am Ziel noch nicht geladen, steckt die Kamera dann im Berg (leeres Bild beim Reinzoomen). Nach jeder Bewegung wieder freigeben.
 map.on('moveend',()=>{setTimeout(()=>{if(map.terrain&&map._elevationFreeze&&!map.isMoving()){map._elevationFreeze=false;map.triggerRepaint()}meFresh()},0)});
