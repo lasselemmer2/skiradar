@@ -5865,7 +5865,7 @@ function meDraw(){const f=ME.fix;if(!f)return;const ll=[f.lon,f.lat];
  try{const fc={type:'FeatureCollection',features:f.acc>8&&f.acc<800?[meCircle(ll,f.acc)]:[]};
   if(!map.getSource('meAcc')){map.addSource('meAcc',{type:'geojson',data:fc});map.addLayer({id:'meAcc',type:'fill',source:'meAcc',paint:{'fill-color':'#1a8cff','fill-opacity':.13}});map.addLayer({id:'meAcc-l',type:'line',source:'meAcc',paint:{'line-color':'#1a8cff','line-opacity':.45,'line-width':1.2}})}
   else map.getSource('meAcc').setData(fc)}catch(e){}}
-function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};{const H=ME.hist||(ME.hist=[]);if((c.accuracy||0)<60)H.push({ll:[c.longitude,c.latitude],t:ME.fix.t,sp:c.speed});while(H.length&&ME.fix.t-H[0].t>120e3)H.shift()}if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
+function meFix(p){const c=p.coords;ME.fix={lon:c.longitude,lat:c.latitude,alt:c.altitude,acc:c.accuracy||0,t:Date.now(),sp:c.speed,hd:c.heading};{const H=ME.hist||(ME.hist=[]),tt=p.timestamp||ME.fix.t;if((c.accuracy||0)<60&&(!H.length||tt>H[H.length-1].t))H.push({ll:[c.longitude,c.latitude],t:tt,sp:c.speed});while(H.length&&tt-H[0].t>120e3)H.shift()}if(!ME.start&&(c.accuracy||0)<100)ME.start=[c.longitude,c.latitude];try{localStorage.setItem('asr_meOK','1')}catch(e){}
  meDraw();$('meBtn').classList.remove('busy');$('meBtn').classList.add('on');if(ME.first){ME.first=false;if(ME.want)msg('')}
  if(ME.want){ME.want=false;meGo()}else{meCard();if(ME.follow&&Date.now()>ME.flyUntil)meCam(!!ME.camFirst);ME.camFirst=false}ME.hooks.forEach(f=>{try{f(p)}catch(e){}})}
 function meErr(e){const asked=ME.want;$('meBtn').classList.remove('busy');
@@ -6282,7 +6282,7 @@ function upBear(bb){const ex=Math.max(.012,(bb[1][0]-bb[0][0])*.3),ey=Math.max(.
 async function upBearAsync(bb){try{const ok=await Promise.race([terPrep([bb[0][0]-.05,bb[0][1]-.04,bb[1][0]+.05,bb[1][1]+.04],11),new Promise(r=>setTimeout(()=>r(false),900))]);return ok?upBear(bb):upBear(bb)}catch(e){return null}}
 // Fahre ich gerade Lift? Letzte ~20–90 s GPS: gleichmäßiges Tempo, gerade Linie, dicht an einer Liftlinie,
 // und deutlich Höhe gewonnen (bergauf geht nur mit Lift) bzw. bei Talfahrt sehr gleichmäßig und schnurgerade (Skifahrer fahren Kurven).
-function meLiftRide(ways){const H=(ME.hist||[]).filter(h=>Date.now()-h.t<90e3);if(H.length<5)return null;const a=H[0],z=H[H.length-1],dt=(z.t-a.t)/1000;if(dt<18)return null;
+function meLiftRide(ways){if(!ME.fix||Date.now()-ME.fix.t>30e3)return null;const H0=ME.hist||[],tl=H0.length?H0[H0.length-1].t:0,H=H0.filter(h=>tl-h.t<90e3);if(H.length<5)return null;const a=H[0],z=H[H.length-1],dt=(z.t-a.t)/1000;if(dt<18)return null;
  let path=0;const sp=[];for(let i=1;i<H.length;i++){const d=rtHv(H[i-1].ll,H[i].ll),t=(H[i].t-H[i-1].t)/1000;path+=d;if(t>0)sp.push(d/t)}
  const chord=rtHv(a.ll,z.ll),v=path/dt;if(v<1||v>10||chord<25)return null;
  const m=sp.reduce((x,y)=>x+y,0)/sp.length,cv=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/sp.length)/(m||1),straight=chord/(path||1);
