@@ -4457,17 +4457,17 @@ function deepAt(H,i0,t,dz,lat,lon,asp,sl,SP){let sn=0,mt=0;
 // 3. Hang & Sonne: Schmelze der letzten 5 Tage auf genau diesem Hang minus Schmelze im flachen Messfeld (Wetter des nächsten Skigebiets).
 // 4. Zukunft/Vergangenheit: + Neuschnee × 0,6 (Setzung) − Schmelze bis zum gewählten Zeitpunkt. 5. Sehr steil: Schnee rutscht ab.
 // Kein Server nötig: alles aus Daten, die die App ohnehin lädt (Stationen, Wetter, Gelände) – nur der sichtbare Ausschnitt wird gerechnet.
-const SF={ver:null,st:[],G:null};
+const SFD={ver:null,st:[],G:null};
 const sfK=(i,j)=>i*10000+j;
 function sfNear(lon,lat,km){const out=[],cl=Math.cos(lat*Math.PI/180),ri=Math.ceil(km/(111.3*cl*.2)),rj=Math.ceil(km/(111.3*.2)),i0=Math.floor(lon/.2),j0=Math.floor(lat/.2);
- for(let i=i0-ri;i<=i0+ri;i++)for(let j=j0-rj;j<=j0+rj;j++){const B=SF.G.get(sfK(i,j));if(!B)continue;for(const s of B){const dk=Math.hypot((s.lon-lon)*111.3*cl,(s.lat-lat)*111.3);if(dk<=km)out.push([s,dk])}}return out}
-function sfPrep(){if(!STX.d)return false;if(SF.ver===STX.d)return true;const now=Date.now()/1000,st=[];
+ for(let i=i0-ri;i<=i0+ri;i++)for(let j=j0-rj;j<=j0+rj;j++){const B=SFD.G.get(sfK(i,j));if(!B)continue;for(const s of B){const dk=Math.hypot((s.lon-lon)*111.3*cl,(s.lat-lat)*111.3);if(dk<=km)out.push([s,dk])}}return out}
+function sfPrep(){if(!STX.d)return false;if(SFD.ver===STX.d)return true;const now=Date.now()/1000,st=[];
  for(const x of STX.d.s){if(x[8]==='snowgrid'||x[2]==null||x[4]==null||!(x[4]>=0)||now-x[7]>48*3600)continue;st.push({lon:x[0],lat:x[1],z:x[2],d:x[4],g:.08})}
- SF.G=new Map();for(const s of st){const k=sfK(Math.floor(s.lon/.2),Math.floor(s.lat/.2));if(!SF.G.has(k))SF.G.set(k,[]);SF.G.get(k).push(s)}
+ SFD.G=new Map();for(const s of st){const k=sfK(Math.floor(s.lon/.2),Math.floor(s.lat/.2));if(!SFD.G.has(k))SFD.G.set(k,[]);SFD.G.get(k).push(s)}
  for(const s of st){const nb=sfNear(s.lon,s.lat,40);if(nb.length<4)continue;let zl=1e9,zh=-1e9,sw=0,mz=0,md=0;
   for(const [q,dk] of nb){const w=1/(1+dk/10);sw+=w;mz+=w*q.z;md+=w*q.d;zl=Math.min(zl,q.z);zh=Math.max(zh,q.z)}if(zh-zl<400)continue;mz/=sw;md/=sw;
   let cv=0,vz=0;for(const [q,dk] of nb){const w=1/(1+dk/10);cv+=w*(q.z-mz)*(q.d-md);vz+=w*(q.z-mz)**2}if(vz>0)s.g=Math.max(.02,Math.min(.25,cv/vz))}
- SF.st=st;SF.ver=STX.d;return true}
+ SFD.st=st;SFD.ver=STX.d;return true}
 // Feld für einen Ausschnitt; Gelände (terPrep, Zoom tz) muss geladen sein. est(lon,lat[,nb]) → {d cm, z, sl}
 function sfMake(t,tz,cLon,cLat){const now=S.now||0,ok=sfPrep();const RC=new Map();
  // Wetter fürs Hang-/Zeit-Modell: nächstes Skigebiet mit Wetterdaten
@@ -4489,7 +4489,7 @@ function sfMake(t,tz,cLon,cLat){const now=S.now||0,ok=sfPrep();const RC=new Map(
   if(base==null)return null;let d=base;
   if(r){const [m,f]=adj(r,z,sl.asp,sl.sl);d+=Math.max(-.6*base,m)+f}
   if(sl.sl>38)d*=.85;if(sl.sl>48)d*=.5;return {z,sl,d:Math.max(0,d)}};
- return {est,near,get used(){return used},st:ok?SF.st.length:0}}
+ return {est,near,get used(){return used},st:ok?SFD.st.length:0}}
 // fürs Skigebiet (Tiefster Schnee): gleiches Modell
 function deepModel(r,t){const M=sfMake(t,12,r.lon,r.lat);return {est:(lon,lat)=>M.est(lon,lat),get cal(){return M.used?2:1}}}
 async function goDeep(r){if(GO.busy)return;GO.busy=true;try{
