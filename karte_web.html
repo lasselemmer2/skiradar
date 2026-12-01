@@ -6137,9 +6137,10 @@ function dayStart(){try{for(const c of TRL.seg)if(c.length)return c[0]}catch(e){
 const RET_TXT='Von dort kommst du nicht über Pisten & Lifte zurück zu deinem Start – nur mit Bus, Zug oder Taxi.';
 function retBox(nm){return '<div class="retW">⚠️ <b>Kein Rückweg über Pisten</b><br>'+(nm?'<span class="notr">'+esc(nm)+'</span>: ':'')+RET_TXT+'</div>'}
 // Pisten-Ende: der tiefere Endpunkt
-function pisteBottom(co){const L=Array.isArray(co[0][0])?co.flat():co;const a=L[0],b=L[L.length-1],za=rtElev(a),zb=rtElev(b);return za!=null&&zb!=null&&za<zb?a:b}
+// Pisten-Ende: tiefster Endpunkt aller Teilstücke (eine Piste besteht oft aus mehreren, ungeordneten OSM-Wegen)
+function pisteBottom(co){const lines=Array.isArray(co[0][0])?co:[co];let best=null,bz=1e9;for(const l of lines)for(const p of [l[0],l[l.length-1]]){const z=rtElev(p);if(z!=null&&z<bz){bz=z;best=p}}return best||lines[lines.length-1][lines[lines.length-1].length-1]}
 async function pisteRetCheck(co){const st=dayStart()||(ME.fix?[ME.fix.lon,ME.fix.lat]:null);if(!st)return null;const L=Array.isArray(co[0][0])?co.flat():co;
- await rtPrepElev([L[0],L[L.length-1],st]);const bt=pisteBottom(co);if(rtHv(bt,st)>40000)return false;return rtCanReturn(bt,st)}
+ {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of L){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}await rtPrepElev([[x0,y0],[x1,y1],st])}const bt=pisteBottom(co);if(rtHv(bt,st)>40000)return false;return rtCanReturn(bt,st)}
 // Live beim Fahren: biegt man auf eine Piste ab, deren Ende keinen Rückweg zum Start hat → einmal deutlich warnen
 async function retLive(){const f=ME.fix;if(!f||Date.now()-RET.t<20000||f.sp==null||f.sp<3)return;RET.t=Date.now();
  const me=[f.lon,f.lat],st=dayStart();if(!st||rtHv(me,st)<300)return;let best=null,bd=30;
