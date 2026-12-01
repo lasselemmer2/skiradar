@@ -4049,6 +4049,9 @@ function heatLegend(m,r){let el=$('heatLeg');if(!deepOn()){if(el)el.style.displa
   +(m?'<div class="m"><span>'+esc(m)+'</span></div>':'<div class="heatBar" style="background:'+grad+'"></div><div class="heatTk">'+tk.map(([d,l],k)=>'<span style="left:'+Math.round(k/(tk.length-1)*100)+'%">'+l+'</span>').join('')+'</div>'
    +'<div class="m"><span>geschätzt</span>'+(g&&g.nst?' · '+g.nst+' <span>Messstationen</span>':'')+(g&&g.mx?' · ▲ '+Math.round(g.mx.d/5)*5+' cm':'')+'</div>');
  el.style.display='block'}
+// Knopf „📏 Schnee genau“ im Menü: eigene Kartenansicht – an = andere Auswahl weg, andere Auswahl antippen = Heatmap aus
+function heatBtn(){const c=$('deepOn'),on=!c.checked;c.checked=on;if(on&&S.sel.length){S.sel=[];modesUI()}if(c.onchange)c.onchange();else heatVis()}
+function heatBtnUI(){document.querySelectorAll('#modes button[data-heat]').forEach(b=>b.classList.toggle('on',deepOn()))}
 function heatVis(){heatLayer();heatBtnUI();if(!deepOn()){heatHide();return}HEAT.key='';heatUpdate().catch(e=>console.warn('Heatmap',e))}
 // Legende unten links für beide Ebenen
 function legBox(){let b=$('legs');if(!b){b=document.createElement('div');b.id='legs';map.getContainer().appendChild(b)}return b}
@@ -5373,7 +5376,7 @@ async function radarOn(on){const inf=$('radarInfo');inf.style.display=on?'block'
   inf.textContent='Aufnahme '+new Date(fr.time*1000).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr · Blau/Gelb/Rot = Regenstärke, Weiß/Lila = Schnee. Zeigt nur den jetzigen Stand, nicht die Prognose.'}
  catch(e){inf.textContent='Radar gerade nicht abrufbar ('+e.message+').'}}
 
-$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.heat){heatBtn();return}const k=b.dataset.m,i=S.sel.indexOf(k),sd=$('side'),y0=b.getBoundingClientRect().top;if(i>=0)S.sel.splice(i,1);else S.sel.unshift(k);if(i<0&&k!=='fokus'&&S.sel.includes('fokus')){S.sel=S.sel.filter(x=>x!=='fokus');S.fkAuto=true}if(k==='fokus')S.fkAuto=false;modesUI();{const nb=$('modes').querySelector('button[data-m="'+k+'"]');if(nb&&!DOCK.on)sd.scrollTop+=nb.getBoundingClientRect().top-y0}if(i<0&&PHONE()&&!LAND.matches&&!sd.classList.contains('closed')){const g=$('rngBox').querySelector('.rg[data-k="'+k+'"]');if(g){g.scrollIntoView({block:'center',behavior:'smooth'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),1400)}}if(i<0&&k==='cost'&&!HOME){dockDisarm();needHome();return}dockArm()}; // neu angetippt = wird dargestellt
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.heat){heatBtn();return}const k=b.dataset.m,i=S.sel.indexOf(k);if(i<0&&deepOn()){const c=$('deepOn');c.checked=false;try{localStorage.setItem('asr_deep','0')}catch(x){}heatVis()}const sd=$('side'),y0=b.getBoundingClientRect().top;if(i>=0)S.sel.splice(i,1);else S.sel.unshift(k);if(i<0&&k!=='fokus'&&S.sel.includes('fokus')){S.sel=S.sel.filter(x=>x!=='fokus');S.fkAuto=true}if(k==='fokus')S.fkAuto=false;modesUI();{const nb=$('modes').querySelector('button[data-m="'+k+'"]');if(nb&&!DOCK.on)sd.scrollTop+=nb.getBoundingClientRect().top-y0}if(i<0&&PHONE()&&!LAND.matches&&!sd.classList.contains('closed')){const g=$('rngBox').querySelector('.rg[data-k="'+k+'"]');if(g){g.scrollIntoView({block:'center',behavior:'smooth'});g.classList.add('flash');setTimeout(()=>g.classList.remove('flash'),1400)}}if(i<0&&k==='cost'&&!HOME){dockDisarm();needHome();return}dockArm()}; // neu angetippt = wird dargestellt
 // Handy hochkant: Nach dem Antippen von Filtern geht das Menü nach 2 s ohne weitere Eingabe runter; unten bleiben nur die Regler, die Karte ist frei.
 // Jede weitere Eingabe im Menü (noch ein Filter, Scrollen) startet die 2 s neu – so lassen sich mehrere Filter in Ruhe wählen.
 var DOCK={t:null,on:false};
@@ -5479,7 +5482,7 @@ map.on('load',()=>{
  $('neigOn').onchange=()=>{try{localStorage.setItem('asr_neig',$('neigOn').checked?'1':'0')}catch(e){}neigVis()};
  $('sunOn').onchange=()=>{try{localStorage.setItem('asr_sun',$('sunOn').checked?'1':'0')}catch(e){}sunVis()};
  map.on('moveend',()=>{if(sunOnPistes())sunTick();if(deepOn())heatTick()});
- {let a=false;try{a=localStorage.getItem('asr_deep')==='1'}catch(e){}$('deepOn').checked=a;heatVis()}
+ {let a=false;try{a=localStorage.getItem('asr_deep')==='1'}catch(e){}$('deepOn').checked=a;try{heatVis()}catch(e){console.warn('Heatmap',e)}}
  $('deepOn').onchange=()=>{try{localStorage.setItem('asr_deep',$('deepOn').checked?'1':'0')}catch(e){}heatVis();if(deepOn()&&map.getZoom()<6.5){const c=map.getCenter(),[r,d]=nearestRes([c.lng,c.lat]);
    if(r&&map.getZoom()>=8.5){if(PHONE())sheet(false);map.flyTo({center:[r.lon,r.lat],zoom:12.4,pitch:50,duration:1600,essential:true});msg('📏 Schneehöhe genau: <span class="notr">'+esc(r.n)+'</span>',2500)}
    else msg('📏 Heatmap: nah an ein Skigebiet heranzoomen.',3500)}};
