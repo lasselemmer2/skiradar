@@ -17,7 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import map_coordinates, gaussian_filter
+from skimage.measure import find_contours, approximate_polygon
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'schnee'
 CACHE = os.environ.get('GELAENDE_CACHE', 'gelaende-cache')
@@ -29,6 +30,7 @@ NX, NY = 360, 540                                      # Zellen je Grad (≈ 213
 CW, CH = 180, 270                                      # Kachel = 0,5° × 0,5°
 W, H = int(round((LON1 - LON0) * NX)), int(round((LAT1 - LAT0) * NY))
 ZD = 10                                                # Geländemodell-Zoom (≈ 105 m)
+ISO = [10, 25, 50, 75, 100, 150, 200, 300]             # Schnee-Höhenlinien in cm
 
 def get(url, tries=4):
     for k in range(tries):
@@ -195,7 +197,26 @@ def main():
             if (blk == 255).all(): continue
             k = f'{ci // CW}_{cj // CH}'; keys.append(k)
             Image.fromarray(blk, 'L').save(os.path.join(OUT, k + '.png'), optimize=True)
-    meta = dict(v=int(sd['ts']), t=int(now), stations=ns, lon0=LON0, lat1=LAT1, nx=NX, ny=NY, cw=CW, ch=CH, cols=W // CW, rows=H // CH,
+    # Schnee-Höhenlinien (Isolinien) für klare Grenzen zwischen den cm-Stufen – leicht geglättet, vereinfacht,
+    # in Stücke ≤ 400 Punkte geteilt und der Kachel ihres Mittelpunkts zugeordnet (App lädt sichtbare Kacheln + Rand)
+    valid = out != 255
+    F = np.where(valid, out.astype(np.float32) * 2, 0)
+    wsum = gaussian_filter(valid.astype(np.float32), 1.2); F = np.where(valid, gaussian_filter(F, 1.2) / np.maximum(wsum, 1e-3), np.nan)
+    iso = {}
+    for lev in ISO:
+        for c in find_contours(F, lev, mask=valid):
+            if len(c) < 6: continue
+            c = approximate_polygon(c, tolerance=.6)
+            if len(c) < 3: continue
+            for s0 in range(0, len(c) - 1, 400):
+                seg = c[s0:s0 + 401]
+                if len(seg) < 2: continue
+                mid = seg[len(seg) // 2]; k = f'{int(mid[1]) // CW}_{int(mid[0]) // CH}'
+                iso.setdefault(k, []).append([lev, [[round(LON0 + (q[1] + .5) / NX, 4), round(LAT1 - (q[0] + .5) / NY, 4)] for q in seg]])
+    for k, L in iso.items():
+        json.dump(L, open(os.path.join(OUT, 'i' + k + '.json'), 'w'), separators=(',', ':'))
+    print('Isolinien-Kacheln', len(iso), 'Linienstücke', sum(len(v) for v in iso.values()), flush=True)
+    meta = dict(v=int(sd['ts']), iso=ISO, ikeys=sorted(iso.keys()), t=int(now), stations=ns, lon0=LON0, lat1=LAT1, nx=NX, ny=NY, cw=CW, ch=CH, cols=W // CW, rows=H // CH,
                 keys=keys, max=dict(cm=round(best[0]), lon=round(best[1], 4), lat=round(best[2], 4), z=round(best[3])),
                 info='Wert = cm/2, 255 = keine Daten; Messstationen + Höhengradient + Hang/Sonne')
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), separators=(',', ':'))
