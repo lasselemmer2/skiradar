@@ -3993,12 +3993,12 @@ try{maplibregl.addProtocol('deep',async(pr,ac)=>{const m=pr.url.replace('deep://
  if(!deepOn()||v!==HEAT.ver||!S.T.length||!sfPrep())return empty();
  const lon0=x/2**z*360-180,lon1=(x+1)/2**z*360-180,la=t=>Math.atan(Math.sinh(Math.PI*(1-2*t/2**z)))*180/Math.PI,lat0=la(y),lat1=la(y+1);
  if(lon1<4.5||lon0>17.2||lat0<43.4||lat1>48.4)return empty();
- const tz=Math.max(7,Math.min(12,z));if(!await terPrep([lon0,lat1,lon1,lat0],tz))return empty();if(v!==HEAT.ver)return empty();
+ const T0=performance.now(),tz=Math.max(7,Math.min(12,z));if(!await terPrep([lon0,lat1,lon1,lat0],tz))return empty();if(v!==HEAT.ver)return empty();const T1=performance.now();
  const t=S.loaded?S.t:(S.now||0),k=v+'|'+tz;let M=HEAT.Ms.get(k);if(!M){if(HEAT.Ms.size>8)HEAT.Ms.clear();M=sfMake(t,tz,(lon0+lon1)/2,(lat0+lat1)/2);HEAT.Ms.set(k,M)}
  cv.width=cv.height=N;const cx=cv.getContext('2d'),im=cx.createImageData(N,N),o=im.data,BK=8;
  for(let jb=0;jb<N;jb+=BK)for(let ib=0;ib<N;ib+=BK){const nb=M.near(lon0+(ib+BK/2)/N*(lon1-lon0),lat0+(jb+BK/2)/N*(lat1-lat0));
   for(let j=jb;j<Math.min(N,jb+BK);j++){const lat=lat0+(j+.5)/N*(lat1-lat0);for(let i=ib;i<Math.min(N,ib+BK);i++){const e=M.est(lon0+(i+.5)/N*(lon1-lon0),lat,nb);const c=heatCol(e?e.d:-1),q=(j*N+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=Math.round(c[3]*255)}}}
- cx.putImageData(im,0,0);const b=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await b.arrayBuffer()}})}catch(e){console.warn('deep-Protokoll',e)}
+ cx.putImageData(im,0,0);(window.__dbgDT=window.__dbgDT||[]).push([z,Math.round(T1-T0),Math.round(performance.now()-T1)]);const b=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await b.arrayBuffer()}})}catch(e){console.warn('deep-Protokoll',e)}
 function heatLayer(){if(map.getSource('deepheat'))return;
  map.addSource('deepheat',{type:'raster',tiles:['deep://v0/{z}/{x}/{y}'],tileSize:256,minzoom:7,maxzoom:13});
  const before=map.getLayer('pistes-case')?'pistes-case':undefined;
