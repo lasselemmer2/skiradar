@@ -6435,7 +6435,9 @@ function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.
  if(!c.fixed&&c.pts){let n=0;const adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
    const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,sd=$('side').getBoundingClientRect(),ch=$('planChip'),top=(ch?ch.getBoundingClientRect().bottom:60)+12,bot=(PHONE()&&sd.top>0?H-sd.top:30)+80,left=16,right=64;
    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of c.pts){const q=map.project(p);if(!isFinite(q.x))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
-   const tw=W-left-right,th=H-top-bot,sc=Math.min(tw/Math.max(1,x1-x0),th/Math.max(1,y1-y0)),tx=left+tw/2,ty=top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
+   const tw=W-left-right,th=H-top-bot,scW=tw/Math.max(1,x1-x0),sc=Math.min(th/Math.max(1,y1-y0),scW*1.8),tx=left+tw/2,ty=top+th/2,by=(y0+y1)/2;
+   // Hochformat: Gebiet füllt die Höhe, breite Gebiete dürfen seitlich überstehen (wischen) – Ausschnitt dann um den eigenen Standort
+   let bx=(x0+x1)/2;if(sc>scW*1.02&&c.seed){const q=map.project(c.seed),h=tw/2/sc;if(isFinite(q.x))bx=Math.max(x0+h,Math.min(x1-h,q.x))}
    if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
    n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
   map.once('moveend',adj)}}
@@ -6464,7 +6466,7 @@ function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.h
  const pts=P.map(p=>[maplibregl.MercatorCoordinate.fromLngLat([p[0],p[1]]),((p[2]||zm)-zm)*ex]);
  for(let it=0;it<10;it++){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [m,z] of pts){const q=tr.coordinatePoint(m,z);if(!isFinite(q.x)||!isFinite(q.y))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
-  const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(tw/Math.max(1,x1-x0),th/Math.max(1,y1-y0));
+  const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(th/Math.max(1,y1-y0),1.8*tw/Math.max(1,x1-x0));
   const tx=pad.left+tw/2,ty=pad.top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
   try{tr.center=tr.pointLocation(new maplibregl.Point(W/2+(bx-tx),H/2+(by-ty)))}catch(e){}
   tr.zoom=Math.max(8,Math.min(16,tr.zoom+Math.log2(sc)*.8))}
@@ -6503,10 +6505,10 @@ async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
  if(b)b.classList.add('busy');msg('🗺 Pistenplan wird erstellt …',6000);
  try{const net=await planNet(seed);if(!net||net.length<3){msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
-  const key=PLAN.key='asr_plan2:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  const key=PLAN.key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');let cam=null;try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
   if(!cam){cam=await planCam(net);if(cam)try{localStorage.setItem(key,JSON.stringify(cam))}catch(e){}}
   if(!cam){msg('🗺 Pistenplan konnte nicht berechnet werden.',4000);return}
-  PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
+  cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
   if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();msg('');planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
  finally{if(b)b.classList.remove('busy')}}
 class PlanCtl{onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" id="planBtn" title="Pistenplan-Ansicht: Skigebiet immer aus derselben Perspektive" aria-label="Pistenplan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M2 19 9 7l4 6 3-4 6 10z"/><path d="M7.5 12.5 6 19M12 14l-1.5 5M16 11l1 8" stroke="#2f7bff"/></svg></button>';
