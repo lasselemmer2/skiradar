@@ -18,7 +18,7 @@ concurrency:
 jobs:
   bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Stand bei OpenSkiData prüfen
@@ -42,7 +42,18 @@ jobs:
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz || echo 'Höhen konnten nicht berechnet werden – Pistendatei bleibt ohne'
           alt=$(gh release list --limit 50 --json tagName -q '.[].tagName' | grep '^pisten-' | sort -r | head -1 || true)
           [ -n "$alt" ] && gh release download "$alt" -p alpen-pisten.json.gz -O "$RUNNER_TEMP/vorher.json.gz" || true
-          HUTS_PREV="$RUNNER_TEMP/vorher.json.gz" tools/huetten_osm.sh daten/alpen-pisten.json.gz || echo 'Hütten konnten nicht geladen werden – Pistendatei bleibt ohne'
+          # Hütten vom letzten Stand übernehmen, damit die neue Datei sofort veröffentlicht werden kann (frische Hütten kommen danach)
+          python3 - <<'PY' || echo 'Alte Hütten nicht übernommen'
+          import gzip, json, os
+          p = 'daten/alpen-pisten.json.gz'; v = os.path.join(os.environ['RUNNER_TEMP'], 'vorher.json.gz')
+          d = json.loads(gzip.open(p).read())
+          if not d.get('huts') and os.path.exists(v):
+              a = json.loads(gzip.open(v).read())
+              if a.get('huts'):
+                  d['huts'] = a['huts']; d['hutsSrc'] = a.get('hutsSrc') or '© OpenStreetMap-Mitwirkende (ODbL)'
+                  with gzip.open(p + '.tmp', 'wb', 9) as f: f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
+                  os.replace(p + '.tmp', p); print('Hütten vom letzten Stand:', len(d['huts']))
+          PY
       - name: Als Release veröffentlichen
         if: steps.stand.outputs.bauen == 'ja'
         env:
@@ -54,3 +65,13 @@ jobs:
             --notes "Pisten und Lifte der Alpen für SkiRadar. Quelle: OpenSkiData / OpenSkiMap.org, © OpenStreetMap-Mitwirkende, Skimap.org. Lizenz: Open Database License (ODbL) 1.0 – https://opendatacommons.org/licenses/odbl/1-0/"
           # alte Releases aufräumen (die letzten 4 bleiben)
           gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^pisten-' | sort -r | tail -n +5 | xargs -r -I{} gh release delete {} --yes --cleanup-tag
+      # Erst nach dem Veröffentlichen: hängt Overpass, bleibt die neue Pistendatei (mit den Hütten vom letzten Stand) trotzdem online
+      - name: Hütten auffrischen (höchstens 35 min)
+        if: steps.stand.outputs.bauen == 'ja'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HUTS_PREV="$RUNNER_TEMP/vorher.json.gz" timeout 35m tools/huetten_osm.sh daten/alpen-pisten.json.gz
+          python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());print('Hütten',len(d.get('huts',[])));assert len(d.get('huts',[]))>500 and len(d['blocks'])>300"
+          gh release upload "pisten-${{ steps.stand.outputs.neu }}" daten/alpen-pisten.json.gz --clobber
