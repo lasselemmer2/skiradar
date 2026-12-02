@@ -1699,7 +1699,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  homeFromPop=true;if(PHONE())sheet(true);const b=$('homeNow');if(b){let d=b.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}b.scrollIntoView({block:'center',behavior:'smooth'})}
  setTimeout(()=>{try{$('homeQ').focus()}catch(x){}},PHONE()?350:50)},true);
 async function applyHome(h){hsShow('');try{localStorage.removeItem('asr_homeOff')}catch(e){}if(homeFromPop){homeFromPop=false;if(PHONE())setTimeout(()=>sheet(false),50)}HOME={name:h.name,lon:h.lon,lat:h.lat};if(h.gps)HOME.gps=1;try{localStorage.setItem('asr_home',JSON.stringify(HOME))}catch(e){}
- $('homeQ').value='';$('homeQ').blur();R.forEach(r=>{r.dur=null;r.dist=null});showHome();render(true);await loadDrive();if(!TA.run)setTimeout(()=>tollAll(true),1500)}
+ $('homeQ').value='';$('homeQ').blur();R.forEach(r=>{r.dur=null;r.dist=null});showHome();render(true);await loadDrive();if(!TA.run)setTimeout(()=>tollAll(true),150)}
 async function setHome(q){await homeSearch(q);if(HS.length===1)applyHome(HS[0])}
 async function loadDrive(){
  if(!HOME){R.forEach(r=>{r.dur=null;r.dist=null});$('fDriveN').textContent='Noch kein Startort: oben „📍 Mein Standort“ tippen oder einen Ort eingeben, dann erscheinen Fahrzeiten und Kosten.';return}
@@ -3242,13 +3242,45 @@ function costHTML(r){if(!HOME)return '<div id="costBox" class="cost m">🚗 Lege
  if(KO.pers>1)h+='<div class="m" style="font-size:11.5px">Fahrtkosten geteilt durch '+KO.pers+' Personen.</div>';
  h+='<button class="btn" id="koShow" style="width:100%;margin-top:6px">🗺 Fahrtroute mit Maut &amp; Vignetten anzeigen</button>';
  return h+'</div>'}
-async function costFill(r){if(!$('costBox'))return;if(!HOME){$('costBox').outerHTML=costHTML(r);return}$('costBox').outerHTML=costHTML(r);if(!tollCached(r)&&(r.dist!=null||r.pt)){try{await tollFor(r);const b=$('costBox');if(b)b.outerHTML=costHTML(r);render(false)}catch(e){const b=$('costBox');if(b)b.insertAdjacentHTML('beforeend','<div class="m" style="font-size:11.5px">Maut gerade nicht berechenbar (Routenserver).</div>')}}}
+// ---- Maut zentral vorberechnet (GitHub-Job „Maut vorberechnen“, Zweig maut-daten) ----
+// Für ein Raster möglicher Startorte (Alpenraum ~5 km, sonst ~25 km) liegen Mautstellen, Autoverlade, Vignetten und
+// FR/IT-Autobahn-km zu allen Skiorten bereit. Die App lädt nur die Kachel ihres Startorts (einige KB) → alle Orte sofort.
+// Fehlt etwas (Startort außerhalb, neuer Skiort, neue Mautstelle), rechnet die App wie bisher selbst.
+const MAUT={base:'https://raw.githubusercontent.com/lasselemmer2/skiradar/maut-daten/',p:null,I:null,k:new Map()};
+const b64u8=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function mautIdx(){if(MAUT.p)return MAUT.p;return MAUT.p=(async()=>{let I=null;try{const c=await idb.get('mautIdx');if(c&&c.I&&Date.now()-c.at<864e5)I=c.I}catch(e){}
+ if(!I)try{const r=await fetch(MAUT.base+'index.json',{cache:'no-cache'});if(r.ok){I=await r.json();try{idb.set('mautIdx',{I,at:Date.now()})}catch(e){}}}catch(e){}
+ if(I&&(JSON.stringify(I.tolls)!==JSON.stringify(TOLLPTS.map(t=>t[0]))||JSON.stringify(I.trains)!==JSON.stringify(CARTRAIN.map(t=>t[0]))))I=null;   // Tabellen der Karte geändert → Daten passen nicht
+ if(!I)MAUT.p=null;return MAUT.I=I})()}
+function mautCell(I,lat,lon){const f=I.gf,c=I.gc;
+ if(lat>=f.lat0&&lat<f.lat1&&lon>=f.lon0&&lon<f.lon1){const a=Math.floor(lat),b=Math.floor(lon);return ['f'+a+'_'+b,(Math.floor(lat*f.nl)-f.nl*a)*f.nb+(Math.floor(lon*f.nb)-f.nb*b)]}
+ if(lat>=c.lat0&&lat<c.lat1&&lon>=c.lon0&&lon<c.lon1){const a=c.t*Math.floor(lat/c.t),b=c.t*Math.floor(lon/c.t);return ['c'+a+'_'+b,Math.floor((lat-a)*c.nl)*c.nb*c.t+Math.floor((lon-b)*c.nb)]}
+ return null}
+async function mautTile(I,tk){let T=MAUT.k.get(tk);if(T)return T;const ck='mautK:'+I.t+':'+tk;let j=null;try{j=await idb.get(ck)}catch(e){}
+ if(!j){const r=await fetch(MAUT.base+'k/'+tk+'.json?t='+encodeURIComponent(I.t));if(!r.ok)return null;j=await r.json();try{idb.set(ck,j)}catch(e){}}
+ const ix=b64u8(j.i);T={u:b64u8(j.u),ix:new Uint16Array(ix.buffer,ix.byteOffset,ix.byteLength>>1)};MAUT.k.set(tk,T);return T}
+// trägt die zentralen Ergebnisse für alle Skiorte mit bekannter Fahrstrecke in den Maut-Speicher ein; Rückgabe: Anzahl
+async function mautCentral(){if(!HOME)return 0;const hk=homeKey();let I;try{I=await mautIdx()}catch(e){}if(!I)return 0;
+ const cl=mautCell(I,HOME.lat,HOME.lon);if(!cl||!I.tiles.includes(cl[0]))return 0;let T;try{T=await mautTile(I,cl[0])}catch(e){}if(!T||homeKey()!==hk)return 0;
+ const ui=T.ix[cl[1]];if(ui==null||ui===0xFFFF)return 0;const n=I.n,o=ui*n*6,dv=new DataView(T.u.buffer,T.u.byteOffset,T.u.byteLength);
+ let cnt=0;for(let q=0;q<n;q++){const [nm,la,lo,ok]=I.R[q];const r=R[q]&&R[q].n===nm?R[q]:R.find(x=>x.n===nm);
+  if(!r||!ok||r.dist==null||Math.abs(r.lat-la)>.01||Math.abs(r.lon-lo)>.01)continue;
+  const f=dv.getUint32(o+q*4,true);if((f>>>I.bits.none)&1)continue;
+  const k=tollKey(r);const old=tollCached(r);if(old&&!old.central)continue;
+  const tolls=[],tpos=[];let via;
+  TOLLPTS.forEach(([n2,la2,lo2,eur],b)=>{if((f>>>b)&1){tolls.push([n2,eur]);tpos.push([n2,eur,lo2,la2])}});
+  CARTRAIN.forEach(([n2,a,b2,eur],j)=>{const B=I.bits.train+2*j;if(((f>>>B)&1)&&((f>>>(B+1))&1)){tolls.push([n2,eur]);tpos.push([n2,eur,(a[0]+b2[0])/2,(a[1]+b2[1])/2]);via=n2}});
+  const V=I.bits.vig;const res={central:1,via,km:r.dist/1000,dur:r.dur,vigAT:!!((f>>>V)&1),vigCH:!!((f>>>(V+1))&1),vigSI:!!((f>>>(V+2))&1),frKm:T.u[o+n*4+q]*5,itKm:T.u[o+n*5+q]*5,tolls,tpos};
+  TOLL[k]=res;try{localStorage.setItem(k,JSON.stringify(res))}catch(e){}cnt++}
+ return cnt}
+async function costFill(r){if(!$('costBox'))return;if(!HOME){$('costBox').outerHTML=costHTML(r);return}$('costBox').outerHTML=costHTML(r);if(!tollCached(r)&&!r.pt&&r.dist!=null){try{if(await mautCentral()){const b=$('costBox');if(b)b.outerHTML=costHTML(r);render(false)}}catch(e){}}if(!tollCached(r)&&(r.dist!=null||r.pt)){try{await tollFor(r);const b=$('costBox');if(b)b.outerHTML=costHTML(r);render(false)}catch(e){const b=$('costBox');if(b)b.insertAdjacentHTML('beforeend','<div class="m" style="font-size:11.5px">Maut gerade nicht berechenbar (Routenserver).</div>')}}}
 // Maut für alle Orte (nur auf Knopfdruck, 1 Anfrage pro Sekunde)
 let TA={run:false,pause:false};
 // Maut für alle Orte: startet nach dem App-Start automatisch im Hintergrund (1 Anfrage pro Sekunde, Ergebnis pro Startort gespeichert).
 // Der Knopf hält an / setzt fort. Fortschritt steht unter „Kosten“ („… 100 von 132 Orten …“).
 async function tollAll(auto){const btn=$('koAll');if(!HOME){if(!auto)msg('Lege zuerst einen Startort fest.',4000);return}
  if(TA.run){if(auto)return;TA.pause=!TA.pause;btn.textContent=TA.pause?'▶ Weiter berechnen ('+TA.n+'/'+TA.N+')':'⏸ Anhalten – Maut wird berechnet … '+TA.n+'/'+TA.N;koLabel();return}
+ try{const nc=await mautCentral();if(nc){render(false);koLabel()}}catch(e){}if(!HOME||TA.run)return;
  const hk=homeKey(),todo=R.filter(r=>S.countries.has(r.c)&&!tollCached(r));TA={run:true,pause:false,n:0,N:todo.length,auto:!!auto,hk};koLabel();
  let fails=0;
  for(const r of todo){
