@@ -1,0 +1,64 @@
+# Maut, Vignetten & Autobahn-km zu allen Skiorten zentral vorberechnen (Raster möglicher Startorte).
+# Ergebnis im Zweig „maut-daten“: index.json + k/<kachel>.json. Die App lädt nur die Kachel ihres Startorts:
+#   https://raw.githubusercontent.com/lasselemmer2/skiradar/maut-daten/k/<kachel>.json
+name: Maut vorberechnen
+on:
+  workflow_dispatch:
+    inputs:
+      klein:
+        description: 'Nur Schweiz + Liechtenstein (Probelauf)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '41 3 2 * *'     # einmal im Monat (Straßennetz, neue Skiorte, Mautstellen aus der Karte)
+permissions:
+  contents: write
+concurrency:
+  group: maut
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Platz schaffen
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt | tail -2
+      - name: Werkzeuge
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+          pip install -q osmium numpy scipy matplotlib
+      - name: Maut-Tabellen aus der Karte
+        run: git fetch -q origin quelle && git show FETCH_HEAD:alpen-schneekarte.html > /tmp/karte.html && node tools/maut_konst.mjs /tmp/karte.html /tmp/konst.json
+      - name: Straßennetz (OpenStreetMap, Geofabrik)
+        run: |
+          set -e
+          cd /mnt && sudo chown $USER /mnt
+          FEIN="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link w/route=ferry,shuttle_train"
+          GROB="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train"
+          hol() { curl -sSfL --retry 4 -o dl.pbf "https://download.geofabrik.de/europe/$1-latest.osm.pbf"; ls -la dl.pbf; osmium tags-filter -q dl.pbf $2 -o "$3" --overwrite; rm dl.pbf; ls -la "$3"; }
+          if [ "${{ inputs.klein }}" = "true" ]; then
+            hol switzerland "$FEIN" a.pbf; hol liechtenstein "$FEIN" b.pbf
+            osmium merge -q a.pbf b.pbf -o netz.pbf --overwrite
+          else
+            hol alps "$FEIN" a.pbf
+            hol germany "$GROB" b.pbf
+            hol netherlands "$GROB" c.pbf
+            hol belgium "$GROB" d.pbf
+            hol luxembourg "$GROB" e.pbf
+            osmium merge -q a.pbf b.pbf c.pbf d.pbf e.pbf -o netz.pbf --overwrite
+          fi
+          rm -f a.pbf b.pbf c.pbf d.pbf e.pbf; ls -la netz.pbf
+      - name: Rechnen
+        run: python3 tools/maut_bauen.py /mnt/netz.pbf /tmp/konst.json /tmp/maut
+      - name: Als Datei-Zweig ablegen
+        if: ${{ !inputs.klein }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/maut
+          git init -q -b maut-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Maut $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" maut-daten
