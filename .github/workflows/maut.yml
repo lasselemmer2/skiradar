@@ -1,12 +1,13 @@
 # Maut, Vignetten & Autobahn-km zu allen Skiorten zentral vorberechnen (Raster möglicher Startorte).
 # Ergebnis im Zweig „maut-daten“: index.json + k/<kachel>.json. Die App lädt nur die Kachel ihres Startorts:
 #   https://raw.githubusercontent.com/lasselemmer2/skiradar/maut-daten/k/<kachel>.json
+# Das Straßennetz kommt in vielen kleinen Teilen parallel von Geofabrik (ein großer Download wäre zu langsam).
 name: Maut vorberechnen
 on:
   workflow_dispatch:
     inputs:
       klein:
-        description: 'Nur Schweiz + Liechtenstein (Probelauf)'
+        description: 'Nur Schweiz + Liechtenstein (Probelauf, nichts wird veröffentlicht)'
         type: boolean
         default: false
   schedule:
@@ -17,40 +18,54 @@ concurrency:
   group: maut
   cancel-in-progress: false
 jobs:
-  bauen:
+  netz:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      max-parallel: 20
+      matrix:
+        teil: [austria, switzerland, liechtenstein, slovenia, italy/nord-est, italy/nord-ovest, france/rhone-alpes, france/provence-alpes-cote-d-azur, france/franche-comte, france/alsace,
+               germany/bayern, germany/baden-wuerttemberg, germany/hessen, germany/rheinland-pfalz, germany/saarland, germany/thueringen, germany/sachsen, germany/nordrhein-westfalen,
+               germany/niedersachsen, germany/bremen, germany/hamburg, germany/schleswig-holstein, germany/mecklenburg-vorpommern, germany/brandenburg, germany/berlin, germany/sachsen-anhalt,
+               netherlands, belgium, luxembourg]
+    steps:
+      - name: Herunterladen und auf Straßen filtern
+        if: ${{ !inputs.klein || matrix.teil == 'switzerland' || matrix.teil == 'liechtenstein' }}
+        run: |
+          set -e
+          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+          case "${{ matrix.teil }}" in
+            germany/bayern|germany/baden-wuerttemberg|austria|switzerland|liechtenstein|slovenia|italy/*|france/rhone-alpes|france/provence-alpes-cote-d-azur)
+              F="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link w/route=ferry,shuttle_train";;
+            *) F="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train";;
+          esac
+          T0=$(date +%s)
+          curl -sSfL --retry 5 --retry-delay 20 -o dl.pbf "https://download.geofabrik.de/europe/${{ matrix.teil }}-latest.osm.pbf"
+          echo "geladen $(stat -c %s dl.pbf) Bytes in $(( $(date +%s)-T0 )) s"
+          N=$(echo "${{ matrix.teil }}" | tr '/' '_')
+          mkdir -p out && osmium tags-filter dl.pbf $F -o out/$N.pbf && ls -la out
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.klein || matrix.teil == 'switzerland' || matrix.teil == 'liechtenstein' }}
+        with: { name: 'netz-${{ strategy.job-index }}', path: out/*.pbf, retention-days: 3, compression-level: 0 }
+  rechnen:
+    needs: netz
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Platz schaffen
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt | tail -2
       - name: Werkzeuge
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
           pip install -q osmium numpy scipy matplotlib
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'netz-*', path: /tmp/teile, merge-multiple: true }
+      - name: Teile zusammenfügen
+        run: ls -la /tmp/teile && osmium merge /tmp/teile/*.pbf -o /tmp/netz.pbf && ls -la /tmp/netz.pbf
       - name: Maut-Tabellen aus der Karte
         run: git fetch -q origin quelle && git show FETCH_HEAD:alpen-schneekarte.html > /tmp/karte.html && node tools/maut_konst.mjs /tmp/karte.html /tmp/konst.json
-      - name: Straßennetz (OpenStreetMap, Geofabrik)
-        run: |
-          set -e
-          cd /mnt && sudo chown $USER /mnt
-          FEIN="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link w/route=ferry,shuttle_train"
-          GROB="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train"
-          hol() { curl -sSfL --retry 4 -o dl.pbf "https://download.geofabrik.de/europe/$1-latest.osm.pbf"; ls -la dl.pbf; osmium tags-filter dl.pbf $2 -o "$3" --overwrite; rm dl.pbf; ls -la "$3"; }
-          if [ "${{ inputs.klein }}" = "true" ]; then
-            hol switzerland "$FEIN" a.pbf; hol liechtenstein "$FEIN" b.pbf
-            osmium merge a.pbf b.pbf -o netz.pbf --overwrite
-          else
-            hol alps "$FEIN" a.pbf
-            hol germany "$GROB" b.pbf
-            hol netherlands "$GROB" c.pbf
-            hol belgium "$GROB" d.pbf
-            hol luxembourg "$GROB" e.pbf
-            osmium merge a.pbf b.pbf c.pbf d.pbf e.pbf -o netz.pbf --overwrite
-          fi
-          rm -f a.pbf b.pbf c.pbf d.pbf e.pbf; ls -la netz.pbf
       - name: Rechnen
-        run: python3 tools/maut_bauen.py /mnt/netz.pbf /tmp/konst.json /tmp/maut
+        run: python3 tools/maut_bauen.py /tmp/netz.pbf /tmp/konst.json /tmp/maut
       - name: Als Datei-Zweig ablegen
         if: ${{ !inputs.klein }}
         env:

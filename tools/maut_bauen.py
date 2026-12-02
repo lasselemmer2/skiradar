@@ -200,9 +200,24 @@ D = np.concatenate([sdur[fw], sdur[bw]]); M = np.concatenate([smask[fw], smask[b
 used = np.unique(np.concatenate([U, V]))
 ren = np.full(len(uref), -1, dtype=np.int64); ren[used] = np.arange(len(used))
 U, V = ren[U], ren[V]; N = len(used)
-nlon = np.zeros(N); nlat = np.zeros(N)
 fi = np.zeros(len(uref), dtype=np.int64); fi[inv] = np.arange(len(ref))
 nlon = lon[fi[used]]; nlat = lat[fi[used]]
+# Autozüge/Fähren hängen in OSM über Verladerampen (highway=service) am Netz, die hier fehlen → Enden mit der nächsten Straße verbinden
+fer = wpen > 0
+road_nodes = np.unique(np.concatenate([ren[su[ok & ~fer[swy]]], ren[sv[ok & ~fer[swy]]]]))
+road_nodes = road_nodes[road_nodes >= 0]
+fw_ = np.nonzero(fer)[0]
+ends = np.unique(ren[inv[np.concatenate([off[fw_], off[fw_ + 1] - 1])]])
+ends = ends[(ends >= 0) & ~np.isin(ends, road_nodes)]
+if len(ends) and len(road_nodes):
+    kx0 = 111320 * math.cos(47 * RAD)
+    rt_ = cKDTree(np.column_stack([nlon[road_nodes] * kx0, nlat[road_nodes] * 110540]))
+    dd, ii = rt_.query(np.column_stack([nlon[ends] * kx0, nlat[ends] * 110540]))
+    g = dd < 2500
+    a_, b_ = ends[g], road_nodes[ii[g]]; cd_ = dd[g] / (20 / 3.6) + 1
+    U = np.concatenate([U, a_, b_]); V = np.concatenate([V, b_, a_]); D = np.concatenate([D, cd_, cd_])
+    M = np.concatenate([M, np.zeros(2 * len(a_), dtype=M.dtype)]); CM = np.concatenate([CM, np.zeros((2 * len(a_), CM.shape[1]), dtype=CM.dtype)])
+    log('Fähr-/Autozug-Enden angebunden', int(g.sum()), 'von', len(ends))
 key = U * N + V
 o = np.lexsort((D, key)); key, U, V, D, M, CM = key[o], U[o], V[o], D[o], M[o], CM[o]
 u1 = np.ones(len(key), dtype=bool); u1[1:] = key[1:] != key[:-1]
