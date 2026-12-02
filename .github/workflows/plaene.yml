@@ -1,0 +1,38 @@
+# Pistenpläne (Perspektive je Skigebiet) zentral vorberechnen und im Zweig „plaene-daten“ ablegen.
+# Die App lädt: https://raw.githubusercontent.com/lasselemmer2/skiradar/plaene-daten/plaene.json
+# Quelle der Rechenseite: die Karten-Vorschau (Zweig „vorschau“, enthält die Rechenfunktionen und die Pistendaten).
+name: Pistenpläne vorberechnen
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '23 2 1 * *'     # einmal im Monat (neue Pisten/Lifte)
+permissions:
+  contents: write
+concurrency:
+  group: plaene
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Chrome ohne Bildschirm
+        run: npm i --no-save puppeteer@23
+      - name: Rechenseite holen
+        run: git fetch -q origin vorschau && git show FETCH_HEAD:karte_web.html > /tmp/karte_web.html && ls -la /tmp/karte_web.html
+      - name: Pläne rechnen
+        run: node tools/plaene_bauen.mjs /tmp/karte_web.html ausgabe/plaene.json
+      - name: Als Datei-Zweig ablegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pd && cp ausgabe/plaene.json /tmp/pd/
+          cd /tmp/pd
+          git init -q -b plaene-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Pistenpläne $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" plaene-daten

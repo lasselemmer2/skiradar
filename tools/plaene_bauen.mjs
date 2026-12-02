@@ -1,0 +1,57 @@
+// Pistenpläne zentral vorberechnen: für jedes zusammenhängende Skigebiet der Alpen einmal die beste Pistenplan-Perspektive
+// (Blickrichtung gegen den Berg, Neigung, Ausschnitt, Umriss). Läuft die Karte in einem Browser ohne Bildschirm (Chrome),
+// rechnet mit denselben Funktionen wie die App und schreibt plaene.json. Die App lädt die Datei und öffnet Pläne sofort.
+// Aufruf: node tools/plaene_bauen.mjs <karte_web.html> <ausgabe.json>
+import puppeteer from 'puppeteer';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const [, , page_, out] = process.argv;
+const html = fs.readFileSync(page_);
+const srv = http.createServer((q, r) => { if (q.url.split('?')[0] === '/') { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(html) } else { r.writeHead(404); r.end() } }).listen(8765);
+const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const pg = await browser.newPage();
+await pg.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });   // Handy hochkant: darauf ist die Perspektive abgestimmt
+pg.on('pageerror', e => console.log('Seitenfehler:', e.message));
+await pg.goto('http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded', timeout: 120000 });
+await pg.waitForFunction(() => window.__me && window.__dbgMap && window.__me.bundle() && window.__me.bundle().areas, { timeout: 300000, polling: 1000 });
+console.log('Karte bereit, Gebiete:', await pg.evaluate(() => window.__me.bundle().areas.length));
+await pg.evaluate(() => {
+  const M = window.__me, A = M.bundle().areas.slice().sort((a, b) => b[3] - a[3]);
+  const P = window.__PP = { i: 0, out: [], skip: 0, to: 0, err: 0, done: false };
+  const to = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('TO'), ms))]);
+  const pct = net => { const Q = []; for (const w of net) for (let i = 0; i < w.g.length; i += Math.max(1, w.g.length >> 4)) Q.push(w.g[i]); const xs = Q.map(p => p[0]).sort((a, b) => a - b), ys = Q.map(p => p[1]).sort((a, b) => a - b), q = (a, f) => a[Math.min(a.length - 1, Math.max(0, Math.round(f * (a.length - 1))))]; return [[q(xs, .03), q(ys, .03)], [q(xs, .97), q(ys, .97)]] };
+  const iou = (a, b) => { const ix = Math.max(0, Math.min(a[1][0], b[1][0]) - Math.max(a[0][0], b[0][0])), iy = Math.max(0, Math.min(a[1][1], b[1][1]) - Math.max(a[0][1], b[0][1])), I = ix * iy, ar = x => (x[1][0] - x[0][0]) * (x[1][1] - x[0][1]); return I / (ar(a) + ar(b) - I || 1) };
+  const hull = Q => { Q = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const L = [], U = []; for (const p of Q) { while (L.length >= 2 && cr(L[L.length - 2], L[L.length - 1], p) <= 0) L.pop(); L.push(p) } for (let i = Q.length - 1; i >= 0; i--) { const p = Q[i]; while (U.length >= 2 && cr(U[U.length - 2], U[U.length - 1], p) <= 0) U.pop(); U.push(p) } U.pop(); L.pop(); return L.concat(U) };
+  const thin = (H, n) => { if (H.length <= n) return H; const o = []; for (let i = 0; i < n; i++) o.push(H[Math.floor(i * H.length / n)]); return o };
+  (async () => {
+    for (; P.i < A.length; P.i++) {
+      const a = A[P.i];
+      try {
+        const net = await to(M.planNet([a[1], a[2]]), 15000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
+        const nb = pct(net); if ((nb[1][0] - nb[0][0]) < .012 && (nb[1][1] - nb[0][1]) < .009) { P.skip++; continue }   // Kleinstgebiete rechnet das Handy selbst in Millisekunden
+        if (P.out.some(e => iou(e.bb, nb) > .6)) { P.skip++; continue }
+        const cam = await to(M.planCam(net), 20000); if (!cam || cam === 'TO') { P.to++; continue }
+        const H = thin(hull(cam.pts.map(p => [p[0], p[1]])), 18).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
+        P.out.push({ n: a[0], b: Math.round(cam.bearing), p: cam.pitch, bb: cam.bb.map(q => q.map(v => +v.toFixed(4))), h: H });
+      } catch (e) { P.err++ }
+    }
+    P.done = true;
+  })();
+});
+let last = -1;
+for (;;) {
+  await new Promise(r => setTimeout(r, 15000));
+  const s = await pg.evaluate(() => ({ i: window.__PP.i, n: window.__PP.out.length, skip: window.__PP.skip, to: window.__PP.to, err: window.__PP.err, done: window.__PP.done }));
+  console.log(JSON.stringify(s));
+  if (s.done) break;
+  if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 8) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
+  last = s.i;
+}
+const res = await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()]));
+if (res.length < 200) { console.error('Zu wenige Pläne (' + res.length + ') – nichts geschrieben'); process.exit(1) }
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, JSON.stringify({ v: 1, t: new Date().toISOString(), plans: res }));
+console.log('geschrieben:', res.length, 'Pläne,', fs.statSync(out).size, 'Bytes');
+await browser.close(); srv.close();
