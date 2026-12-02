@@ -6560,7 +6560,7 @@ function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.
    if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
    n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
   map.once('moveend',adj)}}
-const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
+const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord','tours','tours-case','tours-lbl'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
 function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}});
  const bb=PLAN.cam&&PLAN.cam.bb;PLAN_CLIP.forEach(l=>{try{if(!map.getLayer(l))return;if(on&&bb){if(!(l in PLAN.f0))PLAN.f0[l]=map.getFilter(l);const dx=(bb[1][0]-bb[0][0])*.12+.01,dy=(bb[1][1]-bb[0][1])*.12+.008,
    poly={type:'Polygon',coordinates:[[[bb[0][0]-dx,bb[0][1]-dy],[bb[1][0]+dx,bb[0][1]-dy],[bb[1][0]+dx,bb[1][1]+dy],[bb[0][0]-dx,bb[1][1]+dy],[bb[0][0]-dx,bb[0][1]-dy]]]};
@@ -6585,7 +6585,7 @@ function planFit(P,b,pt,pad,ex){const tr=map.transform.clone(),W=tr.width,H=tr.h
  const pts=P.map(p=>[maplibregl.MercatorCoordinate.fromLngLat([p[0],p[1]]),((p[2]||zm)-zm)*ex]);
  for(let it=0;it<10;it++){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [m,z] of pts){const q=tr.coordinatePoint(m,z);if(!isFinite(q.x)||!isFinite(q.y))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
-  const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(th/Math.max(1,y1-y0),1.8*tw/Math.max(1,x1-x0));
+  const tw=W-pad.left-pad.right,th=H-pad.top-pad.bottom,sc=Math.min(th/Math.max(1,y1-y0),tw/Math.max(1,x1-x0));   // ganzes Gebiet auf einen Blick
   const tx=pad.left+tw/2,ty=pad.top+th/2,bx=(x0+x1)/2,by=(y0+y1)/2;
   try{tr.center=tr.pointLocation(new maplibregl.Point(W/2+(bx-tx),H/2+(by-ty)))}catch(e){}
   tr.zoom=Math.max(8,Math.min(16,tr.zoom+Math.log2(sc)*.8))}
