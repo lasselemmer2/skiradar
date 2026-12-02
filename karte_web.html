@@ -6606,7 +6606,7 @@ async function planCam(net,opt){const P=[];for(const w of net)for(let i=0;i<w.g.
    if(tot>0&&Math.hypot(ux,uy)/tot>.12){ub=Math.atan2(ux,uy)*180/Math.PI;break}}
   if(ub==null)ub=upBear(bb)}
  PLAN.ub=ub;const ph=PHONE(),cv=map.getCanvas(),H=cv.clientHeight||800,W_=cv.clientWidth||400;
- const sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:Math.max(40,innerHeight-sd.top)+30,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
+ const sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:165,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
  const fov=0.6435,D=0.5*H/Math.tan(fov/2);let best=null;
  // Ausreißer (einzelne lange Skirouten am Rand) nicht in den Bildausschnitt rechnen
  const ST=S.filter(p=>p[0]>=bb[0][0]&&p[0]<=bb[1][0]&&p[1]>=bb[0][1]&&p[1]<=bb[1][1]),fpad={...pad,bottom:pad.bottom+40};
@@ -6641,7 +6641,7 @@ function planPreSeed(seed){if(!PLAN_PRE.length)return null;const kx=111320*Math.
    let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<nd){nd=d;near=e}}}
  return planPreCam(best||near)}
 function planPreCam(best){if(!best)return null;const pts=[];for(let i=7;i<best.length;i+=2)pts.push([best[i],best[i+1]]);const ex=best[2]/100;
- const ph=PHONE(),sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:Math.max(40,innerHeight-sd.top)+30,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
+ const ph=PHONE(),sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:165,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
  const f=planFit(pts,best[0],best[1],{...pad,bottom:pad.bottom+40},ex);
  return {center:f.center,zoom:f.zoom,bearing:best[0],pitch:best[1],ex,pts,bb:[[best[3],best[4]],[best[5],best[6]]],pre:1}}
 function planPre(net){return null}   // ersetzt durch planPreSeed (ganzes zusammenhängendes Gebiet)
