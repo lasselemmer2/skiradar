@@ -6651,14 +6651,17 @@ async function planCamFor(seed){planPreLoad();const nm=pisteArea(seed)||'',nk='a
  if(nm)try{cam=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
  if(cam&&cam.seedArea===nm&&cam.bb&&seed[0]>cam.bb[0][0]-.06&&seed[0]<cam.bb[1][0]+.06&&seed[1]>cam.bb[0][1]-.045&&seed[1]<cam.bb[1][1]+.045){PLAN.key=nk;return cam}
  {const pc=planPreSeed(seed);if(pc){pc.seedArea=nm;try{if(nm)localStorage.setItem(nk,JSON.stringify(pc))}catch(e){}PLAN.key=nk;return pc}}
- const net=await planNet(seed);if(!net||net.length<3)return null;
+ if(!nm)return null;
+ const net=await Promise.race([planNet(seed),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!net||net.length<3)return null;
  const key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){cam=null}
- if(!cam){cam=planPre(net)||await planCam(net);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
+ if(!cam){cam=planPre(net)||await Promise.race([planCam(net),new Promise(r=>setTimeout(()=>r(null),12000))]);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
  PLAN.key=nm?nk:key;return cam}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
- const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
+ // eigener Standort nur, wenn er gerade im Bild ist – sonst das Gebiet, das man anschaut (z. B. zu Hause Lech ansehen)
+ const vis=ME.fix&&Date.now()-ME.fix.t<10*60e3&&(()=>{const pt=map.project([ME.fix.lon,ME.fix.lat]),cv=map.getCanvas();return pt.x>=0&&pt.y>=0&&pt.x<=cv.clientWidth&&pt.y<=cv.clientHeight})();
+ const seed=vis?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
  if(b)b.classList.add('busy');const mt=setTimeout(()=>msg('🗺 Pistenplan wird erstellt …',8000),350);
- try{let cam=null;try{cam=PLAN.warmP?await PLAN.warmP:null}catch(e){}if(!cam||!PLAN.warmFor||PLAN.warmFor!==(pisteArea(seed)||''))cam=await planCamFor(seed);
+ try{let cam=null;try{cam=PLAN.warmP?await Promise.race([PLAN.warmP,new Promise(r=>setTimeout(()=>r(null),400))]):null}catch(e){}if(!cam||!PLAN.warmFor||PLAN.warmFor!==(pisteArea(seed)||''))cam=await planCamFor(seed);
   if(!cam){clearTimeout(mt);msg('🗺 Hier ist kein Skigebiet in der Nähe – näher hinzoomen oder ins Gebiet gehen.',5000);return}
   cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';PLAN.on=true;try{PLAN.ex0=(map.getTerrain()||{}).exaggeration||1.6}catch(e){}planEx(PLAN.EX);planLock(true);planLayers(true);
   if(PHONE()){sheet(false);try{sideMini(true)}catch(e){}}ME.follow=false;meFollowUI();clearTimeout(mt);msg('',0);planFly(cam);planChip();document.body.classList.add('planon');if(b)b.classList.add('on')}
