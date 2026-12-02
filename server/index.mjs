@@ -719,6 +719,15 @@ const srv = http.createServer(async (req, res) => {
     res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Max-Age': '86400' });
     return res.end();
   }
+  // Steilheits-Kacheln: an den Kachel-Dienst weiterreichen (eigener Container, rechnet jede Kachel einmal und speichert sie)
+  if (req.method === 'GET' && /^\/v1\/neig\/\d+\/\d+\/\d+\.png$/.test(req.url.split('?')[0])) {
+    try {
+      const r = await fetch('http://neig:8790' + req.url.split('?')[0].replace('/v1', ''), { signal: AbortSignal.timeout(30000) });
+      const b = Buffer.from(await r.arrayBuffer());
+      res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'image/png', 'Cache-Control': r.headers.get('cache-control') || 'no-store', 'Access-Control-Allow-Origin': '*', 'Content-Length': b.length });
+      return res.end(b);
+    } catch (e) { res.writeHead(502, { 'Access-Control-Allow-Origin': '*' }); return res.end(); }
+  }
   if (limited(ip)) return send(res, 429, { error: 'zu viele Anfragen' }, req);
   const url = new URL(req.url, 'http://x');
   for (const r of R) {

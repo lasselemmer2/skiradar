@@ -17,3 +17,14 @@ services:
     logging:
       driver: json-file
       options: { max-size: "5m", max-file: "2" }
+  neig:
+    build: ./neig
+    container_name: metasnow-neig
+    restart: unless-stopped
+    volumes:
+      - /srv/metasnow/data:/data   # Kacheln landen in /data/neig (einmal gerechnet, dann für alle)
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
