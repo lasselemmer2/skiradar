@@ -50,7 +50,6 @@ jobs:
         with: { name: 'netz-${{ strategy.job-index }}', path: out/*.pbf, retention-days: 3, compression-level: 0 }
   rechnen:
     needs: netz
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
