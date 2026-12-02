@@ -48,7 +48,7 @@ class H(osmium.SimpleHandler):
         self.ref = array.array('q'); self.lon = array.array('d'); self.lat = array.array('d')
         self.cnt = array.array('i')
         self.spd = array.array('f'); self.ow = array.array('b'); self.motor = array.array('b'); self.tun = array.array('b')
-        self.fix = array.array('f'); self.pen = array.array('f')
+        self.fix = array.array('f'); self.pen = array.array('f'); self.nfr = {}
     def way(self, w):
         t = w.tags; hw = t.get('highway'); rt = t.get('route')
         mc = t.get('motorcar') or t.get('motor_vehicle')
@@ -76,7 +76,7 @@ class H(osmium.SimpleHandler):
             tun = 1 if t.get('tunnel') not in (None, 'no') else 0
         elif rt in ('ferry', 'shuttle_train'):
             if mc == 'no': return
-            if rt == 'shuttle_train' and mc != 'yes' and t.get('motor_vehicle') != 'yes': return
+            self.nfr[rt] = self.nfr.get(rt, 0) + 1
             sp = 15.0 if rt == 'ferry' else 40.0
             fix = dur_tag(t.get('duration'))
             pen = 1200.0 if rt == 'ferry' else 900.0
@@ -108,7 +108,7 @@ W = len(cnt)
 wspd = np.frombuffer(h.spd, dtype=np.float32).astype(np.float64); wow = np.frombuffer(h.ow, dtype=np.int8)
 wmot = np.frombuffer(h.motor, dtype=np.int8); wtun = np.frombuffer(h.tun, dtype=np.int8)
 wfix = np.frombuffer(h.fix, dtype=np.float32).astype(np.float64); wpen = np.frombuffer(h.pen, dtype=np.float32).astype(np.float64)
-log('Wege', W, 'Punkte', len(ref))
+log('Wege', W, 'Punkte', len(ref), 'Fähren/Autozüge', h.nfr)
 
 # ---------------- 2) Einzelkanten + Merkmale ----------------
 off = np.zeros(W + 1, dtype=np.int64); off[1:] = np.cumsum(cnt)
