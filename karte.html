@@ -3522,7 +3522,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  homeFromPop=true;if(PHONE())sheet(true);const b=$('homeNow');if(b){let d=b.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}b.scrollIntoView({block:'center',behavior:'smooth'})}
  setTimeout(()=>{try{$('homeQ').focus()}catch(x){}},PHONE()?350:50)},true);
 async function applyHome(h){hsShow('');try{localStorage.removeItem('asr_homeOff')}catch(e){}if(homeFromPop){homeFromPop=false;if(PHONE())setTimeout(()=>sheet(false),50)}HOME={name:h.name,lon:h.lon,lat:h.lat};if(h.gps)HOME.gps=1;try{localStorage.setItem('asr_home',JSON.stringify(HOME))}catch(e){}
- $('homeQ').value='';$('homeQ').blur();R.forEach(r=>{r.dur=null;r.dist=null});showHome();render(true);await loadDrive();if(!TA.run)setTimeout(()=>tollAll(true),1500)}
+ $('homeQ').value='';$('homeQ').blur();R.forEach(r=>{r.dur=null;r.dist=null});showHome();render(true);await loadDrive();if(!TA.run)setTimeout(()=>tollAll(true),150)}
 async function setHome(q){await homeSearch(q);if(HS.length===1)applyHome(HS[0])}
 async function loadDrive(){
  if(!HOME){R.forEach(r=>{r.dur=null;r.dist=null});$('fDriveN').textContent='Noch kein Startort: oben „📍 Mein Standort“ tippen oder einen Ort eingeben, dann erscheinen Fahrzeiten und Kosten.';return}
@@ -5071,7 +5071,7 @@ function costHTML(r){if(!HOME)return '<div id="costBox" class="cost m">🚗 Lege
 // Fehlt etwas (Startort außerhalb, neuer Skiort, neue Mautstelle), rechnet die App wie bisher selbst.
 const MAUT={base:'https://raw.githubusercontent.com/lasselemmer2/skiradar/maut-daten/',p:null,I:null,k:new Map()};
 const b64u8=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
-function mautIdx(){if(MAUT.p)return MAUT.p;return MAUT.p=(async()=>{let I=null;try{const c=await idb.get('mautIdx');if(c&&c.I&&Date.now()-c.at<7*864e5)I=c.I}catch(e){}
+function mautIdx(){if(MAUT.p)return MAUT.p;return MAUT.p=(async()=>{let I=null;try{const c=await idb.get('mautIdx');if(c&&c.I&&Date.now()-c.at<864e5)I=c.I}catch(e){}
  if(!I)try{const r=await fetch(MAUT.base+'index.json',{cache:'no-cache'});if(r.ok){I=await r.json();try{idb.set('mautIdx',{I,at:Date.now()})}catch(e){}}}catch(e){}
  if(I&&(JSON.stringify(I.tolls)!==JSON.stringify(TOLLPTS.map(t=>t[0]))||JSON.stringify(I.trains)!==JSON.stringify(CARTRAIN.map(t=>t[0]))))I=null;   // Tabellen der Karte geändert → Daten passen nicht
  if(!I)MAUT.p=null;return MAUT.I=I})()}
