@@ -6619,7 +6619,7 @@ async function planCam(net,opt){const P=[];for(const w of net)for(let i=0;i<w.g.
  const ST=S.filter(p=>p[0]>=bb[0][0]&&p[0]<=bb[1][0]&&p[1]>=bb[0][1]&&p[1]<=bb[1][1]),fpad={...pad,bottom:pad.bottom+40};
  // wie gezeichnete Pistenpläne: Blick bergauf, und JEDE Piste sichtbar. Reicht das nicht, Berge flacher (vertikal gestaucht)
  // und Kamera steiler von oben – erst dann zählt möglichst viel 3D-Wirkung
- const full=!!(opt&&opt.full),EXS=full?[1.4,1.15,.95,.8,.65]:[1.1,.85,.65],PTS=full?[58,52,46,40,34,28,22]:[50,40,30],
+ const full=!!(opt&&opt.full),EXS=full?[2.4,2,1.7,1.4,1.15,.95,.8]:[1.6,1.1,.8],PTS=full?[64,58,52,46,40,34,28,22]:[56,44,32],
   BS=ub==null?[...Array(24).keys()].map(k=>k*15):(full?[-35,-25,-15,-8,0,8,15,25,35]:[-20,0,20]).map(d=>Math.round(ub+d));
  const SV=S.length>600?S.filter((_,i)=>i%Math.ceil(S.length/600)===0):S;
  for(const ex of EXS)for(const b of BS)for(const pt of PTS){const f=planFit(ST.length>20?ST:S,b,pt,fpad,ex);
@@ -6630,8 +6630,14 @@ async function planCam(net,opt){const P=[];for(const w of net)for(let i=0;i<w.g.
    // dicht am Punkt fein prüfen (der Grat direkt davor verdeckt am ehesten), weiter weg gröber
    for(let k=1;k<=22;k++){const t=(k/22)**2*.9,x=px+(cx-px)*t,y=py+(cy-py)*t,h=pz+(cz-pz)*t,tz=el([cen.lng+x/kx,cen.lat+y/ky]);if(tz!=null&&tz*ex>h+5){occ=true;break}}if(!occ)vis++}
   const fr=SV.length?vis/SV.length:1,al=ub==null?0:Math.cos((b-ub)*Math.PI/180);
-  const sc=fr>=.985?1000+ex*60+(pt-22)*1.1+al*40+zoom*5:fr*1000+zoom;
-  if(!best||sc>best.sc)best={sc,fr,ex,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
+  // Übersicht wie gezeichnete Pläne: der hintere Teil des Netzes bekommt (fast) so viel Bildhöhe wie der vordere –
+  // nichts wird hinten zusammengequetscht. Gemessen mit echter Projektion inkl. Geländeüberhöhung.
+  let un=0;if(fr>=.985){const tr=map.transform.clone();tr.bearing=b;tr.pitch=pt;tr.center=cen;tr.zoom=zoom;let zm=0;for(const p of SV)zm+=p[2];zm/=SV.length||1;
+   const sb=Math.sin(br),cb=Math.cos(br),Q=SV.map(([lo,la,z])=>{const q=tr.coordinatePoint(maplibregl.MercatorCoordinate.fromLngLat([lo,la]),(z-zm)*ex);return {d:(lo-cen.lng)*kx*sb+(la-cen.lat)*ky*cb,y:q.y}}).filter(q=>isFinite(q.y)).sort((a,c)=>a.d-c.d);
+   const rg=A=>{const ys=A.map(q=>q.y).sort((a,c)=>a-c);return ys.length>3?ys[Math.floor(ys.length*.95)]-ys[Math.floor(ys.length*.05)]:0};
+   const h=Q.length>>1,nearH=rg(Q.slice(0,h)),farH=rg(Q.slice(h));un=nearH>0?Math.min(1.2,farH/nearH):0}
+  const sc=fr>=.985?1000+Math.min(un,1)*320+ex*25+(pt-22)*.5+al*40+zoom*5:fr*1000+zoom;
+  if(!best||sc>best.sc)best={sc,fr,un,ex,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
  if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
 // Zentral vorberechnete Pistenpläne (einmal für alle Skigebiete der Alpen gerechnet): [Blickrichtung, Neigung, x0,y0,x1,y1, Umriss lon,lat,…]
