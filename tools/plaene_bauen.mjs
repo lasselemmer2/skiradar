@@ -26,15 +26,17 @@ await pg.evaluate(() => {
   const hull = Q => { Q = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const L = [], U = []; for (const p of Q) { while (L.length >= 2 && cr(L[L.length - 2], L[L.length - 1], p) <= 0) L.pop(); L.push(p) } for (let i = Q.length - 1; i >= 0; i--) { const p = Q[i]; while (U.length >= 2 && cr(U[U.length - 2], U[U.length - 1], p) <= 0) U.pop(); U.push(p) } U.pop(); L.pop(); return L.concat(U) };
   const thin = (H, n) => { if (H.length <= n) return H; const o = []; for (let i = 0; i < n; i++) o.push(H[Math.floor(i * H.length / n)]); return o };
   (async () => {
+    const seen = new Set();
     for (; P.i < A.length; P.i++) {
       const a = A[P.i];
       try {
-        const net = await to(M.planNet([a[1], a[2]]), 15000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
-        const nb = pct(net); if ((nb[1][0] - nb[0][0]) < .012 && (nb[1][1] - nb[0][1]) < .009) { P.skip++; continue }   // Kleinstgebiete rechnet das Handy selbst in Millisekunden
-        if (P.out.some(e => iou(e.bb, nb) > .6)) { P.skip++; continue }
-        const cam = await to(M.planCam(net), 20000); if (!cam || cam === 'TO') { P.to++; continue }
-        const H = thin(hull(cam.pts.map(p => [p[0], p[1]])), 18).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
-        P.out.push({ n: a[0], b: Math.round(cam.bearing), p: cam.pitch, bb: cam.bb.map(q => q.map(v => +v.toFixed(4))), h: H });
+        // ganzes zusammenhängendes Skigebiet (Lücken bis 200 m gelten als verbunden), nicht nur 8 km um den Punkt
+        const net = await to(M.planNet([a[1], a[2]], true), 30000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
+        const sig = net.length + ':' + net.map(w => w.g[0][0].toFixed(4) + ',' + w.g[0][1].toFixed(4)).sort()[0];
+        if (seen.has(sig)) { P.skip++; continue } seen.add(sig);
+        const cam = await to(M.planCam(net, { full: true }), 90000); if (!cam || cam === 'TO') { P.to++; continue }
+        const H = thin(hull(cam.pts.map(p => [p[0], p[1]])), 24).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
+        P.out.push({ n: a[0], b: Math.round(cam.bearing), p: cam.pitch, ex: Math.round(cam.ex * 100), fr: +cam.fr.toFixed(3), bb: cam.bb.map(q => q.map(v => +v.toFixed(4))), h: H });
       } catch (e) { P.err++ }
     }
     P.done = true;
@@ -46,12 +48,14 @@ for (;;) {
   const s = await pg.evaluate(() => ({ i: window.__PP.i, n: window.__PP.out.length, skip: window.__PP.skip, to: window.__PP.to, err: window.__PP.err, done: window.__PP.done }));
   console.log(JSON.stringify(s));
   if (s.done) break;
-  if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 8) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
+  if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 12) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
   last = s.i;
 }
-const res = await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()]));
+const res = await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.ex, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()]));
+const frs = await pg.evaluate(() => window.__PP.out.map(e => e.fr).sort((a, b) => a - b));
+console.log('Sichtbarkeit: Median', frs[frs.length >> 1], '10 %-Quantil', frs[Math.floor(frs.length * .1)]);
 if (res.length < 200) { console.error('Zu wenige Pläne (' + res.length + ') – nichts geschrieben'); process.exit(1) }
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, JSON.stringify({ v: 1, t: new Date().toISOString(), plans: res }));
+fs.writeFileSync(out, JSON.stringify({ v: 2, t: new Date().toISOString(), plans: res }));
 console.log('geschrieben:', res.length, 'Pläne,', fs.statSync(out).size, 'Bytes');
 await browser.close(); srv.close();
