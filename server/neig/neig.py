@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from pmtiles.reader import Reader
 
-DATA = os.environ.get('NEIG_DIR', '/data/neig')
+DATA = os.environ.get('NEIG_DIR', '/data/neig/v2')   # v2: Palettenbilder
 BASE = 'https://download.mapterhorn.com/'
 UA = 'MetaSnow-Neig/1.0 (+https://metasnow.dach-auktionen.de)'
 # Klassen wie CalTopo/onX, fein im Lawinenbereich: ab Grad → RGBA
@@ -79,12 +79,15 @@ def render(z, x, y):
     gx = ((p[:-2, 2:] + 2 * p[1:-1, 2:] + p[2:, 2:]) - (p[:-2, :-2] + 2 * p[1:-1, :-2] + p[2:, :-2])) / (8 * m)
     gy = ((p[2:, :-2] + 2 * p[2:, 1:-1] + p[2:, 2:]) - (p[:-2, :-2] + 2 * p[:-2, 1:-1] + p[:-2, 2:])) / (8 * m)
     a = np.degrees(np.arctan(np.hypot(gx, gy)))
-    out = np.zeros((N, N, 4), np.uint8)
-    for lo, c in CLS:
-        out[a >= lo] = c
-    im = Image.fromarray(out, 'RGBA')
+    # Palettenbild (8 Farben inkl. durchsichtig) statt RGBA → Kacheln etwa 4× kleiner
+    idx = np.zeros((N, N), np.uint8)
+    for k, (lo, _) in enumerate(CLS):
+        idx[a >= lo] = k + 1
+    im = Image.fromarray(idx, 'P')
+    pal = [0, 0, 0] + [v for _, c in CLS for v in c[:3]]
+    im.putpalette(pal + [0] * (768 - len(pal)))
     bio = io.BytesIO()
-    im.save(bio, 'PNG', optimize=True)
+    im.save(bio, 'PNG', optimize=True, transparency=bytes([0] + [c[3] for _, c in CLS]))
     return bio.getvalue()
 
 EMPTY = None
