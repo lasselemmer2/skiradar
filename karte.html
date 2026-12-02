@@ -3946,29 +3946,41 @@ const NEIG=[[27,[255,230,0,150]],[30,[255,190,0,165]],[32,[255,128,0,175]],[35,[
 const NEIG_CHK={1:[35,40,45],2:[30,35,40],3:[27,30,35],4:[25,27,30],5:[20,22,25]};   // [Vorsicht, erhöht, Verzicht] ab ° je Gefahrenstufe
 const NEIG_CC=[[255,225,0,140],[255,120,0,175],[225,0,30,195]];
 const NEIG_ST={mode:'s',key:'',ms:0};
+// Hochaufgelöstes Gelände für die Steilheit: Mapterhorn (offene Geländekacheln aus Laser-Höhenmodellen: Schweiz swissALTI3D 0,5 m,
+// Österreich 1–10 m, Italien, Frankreich, Deutschland …; sonst Copernicus 30 m). 512-px-Kacheln, Terrarium-Kodierung. Fällt aus → Mapzen.
+const MTH={pm:new Map(),c:new Map(),cv:null};
+async function mthTile(z,x,y){const k=z+'/'+x+'/'+y;if(MTH.c.has(k))return MTH.c.get(k);
+ const name=z<=12?'planet':'6-'+(x>>(z-6))+'-'+(y>>(z-6));let pm=MTH.pm.get(name);if(!pm){pm=new pmtiles.PMTiles('https://download.mapterhorn.com/'+name+'.pmtiles');MTH.pm.set(name,pm)}
+ let e=null;try{const r=await pm.getZxy(z,x,y);if(r&&r.data){const im=await createImageBitmap(new Blob([r.data],{type:'image/webp'})),N=im.width;
+   if(!MTH.cv){MTH.cv=document.createElement('canvas')}MTH.cv.width=MTH.cv.height=N;const cx=MTH.cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);try{im.close()}catch(_){}
+   const d=cx.getImageData(0,0,N,N).data;e=new Float32Array(N*N);for(let i=0;i<N*N;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;e={e,N}}}catch(err){e=null}
+ MTH.c.set(k,e);while(MTH.c.size>48)MTH.c.delete(MTH.c.keys().next().value);return e}
 try{maplibregl.addProtocol('neig',async(p,ac)=>{const parts=p.url.replace('neig://','').split('/'),[z,x,y]=parts.slice(-3).map(Number),chk=parts[0]==='c',ms=+parts[1]||Date.now();
- const t=await terTile(z,x,y);const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');
- if(t){const im=cx.createImageData(256,256),o=im.data,n=2**z,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI,m=40075016.7*Math.cos(lat*Math.PI/180)/(256*n);
-  const E=(i,j)=>t[(j<0?0:j>255?255:j)*256+(i<0?0:i>255?255:i)];
-  const lonAt=i=>(x+(i+.5)/256)/n*360-180,latAt=j=>Math.atan(Math.sinh(Math.PI*(1-2*(y+(j+.5)/256)/n)))*180/Math.PI;
+ let hi=await mthTile(z,x,y),t,N=256;if(hi){t=hi.e;N=hi.N}else t=await terTile(Math.min(z,14),z>14?x>>(z-14):x,z>14?y>>(z-14):y);
+ if(!hi&&z>14)t=null;   // ohne Hochauflösung nicht künstlich vergrößern
+ const cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
+ if(t){const im=cx.createImageData(N,N),o=im.data,n=2**z,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI,m=40075016.7*Math.cos(lat*Math.PI/180)/(N*n),M1=N-1;
+  const E=(i,j)=>t[(j<0?0:j>M1?M1:j)*N+(i<0?0:i>M1?M1:i)];
+  const lonAt=i=>(x+(i+.5)/N)/n*360-180,latAt=j=>Math.atan(Math.sinh(Math.PI*(1-2*(y+(j+.5)/N)/n)))*180/Math.PI;
   const memo=new Map();let reg=-1;
-  for(let j=0;j<256;j++){const la=latAt(j);for(let i=0;i<256;i++){   // Horn-Verfahren (3×3), glättet die Treppenstufen des Höhenmodells
+  for(let j=0;j<N;j++){const la=latAt(j),sy=(j<M1?j+1:j)-(j>0?j-1:j);for(let i=0;i<N;i++){   // Horn-Verfahren (3×3); am Kachelrand einseitig (keine Naht)
+   const sx=(i<M1?i+1:i)-(i>0?i-1:i);
    const A=E(i-1,j-1),B=E(i,j-1),C=E(i+1,j-1),Dd=E(i-1,j),F=E(i+1,j),G7=E(i-1,j+1),Hh=E(i,j+1),I=E(i+1,j+1);
-   const gx=((C+2*F+I)-(A+2*Dd+G7))/(8*m),gy=((G7+2*Hh+I)-(A+2*B+C))/(8*m),a=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
+   const gx=((C+2*F+I)-(A+2*Dd+G7))/(4*sx*m),gy=((G7+2*Hh+I)-(A+2*B+C))/(4*sy*m),a=Math.atan(Math.hypot(gx,gy))*180/Math.PI;
    if(a<20)continue;let c=null;
-   if(chk){if((i&15)===0)reg=lawReg(la,lonAt(i));
+   if(chk){if((i&31)===0)reg=lawReg(la,lonAt(i));
     if(reg>=0){const asp=((Math.atan2(-gx,gy)*180/Math.PI)+360)%360,k=Math.round(asp/45)%8,zz=E(i,j),mk=reg+'|'+Math.round(zz/50)+'|'+k;
      let L=memo.get(mk);if(L===undefined){L=lawPix(reg,zz,k,ms)||0;memo.set(mk,L)}
      if(L){const th=NEIG_CHK[L]||NEIG_CHK[3];c=a>=th[2]?NEIG_CC[2]:a>=th[1]?NEIG_CC[1]:a>=th[0]?NEIG_CC[0]:null;if(!c)continue}}}
    if(!c)for(let k=NEIG.length-1;k>=0;k--)if(a>=NEIG[k][0]){c=NEIG[k][1];break}
-   if(c){const q=(j*256+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=c[3]}}}
+   if(c){const q=(j*N+i)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=c[3]}}}
   cx.putImageData(im,0,0)}
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await blob.arrayBuffer()}})}catch(e){console.warn('Hangneigung',e)}
 const neigMode=()=>($('neigChk')&&$('neigChk').checked)?'c':'s';
 // Lawinen-Check hängt vom Tag (Lagebericht) und Vor-/Nachmittag ab → Kachel-Adresse mit diesem Zeitpunkt, bei Wechsel neu zeichnen
 function neigUrl(){const mode=neigMode();let ms=0;if(mode==='c'){const t=S.T.length?S.T[S.loaded?S.t:(S.now||0)]:Date.now();const d=new Date(t);d.setMinutes(0,0,0);d.setHours(d.getHours()<12?9:15);ms=d.getTime()}
  return 'neig://'+mode+'/'+ms+'/'+(LAW.at||0)+'/{z}/{x}/{y}'}
-function neigLayer(){if(map.getSource('neig'))return;NEIG_ST.key=neigUrl();map.addSource('neig',{type:'raster',tiles:[NEIG_ST.key],tileSize:256,minzoom:9,maxzoom:14});
+function neigLayer(){if(map.getSource('neig'))return;NEIG_ST.key=neigUrl();map.addSource('neig',{type:'raster',tiles:[NEIG_ST.key],tileSize:256,minzoom:9,maxzoom:16,attribution:'Steilheit: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a> (swisstopo, BEV, Copernicus u. a.)'});
  const before=map.getLayer('pistes-case')?'pistes-case':undefined;map.addLayer({id:'neig',type:'raster',source:'neig',minzoom:9,layout:{visibility:'none'},paint:{'raster-opacity':.75,'raster-resampling':'linear'}},before)}
 function neigRefresh(){if(!map.getSource('neig'))return;const u=neigUrl();if(u===NEIG_ST.key)return;NEIG_ST.key=u;try{map.getSource('neig').setTiles([u])}catch(e){}}
 function neigVis(){if(!map.getLayer('neig'))neigLayer();const on=$('neigOn').checked;map.setLayoutProperty('neig','visibility',on?'visible':'none');const w=$('neigChkW');if(w)w.style.display=on?'':'none';
