@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      fail-fast: true
-      max-parallel: 20
+      fail-fast: false
+      max-parallel: 6
       matrix:
         teil: [austria, switzerland, liechtenstein, slovenia, italy/nord-est, italy/nord-ovest, france/rhone-alpes, france/provence-alpes-cote-d-azur, france/franche-comte, france/alsace,
                germany/bayern, germany/baden-wuerttemberg, germany/hessen, germany/rheinland-pfalz, germany/saarland, germany/thueringen, germany/sachsen, germany/nordrhein-westfalen,
@@ -41,7 +41,7 @@ jobs:
             *) F="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train";;
           esac
           T0=$(date +%s)
-          curl -sSfL --retry 5 --retry-delay 20 -o dl.pbf "https://download.geofabrik.de/europe/${{ matrix.teil }}-latest.osm.pbf"
+          sleep $(( ${{ strategy.job-index }} % 6 * 20 )); curl -sSfL --retry 12 --retry-all-errors --retry-connrefused --retry-delay 45 -o dl.pbf "https://download.geofabrik.de/europe/${{ matrix.teil }}-latest.osm.pbf"
           echo "geladen $(stat -c %s dl.pbf) Bytes in $(( $(date +%s)-T0 )) s"
           N=$(echo "${{ matrix.teil }}" | tr '/' '_')
           mkdir -p out && osmium tags-filter dl.pbf $F -o out/$N.pbf && ls -la out
@@ -50,6 +50,7 @@ jobs:
         with: { name: 'netz-${{ strategy.job-index }}', path: out/*.pbf, retention-days: 3, compression-level: 0 }
   rechnen:
     needs: netz
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
