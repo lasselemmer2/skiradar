@@ -3955,7 +3955,10 @@ async function mthTile(z,x,y){const k=z+'/'+x+'/'+y;if(MTH.c.has(k))return MTH.c
    if(!MTH.cv){MTH.cv=document.createElement('canvas')}MTH.cv.width=MTH.cv.height=N;const cx=MTH.cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);try{im.close()}catch(_){}
    const d=cx.getImageData(0,0,N,N).data;e=new Float32Array(N*N);for(let i=0;i<N*N;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;e={e,N}}}catch(err){e=null}
  MTH.c.set(k,e);while(MTH.c.size>48)MTH.c.delete(MTH.c.keys().next().value);return e}
+const NEIG_SRV='https://metasnow.dach-auktionen.de/v1/neig/';NEIG_ST.srvBad=0;
 try{maplibregl.addProtocol('neig',async(p,ac)=>{const parts=p.url.replace('neig://','').split('/'),[z,x,y]=parts.slice(-3).map(Number),chk=parts[0]==='c',ms=+parts[1]||Date.now();
+ // reine Steilheit ändert sich nie → fertig vom Server (dort einmal für alle gerechnet); klappt das nicht, rechnet das Handy selbst
+ if(!chk&&z>=8&&NEIG_ST.srvBad<6){try{const r=await fetch(NEIG_SRV+z+'/'+x+'/'+y+'.png',{signal:ac&&ac.signal});if(r.ok){NEIG_ST.srvBad=0;return {data:await r.arrayBuffer()}}NEIG_ST.srvBad++}catch(e){if(ac&&ac.signal&&ac.signal.aborted)throw e;NEIG_ST.srvBad++}}
  let hi=await mthTile(z,x,y),t,N=256;if(hi){t=hi.e;N=hi.N}else t=await terTile(Math.min(z,14),z>14?x>>(z-14):x,z>14?y>>(z-14):y);
  if(!hi&&z>14)t=null;   // ohne Hochauflösung nicht künstlich vergrößern
  const cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
@@ -6586,13 +6589,26 @@ async function planCam(net){const P=[];for(const w of net)for(let i=0;i<w.g.leng
   const sc=fr*100+al*30+zoom*6+(pt-35)*.25;if(!best||sc>best.sc)best={sc,fr,center:[cen.lng,cen.lat],zoom,bearing:((b+540)%360)-180,pitch:pt}}
  if(best){best.pts=(ST.length>20?ST:S).filter((_,i)=>i%2===0).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);best.bb=bb}
  return best}
-// Kamera fürs Gebiet berechnen (oder aus dem Speicher) – gemerkt pro Netz und pro Gebietsname, damit der Knopf beim nächsten Mal sofort da ist
-async function planCamFor(seed){const nm=pisteArea(seed)||'',nk='asr_plan3n:'+nm;let cam=null;
+// Zentral vorberechnete Pistenpläne (einmal für alle Skigebiete der Alpen gerechnet): [Blickrichtung, Neigung, x0,y0,x1,y1, Umriss lon,lat,…]
+// kommen aus dem GitHub-Job „Pistenpläne vorberechnen“ (Zweig plaene-daten), im Browser-Speicher gehalten (14 Tage)
+let PLAN_PRE=[],PLAN_PRE_P=null;
+function planPreLoad(){if(PLAN_PRE_P)return PLAN_PRE_P;return PLAN_PRE_P=(async()=>{try{const c=await idb.get('plaene');if(c&&c.d&&c.d.length){PLAN_PRE=c.d;if(Date.now()-c.at<14*864e5)return}
+  const r=await fetch('https://raw.githubusercontent.com/lasselemmer2/skiradar/plaene-daten/plaene.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.plans&&j.plans.length){PLAN_PRE=j.plans;idb.set('plaene',{d:j.plans,at:Date.now()})}}}catch(e){}})()}
+function planPre(net){if(!PLAN_PRE.length||!net)return null;const P=[];for(const w of net)for(let i=0;i<w.g.length;i+=Math.max(1,w.g.length>>4))P.push(w.g[i]);
+ const xs=P.map(p=>p[0]).sort((a,b)=>a-b),ys=P.map(p=>p[1]).sort((a,b)=>a-b),q=(a,f)=>a[Math.min(a.length-1,Math.max(0,Math.round(f*(a.length-1))))],nb=[q(xs,.03),q(ys,.03),q(xs,.97),q(ys,.97)];
+ let best=null,bi=0;for(const e of PLAN_PRE){const ix=Math.max(0,Math.min(nb[2],e[4])-Math.max(nb[0],e[2])),iy=Math.max(0,Math.min(nb[3],e[5])-Math.max(nb[1],e[3])),I=ix*iy;if(!I)continue;
+  const u=I/((nb[2]-nb[0])*(nb[3]-nb[1])+(e[4]-e[2])*(e[5]-e[3])-I||1);if(u>bi){bi=u;best=e}}
+ if(!best||bi<.4)return null;const pts=[];for(let i=6;i<best.length;i+=2)pts.push([best[i],best[i+1]]);
+ const ph=PHONE(),sd=$('side').getBoundingClientRect(),pad=ph?{top:70,bottom:Math.max(40,innerHeight-sd.top)+30,left:24,right:60}:{top:60,bottom:120,left:60,right:60};
+ const f=planFit(pts,best[0],best[1],{...pad,bottom:pad.bottom+40},PLAN.EX);
+ return {center:f.center,zoom:f.zoom,bearing:best[0],pitch:best[1],pts,bb:[[best[2],best[3]],[best[4],best[5]]],pre:1}}
+// Kamera berechnen (oder aus dem Speicher) – gemerkt pro Netz und pro Gebietsname, damit der Knopf beim nächsten Mal sofort da ist
+async function planCamFor(seed){await Promise.race([planPreLoad(),new Promise(r=>setTimeout(r,2500))]);const nm=pisteArea(seed)||'',nk='asr_plan3n:'+nm;let cam=null;
  if(nm)try{cam=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
  if(cam&&cam.seedArea===nm&&cam.bb&&seed[0]>cam.bb[0][0]-.06&&seed[0]<cam.bb[1][0]+.06&&seed[1]>cam.bb[0][1]-.045&&seed[1]<cam.bb[1][1]+.045){PLAN.key=nk;return cam}
  const net=await planNet(seed);if(!net||net.length<3)return null;
  const key='asr_plan3:'+net.length+':'+net[0].g[0].map(v=>v.toFixed(3)).join(',');try{cam=JSON.parse(localStorage.getItem(key)||'null')}catch(e){cam=null}
- if(!cam){cam=await planCam(net);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
+ if(!cam){cam=planPre(net)||await planCam(net);if(!cam)return null;cam.seedArea=nm;try{localStorage.setItem(key,JSON.stringify(cam));if(nm)localStorage.setItem(nk,JSON.stringify(cam))}catch(e){}}
  PLAN.key=nm?nk:key;return cam}
 async function planGo(){const b=$('planBtn');if(PLAN.on){planOff();return}
  const seed=(ME.fix&&Date.now()-ME.fix.t<10*60e3)?[ME.fix.lon,ME.fix.lat]:(()=>{const c=map.getCenter();return [c.lng,c.lat]})();
