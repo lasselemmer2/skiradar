@@ -30,8 +30,14 @@ jobs:
                germany/niedersachsen, germany/bremen, germany/hamburg, germany/schleswig-holstein, germany/mecklenburg-vorpommern, germany/brandenburg, germany/berlin, germany/sachsen-anhalt,
                netherlands, belgium, luxembourg]
     steps:
-      - name: Herunterladen und auf Straßen filtern
+      - id: m
+        run: echo "monat=$(date -u +%Y%m)" >> $GITHUB_OUTPUT && echo "n=$(echo '${{ matrix.teil }}' | tr '/' '_')" >> $GITHUB_OUTPUT
+      - uses: actions/cache@v4
+        id: c
         if: ${{ !inputs.klein || matrix.teil == 'switzerland' || matrix.teil == 'liechtenstein' }}
+        with: { path: out, key: 'netz-${{ steps.m.outputs.n }}-${{ steps.m.outputs.monat }}' }
+      - name: Herunterladen und auf Straßen filtern
+        if: ${{ steps.c.outcome == 'success' && steps.c.outputs.cache-hit != 'true' }}
         run: |
           set -e
           sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
@@ -40,16 +46,21 @@ jobs:
               F="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link w/route=ferry,shuttle_train";;
             *) F="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train";;
           esac
-          T0=$(date +%s)
-          URL="https://download.geofabrik.de/europe/${{ matrix.teil }}-latest.osm.pbf"
+          G="https://download.geofabrik.de/europe/${{ matrix.teil }}-latest.osm.pbf"
+          FR="https://download.openstreetmap.fr/extracts/europe/$(echo '${{ matrix.teil }}' | sed 's/-/_/g; s/wuerttemberg/wurttemberg/')-latest.osm.pbf"
           sleep $(( ${{ strategy.job-index }} % 6 * 20 ))
-          for v in 1 2 3 4 5 6 7 8; do curl -sSfL --retry 3 --retry-all-errors --retry-delay 30 -o dl.pbf "$URL" && break; echo "Versuch $v fehlgeschlagen"; rm -f dl.pbf; sleep $(( 60 + RANDOM % 120 )); done
+          T0=$(date +%s)
+          for v in 1 2 3 4 5 6 7 8; do
+            U=$G; [ $((v % 2)) = 0 ] && U=$FR
+            echo "Versuch $v: $U"
+            curl -sSfL --retry 2 --retry-all-errors --retry-delay 20 -o dl.pbf "$U" && break
+            rm -f dl.pbf; sleep $(( 40 + RANDOM % 90 ))
+          done
           test -s dl.pbf
           echo "geladen $(stat -c %s dl.pbf) Bytes in $(( $(date +%s)-T0 )) s"
-          N=$(echo "${{ matrix.teil }}" | tr '/' '_')
-          mkdir -p out && osmium tags-filter dl.pbf $F -o out/$N.pbf && ls -la out
+          mkdir -p out && osmium tags-filter dl.pbf $F -o out/${{ steps.m.outputs.n }}.pbf && rm dl.pbf && ls -la out
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.klein || matrix.teil == 'switzerland' || matrix.teil == 'liechtenstein' }}
+        if: ${{ steps.c.outcome == 'success' }}
         with: { name: 'netz-${{ strategy.job-index }}', path: out/*.pbf, retention-days: 3, compression-level: 0 }
   rechnen:
     needs: netz
