@@ -6679,7 +6679,9 @@ class PlanCtl{onAdd(){const d=document.createElement('div');d.className='maplibr
  d.querySelector('button').onclick=e=>{e.stopPropagation();planGo()};return d}onRemove(){}}
 map.addControl(new PlanCtl(),'top-right');
 // im Pistenplan: Karte nur nachziehen, wenn der eigene Punkt aus dem Bild läuft – Perspektive bleibt
-function planKeep(){if(!PLAN.on||!ME.fix||Date.now()<ME.flyUntil)return;const pt=map.project([ME.fix.lon,ME.fix.lat]),c=map.getCanvas(),w=c.clientWidth,h=c.clientHeight,sd=$('side').getBoundingClientRect(),bot=PHONE()&&sd.top>0?sd.top-20:h-40;
+function planKeep(){if(!PLAN.on||!ME.fix||Date.now()<ME.flyUntil)return;
+ // nur nachziehen, wenn man selbst im Gebiet des Plans ist – wer zu Hause einen Plan anschaut, bleibt im Gebiet
+ const bb=PLAN.cam&&PLAN.cam.bb;if(!bb||ME.fix.lon<bb[0][0]-.03||ME.fix.lon>bb[1][0]+.03||ME.fix.lat<bb[0][1]-.02||ME.fix.lat>bb[1][1]+.02)return;const pt=map.project([ME.fix.lon,ME.fix.lat]),c=map.getCanvas(),w=c.clientWidth,h=c.clientHeight,sd=$('side').getBoundingClientRect(),bot=PHONE()&&sd.top>0?sd.top-20:h-40;
  if(pt.x<30||pt.x>w-50||pt.y<90||pt.y>bot)map.easeTo({center:[ME.fix.lon,ME.fix.lat],duration:900})}
 ME.hooks.push(()=>planKeep());
 
