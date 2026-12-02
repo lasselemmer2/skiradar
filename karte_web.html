@@ -6567,8 +6567,11 @@ function planHull(P){P=P.map(p=>[p[0],p[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);c
  U.pop();L.pop();const H=L.concat(U);if(H.length<3)return null;H.push(H[0]);return {type:'Polygon',coordinates:[H]}}
 function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}});
  const bb=PLAN.cam&&PLAN.cam.bb;PLAN_CLIP.forEach(l=>{try{if(!map.getLayer(l))return;if(on&&bb){if(!(l in PLAN.f0))PLAN.f0[l]=map.getFilter(l);const dx=(bb[1][0]-bb[0][0])*.12+.01,dy=(bb[1][1]-bb[0][1])*.12+.008,
-   poly=(l==='pistes-fr'&&PLAN.cam.pts&&PLAN.cam.pts.length>=3&&planHull(PLAN.cam.pts))||{type:'Polygon',coordinates:[[[bb[0][0]-dx,bb[0][1]-dy],[bb[1][0]+dx,bb[0][1]-dy],[bb[1][0]+dx,bb[1][1]+dy],[bb[0][0]-dx,bb[1][1]+dy],[bb[0][0]-dx,bb[0][1]-dy]]]};
-   map.setFilter(l,PLAN.f0[l]?['all',PLAN.f0[l],['within',poly]]:['within',poly])}else if(l in PLAN.f0){map.setFilter(l,PLAN.f0[l]);delete PLAN.f0[l]}}catch(e){console.warn('plan filter',e)}})}
+   poly={type:'Polygon',coordinates:[[[bb[0][0]-dx,bb[0][1]-dy],[bb[1][0]+dx,bb[0][1]-dy],[bb[1][0]+dx,bb[1][1]+dy],[bb[0][0]-dx,bb[1][1]+dy],[bb[0][0]-dx,bb[0][1]-dy]]]};
+   // Pistenplan wie gedruckt: keine Skitouren; Skirouten/Freeride nur innerhalb des Skigebiets-Umrisses
+   const hull=PLAN.cam.pts&&PLAN.cam.pts.length>=3&&planHull(PLAN.cam.pts),F=[['within',poly]];
+   if(/^pistes/.test(l)){F.push(['!=',['get','ty'],'skitour']);if(hull)F.push(['any',['!',['in',['get','d'],['literal',['freeride','extreme']]]],['within',hull]])}
+   map.setFilter(l,['all',...(PLAN.f0[l]?[PLAN.f0[l]]:[]),...F])}else if(l in PLAN.f0){map.setFilter(l,PLAN.f0[l]);delete PLAN.f0[l]}}catch(e){console.warn('plan filter',e)}})}
 function planOff(){if(!PLAN.on)return;PLAN.on=false;planLock(false);planEx(PLAN.ex0);planLayers(false);planChip();document.body.classList.remove('planon');const b=$('planBtn');if(b)b.classList.remove('on')}
 // zusammenhängendes Pisten-/Liftnetz um einen Punkt (Lücken bis 250 m gelten als verbunden: Querung, Ausstieg, Ort)
 async function planNet(seed,big){const pad=big?[.5,.36]:[.16,.11],maxD=big?40000:8000;const bb=[seed[1]-pad[1],seed[0]-pad[0],seed[1]+pad[1],seed[0]+pad[0]];
