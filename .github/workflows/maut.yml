@@ -36,17 +36,17 @@ jobs:
           cd /mnt && sudo chown $USER /mnt
           FEIN="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link w/route=ferry,shuttle_train"
           GROB="w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link w/route=ferry,shuttle_train"
-          hol() { curl -sSfL --retry 4 -o dl.pbf "https://download.geofabrik.de/europe/$1-latest.osm.pbf"; ls -la dl.pbf; osmium tags-filter -q dl.pbf $2 -o "$3" --overwrite; rm dl.pbf; ls -la "$3"; }
+          hol() { curl -sSfL --retry 4 -o dl.pbf "https://download.geofabrik.de/europe/$1-latest.osm.pbf"; ls -la dl.pbf; osmium tags-filter dl.pbf $2 -o "$3" --overwrite; rm dl.pbf; ls -la "$3"; }
           if [ "${{ inputs.klein }}" = "true" ]; then
             hol switzerland "$FEIN" a.pbf; hol liechtenstein "$FEIN" b.pbf
-            osmium merge -q a.pbf b.pbf -o netz.pbf --overwrite
+            osmium merge a.pbf b.pbf -o netz.pbf --overwrite
           else
             hol alps "$FEIN" a.pbf
             hol germany "$GROB" b.pbf
             hol netherlands "$GROB" c.pbf
             hol belgium "$GROB" d.pbf
             hol luxembourg "$GROB" e.pbf
-            osmium merge -q a.pbf b.pbf c.pbf d.pbf e.pbf -o netz.pbf --overwrite
+            osmium merge a.pbf b.pbf c.pbf d.pbf e.pbf -o netz.pbf --overwrite
           fi
           rm -f a.pbf b.pbf c.pbf d.pbf e.pbf; ls -la netz.pbf
       - name: Rechnen
