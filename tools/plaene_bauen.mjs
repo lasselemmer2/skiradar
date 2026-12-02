@@ -31,10 +31,10 @@ await pg.evaluate(() => {
       const a = A[P.i];
       try {
         // ganzes zusammenhängendes Skigebiet (Lücken bis 200 m gelten als verbunden), nicht nur 8 km um den Punkt
-        const net = await to(M.planNet([a[1], a[2]], true), 30000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
+        const net = await to(M.planNet([a[1], a[2]], true), 90000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
         const sig = net.length + ':' + net.map(w => w.g[0][0].toFixed(4) + ',' + w.g[0][1].toFixed(4)).sort()[0];
         if (seen.has(sig)) { P.skip++; continue } seen.add(sig);
-        const cam = await to(M.planCam(net, { full: true }), 90000); if (!cam || cam === 'TO') { P.to++; continue }
+        const cam = await to(M.planCam(net, { full: true }), 300000); if (!cam || cam === 'TO') { P.to++; continue }
         const H = thin(hull(cam.pts.map(p => [p[0], p[1]])), 24).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]);
         P.out.push({ n: a[0], b: Math.round(cam.bearing), p: cam.pitch, ex: Math.round(cam.ex * 100), fr: +cam.fr.toFixed(3), bb: cam.bb.map(q => q.map(v => +v.toFixed(4))), h: H });
       } catch (e) { P.err++ }
@@ -48,7 +48,7 @@ for (;;) {
   const s = await pg.evaluate(() => ({ i: window.__PP.i, n: window.__PP.out.length, skip: window.__PP.skip, to: window.__PP.to, err: window.__PP.err, done: window.__PP.done }));
   console.log(JSON.stringify(s));
   if (s.done) break;
-  if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 12) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
+  if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 30) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
   last = s.i;
 }
 const res = await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.ex, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()]));
