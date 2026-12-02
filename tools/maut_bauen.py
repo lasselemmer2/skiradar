@@ -47,7 +47,7 @@ class H(osmium.SimpleHandler):
         super().__init__()
         self.ref = array.array('q'); self.lon = array.array('d'); self.lat = array.array('d')
         self.cnt = array.array('i')
-        self.spd = array.array('f'); self.ow = array.array('b'); self.motor = array.array('b'); self.tun = array.array('b')
+        self.spd = array.array('f'); self.ow = array.array('b'); self.motor = array.array('b'); self.toll = array.array('b'); self.tun = array.array('b')
         self.fix = array.array('f'); self.pen = array.array('f'); self.nfr = {}
     def way(self, w):
         t = w.tags; hw = t.get('highway'); rt = t.get('route')
@@ -74,13 +74,14 @@ class H(osmium.SimpleHandler):
             refs = (t.get('ref') or '').split(';')
             motor = 1 if any(REFRX.match(x.strip()) for x in refs) else 0
             tun = 1 if t.get('tunnel') not in (None, 'no') else 0
+            tl = 1 if t.get('toll') == 'yes' or t.get('toll:motorcar') == 'yes' else 0
         elif rt in ('ferry', 'shuttle_train'):
             if mc == 'no': return
             self.nfr[rt] = self.nfr.get(rt, 0) + 1
             sp = 15.0 if rt == 'ferry' else 40.0
             fix = dur_tag(t.get('duration'))
             pen = 1200.0 if rt == 'ferry' else 900.0
-            ow = 0; motor = 0; tun = 1
+            ow = 0; motor = 0; tun = 1; tl = 0
         else:
             return
         n0 = len(self.ref)
@@ -97,7 +98,7 @@ class H(osmium.SimpleHandler):
         if c < 2:
             del self.ref[n0:]; del self.lon[n0:]; del self.lat[n0:]
             return
-        self.cnt.append(c); self.spd.append(sp); self.ow.append(ow); self.motor.append(motor); self.tun.append(tun)
+        self.cnt.append(c); self.spd.append(sp); self.ow.append(ow); self.motor.append(motor); self.toll.append(tl); self.tun.append(tun)
         self.fix.append(fix); self.pen.append(pen)
 
 h = H()
@@ -106,7 +107,7 @@ ref = np.frombuffer(h.ref, dtype=np.int64); lon = np.frombuffer(h.lon, dtype=np.
 cnt = np.frombuffer(h.cnt, dtype=np.int32).astype(np.int64)
 W = len(cnt)
 wspd = np.frombuffer(h.spd, dtype=np.float32).astype(np.float64); wow = np.frombuffer(h.ow, dtype=np.int8)
-wmot = np.frombuffer(h.motor, dtype=np.int8); wtun = np.frombuffer(h.tun, dtype=np.int8)
+wmot = np.frombuffer(h.motor, dtype=np.int8); wtol = np.frombuffer(h.toll, dtype=np.int8); wtun = np.frombuffer(h.tun, dtype=np.int8)
 wfix = np.frombuffer(h.fix, dtype=np.float32).astype(np.float64); wpen = np.frombuffer(h.pen, dtype=np.float32).astype(np.float64)
 log('Wege', W, 'Punkte', len(ref), 'Fähren/Autozüge', h.nfr)
 
@@ -156,7 +157,7 @@ for n, lo, la in CLOSED:
 
 CC = ['AT', 'CH', 'SI', 'FR', 'IT']
 ecm = np.zeros((len(E), len(CC)), dtype=np.float32)
-mi = np.nonzero(wmot[ew] == 1)[0]
+mi = np.nonzero((wmot[ew] == 1) | (wtol[ew] == 1))[0]
 mlo, mla = (lo1[mi] + lo2[mi]) / 2, (la1[mi] + la2[mi]) / 2
 cntry = np.full(len(mi), -1, dtype=np.int16)
 # gleiche Reihenfolge wie countryAt() in der App: erstes Land, dessen Umriss den Punkt enthält
@@ -173,7 +174,11 @@ for c in order:
         cntry[hit & (cntry < 0)] = CC.index(c)
     else:
         cntry[hit & (cntry < 0)] = 99
-sel = (cntry >= 0) & (cntry < 99)
+# AT/CH/SI: Vignettenpflicht über die Autobahnnummer (wie in der App); FR/IT: nur wirklich mautpflichtige Abschnitte (OSM toll=yes),
+# sonst würden kostenlose Stadtautobahnen (z. B. A35 bei Basel) mitgezählt
+isvig = (cntry >= 0) & (cntry <= 2) & (wmot[ew[mi]] == 1)
+istol = (cntry >= 3) & (cntry < 99) & (wtol[ew[mi]] == 1)
+sel = isvig | istol
 ecm[mi[sel], cntry[sel]] = elen[mi[sel]]
 log('Autobahn-km je Land', {c: round(float(ecm[:, i].sum()) / 1000) for i, c in enumerate(CC)})
 
