@@ -1,0 +1,48 @@
+name: Lawinen-Auslauf Vorschau
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run-ID von „Lawinen-Auslauf rechnen“'
+        required: true
+  workflow_run:
+    workflows: ['Lawinen-Auslauf rechnen']
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  vorschau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: arte
+          run-id: ${{ inputs.run_id || github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Vorschauen auf Zweig auslauf-pruef
+        run: |
+          mkdir -p /tmp/p && cd arte
+          find . -name 'a*_vorschau_*.jpg' -exec cp {} /tmp/p/ \;
+          find . -name 'a*_stats_*.json' -exec cp {} /tmp/p/ \;
+          find . -name 'a*_fallen_*.json' -exec cp {} /tmp/p/ \;
+          find . -name 'eichung.json' -exec cp {} /tmp/p/ \;
+          # kleine Rasterausschnitte zum Nachmessen (Energiehöhe als PNG, 20 m)
+          pip install -q rasterio numpy pillow >/dev/null
+          python3 - <<'EOF'
+          import glob, os, numpy as np, rasterio
+          from PIL import Image
+          for f in glob.glob('**/a*_zd10_*.tif', recursive=True):
+              with rasterio.open(f) as d:
+                  a = d.read(1)[::2, ::2]
+              im = np.clip(a, 0, 255).astype(np.uint8)
+              Image.fromarray(im).save('/tmp/p/' + os.path.basename(f).replace('.tif', '.png'))
+          EOF
+          cd /tmp/p && ls | head -50
+          git init -q -b auslauf-pruef && git add -A
+          git -c user.name="MetaSnow-Bot" -c user.email="actions@users.noreply.github.com" commit -qm "Auslauf-Vorschau ${{ inputs.run_id || github.event.workflow_run.id }}"
+          git push -f -q https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git auslauf-pruef
