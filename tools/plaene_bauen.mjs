@@ -7,7 +7,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [, , page_, out] = process.argv;
+const [, , page_, out, alt] = process.argv;   // alt: vorhandene plaene.json → nur fehlende Gebiete rechnen und ergänzen
+const OLD = alt && fs.existsSync(alt) ? JSON.parse(fs.readFileSync(alt, 'utf8')) : null;
+const OLDP = OLD && OLD.v === 2 ? OLD.plans : [];
+console.log('vorhandene Pläne:', OLDP.length);
 const html = fs.readFileSync(page_);
 const srv = http.createServer((q, r) => { if (q.url.split('?')[0] === '/') { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(html) } else { r.writeHead(404); r.end() } }).listen(8765);
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -17,7 +20,7 @@ pg.on('pageerror', e => console.log('Seitenfehler:', e.message));
 await pg.goto('http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded', timeout: 120000 });
 await pg.waitForFunction(() => window.__me && window.__dbgMap && window.__me.bundle() && window.__me.bundle().areas, { timeout: 300000, polling: 1000 });
 console.log('Karte bereit, Gebiete:', await pg.evaluate(() => window.__me.bundle().areas.length));
-await pg.evaluate(() => {
+await pg.evaluate((OLDP) => {
   const M = window.__me, A = M.bundle().areas.slice().sort((a, b) => b[3] - a[3]);
   const P = window.__PP = { i: 0, out: [], skip: 0, to: 0, err: 0, done: false };
   const to = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('TO'), ms))]);
@@ -25,10 +28,13 @@ await pg.evaluate(() => {
   const iou = (a, b) => { const ix = Math.max(0, Math.min(a[1][0], b[1][0]) - Math.max(a[0][0], b[0][0])), iy = Math.max(0, Math.min(a[1][1], b[1][1]) - Math.max(a[0][1], b[0][1])), I = ix * iy, ar = x => (x[1][0] - x[0][0]) * (x[1][1] - x[0][1]); return I / (ar(a) + ar(b) - I || 1) };
   const hull = Q => { Q = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const L = [], U = []; for (const p of Q) { while (L.length >= 2 && cr(L[L.length - 2], L[L.length - 1], p) <= 0) L.pop(); L.push(p) } for (let i = Q.length - 1; i >= 0; i--) { const p = Q[i]; while (U.length >= 2 && cr(U[U.length - 2], U[U.length - 1], p) <= 0) U.pop(); U.push(p) } U.pop(); L.pop(); return L.concat(U) };
   const thin = (H, n) => { if (H.length <= n) return H; const o = []; for (let i = 0; i < n; i++) o.push(H[Math.floor(i * H.length / n)]); return o };
+  const inPoly = (x, y, H) => { let c = false; for (let i = 0, j = H.length - 1; i < H.length; j = i++) { const [xi, yi] = H[i], [xj, yj] = H[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
+  const covered = (x, y) => OLDP.some(e => x > e[3] && x < e[5] && y > e[4] && y < e[6] && inPoly(x, y, e.slice(7).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), [])));
   (async () => {
     const seen = new Set();
     for (; P.i < A.length; P.i++) {
       const a = A[P.i];
+      if (OLDP.length && covered(a[1], a[2])) { P.skip++; continue }
       try {
         // ganzes zusammenhängendes Skigebiet (Lücken bis 200 m gelten als verbunden), nicht nur 8 km um den Punkt
         const net = await to(M.planNet([a[1], a[2]], true), 90000); if (net === 'TO') { P.to++; continue } if (!net || net.length < 3) { P.skip++; continue }
@@ -41,7 +47,7 @@ await pg.evaluate(() => {
     }
     P.done = true;
   })();
-});
+}, OLDP);
 let last = -1;
 for (;;) {
   await new Promise(r => setTimeout(r, 15000));
@@ -51,7 +57,7 @@ for (;;) {
   if (s.i === last) { const st = (globalThis.__st = (globalThis.__st || 0) + 1); if (st > 30) { console.log('hängt – Abbruch mit Teilergebnis'); break } } else globalThis.__st = 0;
   last = s.i;
 }
-const res = await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.ex, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()]));
+const res = OLDP.concat(await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.ex, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()])));
 const frs = await pg.evaluate(() => window.__PP.out.map(e => e.fr).sort((a, b) => a - b));
 console.log('Sichtbarkeit: Median', frs[frs.length >> 1], '10 %-Quantil', frs[Math.floor(frs.length * .1)]);
 if (res.length < 200) { console.error('Zu wenige Pläne (' + res.length + ') – nichts geschrieben'); process.exit(1) }

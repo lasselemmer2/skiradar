@@ -3,7 +3,12 @@
 # Quelle der Rechenseite: die Karten-Vorschau (Zweig „vorschau“, enthält die Rechenfunktionen und die Pistendaten).
 name: Pistenpläne vorberechnen
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      ergaenzen:
+        description: 'Nur fehlende Gebiete rechnen und an die vorhandenen Pläne anhängen'
+        type: boolean
+        default: false
   schedule:
     - cron: '23 2 1 * *'     # einmal im Monat (neue Pisten/Lifte)
 permissions:
@@ -24,7 +29,10 @@ jobs:
       - name: Rechenseite holen
         run: git fetch -q origin vorschau && git show FETCH_HEAD:karte_web.html > /tmp/karte_web.html && ls -la /tmp/karte_web.html
       - name: Pläne rechnen
-        run: node tools/plaene_bauen.mjs /tmp/karte_web.html ausgabe/plaene.json
+        run: |
+          ALT=""
+          if [ "${{ inputs.ergaenzen }}" = "true" ]; then git fetch -q origin plaene-daten && git show FETCH_HEAD:plaene.json > /tmp/alt.json && ALT=/tmp/alt.json; fi
+          node tools/plaene_bauen.mjs /tmp/karte_web.html ausgabe/plaene.json $ALT
       - name: Als Datei-Zweig ablegen
         env:
           GH_TOKEN: ${{ github.token }}
