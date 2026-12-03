@@ -260,7 +260,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 .kog input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
 .cost{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(255,211,77,.08);border:1px solid rgba(255,211,77,.25)}.cost .cl{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}.cost .cl small{display:block;color:var(--mut);font-size:11px}.cost .cl>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cost .cl>span:last-child{flex:0 0 auto;white-space:nowrap;font-weight:600;text-align:right;padding-left:6px}.cost{box-sizing:border-box;max-width:100%;overflow:hidden}.cost .row{gap:8px}.cost .row>b:first-child{flex:1 1 auto;min-width:0}
 #meBtn{position:fixed;z-index:11;right:12px;top:auto;bottom:calc(var(--tbd,0px) + 24px);width:52px;height:52px;border-radius:50%;font-size:22px;display:grid;place-items:center;padding:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#meBtn.on{background:var(--panel);color:var(--acc)}#tmChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #ff8a00;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap;max-width:calc(100vw - 90px)}#tmChip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#tmChip .btn{min-height:30px;padding:2px 10px;flex:none}.tmLv{display:inline-block;min-width:20px;text-align:center;border-radius:5px;color:#111;font-weight:700;padding:0 4px}#tmBox{position:fixed;z-index:41;right:12px;top:calc(env(safe-area-inset-top) + 58px);width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow:auto;display:none;padding:10px 12px}@media (max-width:640px){#tmChip{top:calc(env(safe-area-inset-top) + 66px)}body:has(#time.open) #tmChip,body:has(.tmPop) #tmChip{display:none}#tmBox{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:62dvh}}.tmSeg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:4px 0}.tmSeg button{min-height:30px;padding:3px 4px;font-size:12.5px}.tmRow{display:flex;gap:9px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer}.tmRow:hover{background:rgba(255,255,255,.04)}.tmBar{flex:none;width:6px;border-radius:3px}.tmN{display:block;font-weight:600;font-size:14px}.tmL{display:block;font-size:12.5px}.tmFoot{font-size:11.5px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.tmSw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}.tmRisk{margin:8px 0 4px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.05);border-left:4px solid}.tmRisk ul{margin:4px 0 0;padding-left:17px;font-size:12.5px}.tmRisk li{margin:2px 0}body.tm .rsPill,body.tm #tipBox{display:none!important}body.tm #terLeg .m{display:none}.tmOnly{display:none}body.tm .tmOnly{display:inline}body.tm .rsOnly{display:none}body.tm #rank,body.tm #rtitle,body.tm #favList,body.tm #favHint,body.tm #lvls,body.tm label.t:has(+#lvls),body.tm label.t:has(+#favList),body.tm #calBox,body.tm label.chk:has(#colsT),body.tm label.chk:has(#hide),body.tm label.chk:has(#favAll),body.tm label.chk:has(#pistesT),body.tm #pisteInfo,body.tm label.chk:has(#sunOn){display:none!important}body.tm #planBtn{display:none!important}body.tm #planChip{display:none!important}#planChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #2f7bff;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap}#planChip .btn{min-height:30px;padding:2px 10px}#planChip{max-width:calc(100vw - 90px)}#planChip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#planChip .btn{flex:none}body.planon #time{display:none!important}body.navon #planChip{top:auto;bottom:calc(var(--sheet,150px) + 74px)}#planBtn.on{background:#2f7bff!important}#planBtn.on svg path{stroke:#fff}#planBtn.busy{animation:pulse 1s infinite}.retW{margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,140,40,.16);border:1px solid #ff9f1a;color:var(--ink);font-size:13px;line-height:1.35}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn .meIc{transition:transform .25s}#meBtn.hu .meIc{transform:rotate(-45deg)}#meBtn.hu{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.45)}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
+#meBtn.on{background:var(--panel);color:var(--acc)}#tmChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #ff8a00;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap;max-width:calc(100vw - 90px)}#tmChip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#tmChip .btn{min-height:30px;padding:2px 10px;flex:none}.tmLv{display:inline-block;min-width:20px;text-align:center;border-radius:5px;color:#111;font-weight:700;padding:0 4px}#tmBox{position:fixed;z-index:41;right:12px;top:calc(env(safe-area-inset-top) + 58px);width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow:auto;display:none;padding:10px 12px}@media (max-width:640px){#tmChip{top:calc(env(safe-area-inset-top) + 66px)}body:has(#time.open) #tmChip,body:has(.tmPop) #tmChip{display:none}}#tmRtBox{position:fixed;z-index:41;right:12px;top:calc(env(safe-area-inset-top) + 58px);width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow:auto;display:none;padding:10px 12px}@media (max-width:640px){#tmRtBox{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:70dvh}}.tmWarn{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(232,33,43,.16);border:1px solid #e8212b;color:#ffd6d6;font-size:12.5px;line-height:1.35}.tmPin{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ff8a00;color:#111;font-weight:800;font-size:13px}.tmPinMk{display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ff8a00;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);font-weight:800;color:#111}.tmPinMk{font-size:0}.tmPinMk::after{content:attr(data-l);font-size:14px;transform:rotate(45deg)}@media (max-width:640px){#tmBox{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:62dvh}}.tmSeg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:4px 0}.tmSeg button{min-height:30px;padding:3px 4px;font-size:12.5px}.tmRow{display:flex;gap:9px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer}.tmRow:hover{background:rgba(255,255,255,.04)}.tmBar{flex:none;width:6px;border-radius:3px}.tmN{display:block;font-weight:600;font-size:14px}.tmL{display:block;font-size:12.5px}.tmFoot{font-size:11.5px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.tmSw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}.tmRisk{margin:8px 0 4px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.05);border-left:4px solid}.tmRisk ul{margin:4px 0 0;padding-left:17px;font-size:12.5px}.tmRisk li{margin:2px 0}body.tm .rsPill,body.tm #tipBox{display:none!important}body.tm #terLeg .m{display:none}.tmOnly{display:none}body.tm .tmOnly{display:inline}body.tm .rsOnly{display:none}body.tm #rank,body.tm #rtitle,body.tm #favList,body.tm #favHint,body.tm #lvls,body.tm label.t:has(+#lvls),body.tm label.t:has(+#favList),body.tm #calBox,body.tm label.chk:has(#colsT),body.tm label.chk:has(#hide),body.tm label.chk:has(#favAll),body.tm label.chk:has(#pistesT),body.tm #pisteInfo,body.tm label.chk:has(#sunOn){display:none!important}body.tm #planBtn{display:none!important}body.tm #planChip{display:none!important}#planChip{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:22px;background:var(--panel);border:1px solid #2f7bff;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;white-space:nowrap}#planChip .btn{min-height:30px;padding:2px 10px}#planChip{max-width:calc(100vw - 90px)}#planChip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#planChip .btn{flex:none}body.planon #time{display:none!important}body.navon #planChip{top:auto;bottom:calc(var(--sheet,150px) + 74px)}#planBtn.on{background:#2f7bff!important}#planBtn.on svg path{stroke:#fff}#planBtn.busy{animation:pulse 1s infinite}.retW{margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,140,40,.16);border:1px solid #ff9f1a;color:var(--ink);font-size:13px;line-height:1.35}#meBtn.follow{background:var(--acc);color:#06121f}#meBtn.follow .meIc path{fill:currentColor}#meBtn .meIc{transition:transform .25s}#meBtn.hu .meIc{transform:rotate(-45deg)}#meBtn.hu{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.45)}#meBtn.busy{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(124,196,255,.25)}}
 #meCard{position:fixed;z-index:11;right:12px;bottom:86px;display:none;max-width:min(320px,calc(100vw - 24px));padding:10px 12px;font-size:13.5px}
 #meCard b{font:700 17px "Barlow Condensed"}#meCard .meX{min-width:34px;min-height:34px;padding:0;font-size:15px;line-height:1}#meCard .row{gap:6px;margin-top:6px}
 .maplibregl-ctrl-geolocate{display:none!important}
@@ -4054,21 +4054,22 @@ function tmHideAll(){for(const id of TM_HIDE)if(map.getLayer(id)){const v=map.ge
 function tmTime(){const t=S.T.length?S.T[S.loaded?S.t:(S.now||0)]:Date.now();const d=new Date(t);d.setMinutes(0,0,0);d.setHours(d.getHours()<12?9:15);return d.getTime()}
 function tmKey(){return tmTime()+'|'+(LAW.at||0)+'|'+(G.ready?1:0)+'|'+(SF.ready?1:0)}
 function xpSegUI(){document.querySelectorAll('#xpSeg button').forEach(b=>{const x=b.dataset.x,a=TM.on?x==='2':(x==='1')===S.xp&&x!=='2';b.classList.toggle('on',a);b.setAttribute('aria-checked',a)})}
-function setTour(on,quiet){on=!!on;if(on===TM.on)return;TM.on=on;S.tm=on;document.body.classList.toggle('tm',on);
+function setTour(on,quiet,acked){on=!!on;if(on===TM.on)return;
+ if(on&&!acked){tmAck(()=>setTour(true,quiet,true),()=>{try{localStorage.setItem('asr_tm','0')}catch(e){}xpSegUI()});return}
+ TM.on=on;S.tm=on;document.body.classList.toggle('tm',on);
  if(!quiet)try{localStorage.setItem('asr_tm',on?'1':'0')}catch(e){}
  xpSegUI();if(S.mapReady)tmApply();else map.once('load',()=>setTimeout(tmApply,0))}
 function tmApply(){const on=TM.on;
  if(on){if(typeof planOff==='function'&&PLAN.on)planOff();
   if(!TM.prev){TM.prev={};for(const id of ['neigOn','neigChk','auslOn'])TM.prev[id]=$(id).checked}
   $('neigOn').checked=true;$('neigChk').checked=true;$('auslOn').checked=true;neigVis();auslVis();
-  avaAck(()=>setTour(false));
   if(S.sel){const f=S.sel.filter(k=>FIELD_MODES[k]);S.sel=f.length?f:['depth']}buildModes();modesUI();
   tmHideAll();tmLayer();for(const id of ['tm-case','tm-line','tm-line-r','tm-lbl','tm-seg-case','tm-seg'])try{TM.slp(id,'visibility','visible')}catch(e){}
   if(typeof loadPistes==='function')loadPistes();tmScanSoon(50);tmChip()}
  else{if(TM.prev){for(const [id,v] of Object.entries(TM.prev))$(id).checked=v;TM.prev=null;neigVis();auslVis()}
   for(const id of TM_HIDE)if(map.getLayer(id)&&TM.want[id]!=null)TM.slp(id,'visibility',TM.want[id]);
   for(const id of ['tm-case','tm-line','tm-line-r','tm-lbl','tm-seg-case','tm-seg'])try{TM.slp(id,'visibility','none')}catch(e){}
-  try{TM.pop&&TM.pop.remove()}catch(e){}TM.sel=null;tmChip();tmBox(false);buildModes();modesUI()}}
+  try{TM.pop&&TM.pop.remove()}catch(e){}TM.sel=null;tmChip();tmBox(false);tmRtBox(false);tmRtClear();buildModes();modesUI()}}
 // ---- Karte ----
 function tmLayer(){if(map.getSource('tmr'))return;const E={type:'FeatureCollection',features:[]};
  map.addSource('tmr',{type:'geojson',data:E,attribution:'Skitouren: © OpenStreetMap-Mitwirkende (ODbL)'});map.addSource('tmseg',{type:'geojson',data:E});
@@ -4178,13 +4179,13 @@ function tmLabel(g,r){const n=g.n||(g.t==='t'?'Skitour':'Skiroute');return r&&r.
 function tmDraw(){if(!map.getSource('tmr'))return;const F=[];
  for(const g of TM.vis){const r=TM.rate.get(g.rid);const c=r?r.R:-1;for(const s of g.segs)F.push({type:'Feature',properties:{rid:g.rid,t:g.t,c,lb:tmLabel(g,r)},geometry:{type:'LineString',coordinates:s}})}
  try{map.getSource('tmr').setData({type:'FeatureCollection',features:F})}catch(e){}tmSegDraw()}
-function tmSegDraw(){const s=map.getSource('tmseg');if(!s)return;const F=[];const g=TM.sel&&TM.G.get(TM.sel),t=g&&TM.ter.get(g.rid),r=g&&TM.rate.get(g.rid);
+function tmSegDraw(){const s=map.getSource('tmseg');if(!s)return;const F=[];const g=TM.sel!=null&&tmG(TM.sel),t=g&&TM.ter.get(g.rid),r=g&&TM.rate.get(g.rid);
  if(g&&t&&r){let cur=null;t.P.forEach((p,i)=>{const c=r.cat[i];if(cur&&(cur.c!==c||cur.s!==p.s)){cur.co.push([p.lon,p.lat]);if(cur.co.length>1)F.push({type:'Feature',properties:{c:cur.c},geometry:{type:'LineString',coordinates:cur.co}});cur=null}
   if(cur&&cur.s!==p.s)cur=null;if(!cur)cur={c,s:p.s,co:[]};cur.co.push([p.lon,p.lat])});if(cur&&cur.co.length>1)F.push({type:'Feature',properties:{c:cur.c},geometry:{type:'LineString',coordinates:cur.co}})}
  else if(g)for(const c of g.segs)F.push({type:'Feature',properties:{c:0},geometry:{type:'LineString',coordinates:c}});
  try{s.setData({type:'FeatureCollection',features:F})}catch(e){}}
 // zeitabhängig neu (Zeitleiste, neuer Lagebericht, Wetter geladen)
-setInterval(()=>{if(!TM.on)return;const k=tmKey();if(k===TM.tkey)return;TM.tkey=k;let n=0;for(const g of TM.vis){const t=TM.ter.get(g.rid);if(t&&t.sig===g.sig){tmRate(g,t);n++}}if(n){tmDraw();tmChip();if(TM.boxOn)tmBox(true);if(TM.sel&&TM.pop&&TM.pop.isOpen())tmPopFill()}},2500);
+setInterval(()=>{if(!TM.on)return;const k=tmKey();if(k===TM.tkey)return;TM.tkey=k;let n=0;for(const g of TM.vis){const t=TM.ter.get(g.rid);if(t&&t.sig===g.sig){tmRate(g,t);n++}}if(TM.rt&&TM.ter.get(-1)){tmRate(TM.rt,TM.ter.get(-1));tmRtDraw();n++}if(n){tmDraw();tmChip();if(TM.boxOn)tmBox(true);if(TM.sel&&TM.pop&&TM.pop.isOpen())tmPopFill()}},2500);
 setInterval(()=>{if(TM.on&&PI.feat.size!==TM.fsz)tmScanSoon(200)},1500);
 // ---- Leiste oben ----
 function tmRegion(){if(!LAW.d)return null;const c=map.getCenter();try{return lawFor({pt:1,lat:c.lat,lon:c.lng,el:2400,n:''},tmTime())}catch(e){return null}}
@@ -4193,14 +4194,15 @@ function tmChip(){let c=$('tmChip');if(!TM.on){if(c)c.remove();return}
  const z=map.getZoom(),n=TM.vis.length,rated=TM.vis.filter(g=>TM.rate.has(g.rid)).length,lw=tmRegion();
  const lv=lw&&lw.max?'<span class="tmLv" style="background:'+TM_LVC[lw.max]+'">'+lw.max+'</span>':'';
  const txt=z<9?'reinzoomen für Touren':!n?'keine Skitouren hier':z<11?n+' Touren · näher ran zum Bewerten':n+' Touren'+(rated<Math.min(n,40)&&TM.busy?' · bewerte …':'');
- c.innerHTML='<span>🎒 <b>Touren</b> '+lv+' · <span class="m">'+txt+'</span></span><button class="btn" id="tmList" title="Liste &amp; Empfehlungen">☰</button><button class="btn" id="tmX" title="Tourengänger-Modus beenden">✕</button>';
- $('tmList').onclick=()=>tmBox(!TM.boxOn);$('tmX').onclick=()=>setTour(false)}
+ c.innerHTML='<span>🎒 <b>Touren</b> '+lv+' · <span class="m">'+txt+'</span></span><button class="btn" id="tmRtB" title="Route von A nach B berechnen">🧭</button><button class="btn" id="tmList" title="Liste &amp; Empfehlungen">☰</button><button class="btn" id="tmX" title="Tourengänger-Modus beenden">✕</button>';
+ $('tmList').onclick=()=>tmBox(!TM.boxOn);$('tmRtB').onclick=()=>tmRtBox(!TMR.open);$('tmX').onclick=()=>setTour(false)}
 // ---- Liste mit Empfehlung ----
 function tmRowHTML(g,r,i){const col=r?(r.R>=0?TM_COL[r.R]:'#9fb3c8'):'#55606e',D=r?TM_DIFF[r.diff]:null,sn=r&&r.sn;
  const l2=r?'<b style="color:'+col+'">Risiko '+(r.R>=0?TM_RISK[r.R]:'?')+'</b> · <span class="notr" style="color:'+D[1]+'">'+D[0]+'</span> <span class="m">('+r.sac[1]+', bis '+Math.round(TM.ter.get(g.rid).smax)+'°)</span>':'<span class="m">wird bewertet …</span>';
  const l3=r?(r.km.toFixed(1).replace('.',DEC)+' km · '+Math.round(r.hm).toLocaleString(LOC)+' Hm'+(sn&&sn.top!=null?' · ❄ '+sn.top+' cm oben'+(sn.n>=2?' · +'+sn.n+' cm/3 T':''):'')+(TM.ter.get(g.rid).traps.length?' · ⚠ '+TM.ter.get(g.rid).traps.length+' Falle'+(TM.ter.get(g.rid).traps.length>1?'n':''):'')):'';
  return '<div class="tmRow" data-rid="'+g.rid+'" role="button"><span class="tmBar" style="background:'+col+'"></span><span style="min-width:0;flex:1"><span class="tmN">'+(i===0&&r&&r.R>=0&&r.R<=1?'👍 ':'')+'<span class="notr">'+esc(g.n||(g.t==='t'?'Skitour ohne Namen':'Skiroute ohne Namen'))+'</span>'+(g.t==='r'?' <small class="m">Skiroute</small>':'')+'</span><span class="tmL">'+l2+'</span><span class="tmL m">'+l3+'</span></span></div>'}
 function tmBox(on){let b=$('tmBox');TM.boxOn=!!on;if(!on){if(b)b.style.display='none';return}
+ if(TMR.open){TMR.open=false;const rb=$('tmRtBox');if(rb)rb.style.display='none'}
  if(!b){b=document.createElement('div');b.id='tmBox';b.className='panel';document.body.appendChild(b)}b.style.display='block';
  const f=TM.f;let L=TM.vis.map(g=>({g,r:TM.rate.get(g.rid)}));if(f.d>=0)L=L.filter(x=>!x.r||x.r.diff===f.d);if(f.safe)L=L.filter(x=>!x.r||x.r.R<=1);
  const sk=x=>!x.r?1e9:f.sort==='new'?-(x.r.sn&&x.r.sn.n||0):f.sort==='short'?x.r.km:x.r.rec;L.sort((a,d)=>sk(a)-sk(d));
@@ -4222,7 +4224,7 @@ function tmClick(e){if(!map.getLayer('tm-case'))return false;const t=12,p=e.poin
  let best=null,bd=1e9;for(const f of F){const g=TM.G.get(f.properties.rid);if(!g)continue;for(const s of g.segs)for(const c of s){const q=map.project(c),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=g.rid}}}
  if(best==null)return false;const ll=e.lngLat;setTimeout(()=>tmSelect(best,false,ll),0);return true}
 // ---- Auswahl & Details ----
-function tmSelect(rid,fly,ll){const g=TM.G.get(rid);if(!g)return;TM.sel=rid;tmSegDraw();if(PHONE()&&typeof sheet==='function')try{sheet(false)}catch(e){}
+function tmSelect(rid,fly,ll){const g=tmG(rid);if(!g)return;TM.sel=rid;tmSegDraw();if(PHONE()&&typeof sheet==='function')try{sheet(false)}catch(e){}
  if(!TM.rate.has(rid)){TM.q.unshift(rid);tmRun(TM.gen)}
  const t=TM.ter.get(rid);const at=ll?[ll.lng,ll.lat]:t?[t.P[t.imax].lon,t.P[t.imax].lat]:g.segs[0][0];
  try{TM.pop&&TM.pop.remove()}catch(e){}TM.pop=new maplibregl.Popup({maxWidth:'320px',className:'tmPop'}).setLngLat(at).addTo(map);TM.pop.on('close',()=>{if(TM.sel===rid){TM.sel=null;tmSegDraw()}});
@@ -4230,8 +4232,8 @@ function tmSelect(rid,fly,ll){const g=TM.G.get(rid);if(!g)return;TM.sel=rid;tmSe
 function tmProfile(t,r){const P=t.P;if(P.length<3)return '';let d=0;const X=[];for(const p of P){d+=p.ds;X.push(d)}const W=290,Hh=74,z0=t.zmin,z1=Math.max(t.zmax,z0+50),sx=W/(d||1),sy=(Hh-14)/(z1-z0);
  let s='';for(let i=1;i<P.length;i++){if(P[i].s!==P[i-1].s||!isFinite(P[i].z)||!isFinite(P[i-1].z))continue;const c=r.cat[i];s+='<line x1="'+(X[i-1]*sx).toFixed(1)+'" y1="'+(Hh-4-(P[i-1].z-z0)*sy).toFixed(1)+'" x2="'+(X[i]*sx).toFixed(1)+'" y2="'+(Hh-4-(P[i].z-z0)*sy).toFixed(1)+'" stroke="'+(c>0?TM_COL[c]:c===0?'#9fd3a8':'#9fb3c8')+'" stroke-width="3" stroke-linecap="round"/>'}
  return '<svg viewBox="0 0 '+W+' '+Hh+'" width="100%" style="display:block;margin:6px 0 2px;background:rgba(255,255,255,.04);border-radius:6px">'+s+'<text x="3" y="11" fill="#9fb3c8" font-size="10">'+Math.round(t.zmax).toLocaleString(LOC)+' m</text><text x="3" y="'+(Hh-6)+'" fill="#9fb3c8" font-size="10">'+Math.round(t.zmin).toLocaleString(LOC)+' m</text><text x="'+(W-3)+'" y="'+(Hh-6)+'" fill="#9fb3c8" font-size="10" text-anchor="end">'+(d/1000).toFixed(1).replace('.',DEC)+' km</text></svg>'}
-function tmPopFill(){const rid=TM.sel,g=TM.G.get(rid);if(!g||!TM.pop)return;const t=TM.ter.get(rid),r=TM.rate.get(rid);
- const nm='<h3 class="notr" style="margin:0 0 2px">'+esc(g.n||(g.t==='t'?'Skitour ohne Namen':'Skiroute ohne Namen'))+'</h3><div class="m" style="font-size:12px">'+(g.t==='t'?'Skitour':'Skiroute (ungesichert, Freeride)')+' · OpenStreetMap</div>';
+function tmPopFill(){const rid=TM.sel,g=tmG(rid);if(!g||!TM.pop)return;const t=TM.ter.get(rid),r=TM.rate.get(rid);
+ const nm='<h3 class="notr" style="margin:0 0 2px">'+esc(g.n||(g.t==='t'?'Skitour ohne Namen':'Skiroute ohne Namen'))+'</h3><div class="m" style="font-size:12px">'+(g.t==='c'?'Automatisch berechnet · '+(g.opt?'bis '+g.opt.s+'° · '+(g.opt.av==='strict'?'Lawinen so gering wie möglich':'abgewogen')+(g.opt.snow?' · Schnee ≥ '+g.opt.snow+' cm':''):''):(g.t==='t'?'Skitour':'Skiroute (ungesichert, Freeride)')+' · OpenStreetMap')+'</div>'+(g.t==='c'?TM_WARN:'');
  if(!t||!r){TM.pop.setHTML('<div class="pp">'+nm+'<div class="m" style="margin:8px 0">Gelände, Lagebericht und Auslauf werden ausgewertet …</div></div>');return}
  const col=r.R>=0?TM_COL[r.R]:'#9fb3c8',w=r.worst,D=TM_DIFF[r.diff];
  let why='';if(w&&r.R>=0){const th=NEIG_CHK[w.L]||NEIG_CHK[3],act=w.a>=th[2]?'Verzicht':w.a>=th[1]?'besondere Vorsicht':w.a>=th[0]?'Vorsicht':'unkritisch';
@@ -4244,8 +4246,8 @@ function tmPopFill(){const rid=TM.sel,g=TM.G.get(rid);if(!g||!TM.pop)return;cons
   +'<div class="m" style="font-size:11.5px">Stufe '+(r.lvMin&&r.lvMin!==r.lvMax?r.lvMin+'–':'')+(r.lvMax||'?')+' entlang der Route · '+src+'</div><ul>'+why+'</ul></div>';
  const sm=Math.round(t.smax),dif='<div class="tmRisk" style="border-left-color:'+D[1]+'"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Schwierigkeit</b><b class="notr" style="font-size:17px">'+D[0]+'</b></div><div style="font-size:12.5px">SAC '+r.sac[1]+' ('+r.sac[2]+') – steilste 100 m an der Spur ~'+sm+'°'+(t.foot>=20?'<br><span class="m">dazu ~'+Math.round(t.foot/10)*10+' m Fels/über 55° (zu Fuß, Skidepot)</span>':'')+'</div></div>';
  const sn=r.sn,snow=sn&&sn.top!=null?'<div style="font-size:12.5px;margin:6px 0">❄️ Schneehöhe ~<b>'+sn.top+' cm</b> oben, ~'+(sn.bot??'?')+' cm unten'+(sn.n!=null?' · Neuschnee 3 Tage: <b>'+sn.n+' cm</b>':'')+(sn.T!=null?' · oben '+Math.round(sn.T)+' °C':'')+(sn.bot!=null&&sn.bot<15?'<br><span style="color:#ffb347">Unten wenig Schnee – evtl. tragen.</span>':'')+' <span class="m">(Modell)</span></div>':'';
- const stats='<div style="font-size:12.5px">↔ '+r.km.toFixed(1).replace('.',DEC)+' km · ↕ '+Math.round(r.hm).toLocaleString(LOC)+' Hm ('+Math.round(t.zmin).toLocaleString(LOC)+'–'+Math.round(t.zmax).toLocaleString(LOC)+' m)'+(g.t==='t'?' · ≈ '+(r.tup<1?Math.round(r.tup*60)+' min':r.tup.toFixed(1).replace('.',DEC)+' h')+' Aufstieg':'')+'</div>';
- let alt='';if(r.R>=2){const c=[(g.bb[0]+g.bb[2])/2,(g.bb[1]+g.bb[3])/2];const A=[...TM.G.values()].filter(x=>x.rid!==rid&&TM.rate.has(x.rid)&&TM.rate.get(x.rid).R>=0&&TM.rate.get(x.rid).R<r.R).map(x=>({x,d:rtHv(c,[(x.bb[0]+x.bb[2])/2,(x.bb[1]+x.bb[3])/2]),R:TM.rate.get(x.rid).R})).filter(o=>o.d<10000).sort((a,b)=>a.R-b.R||a.d-b.d)[0];
+ const stats='<div style="font-size:12.5px">↔ '+r.km.toFixed(1).replace('.',DEC)+' km · ↕ '+Math.round(r.hm).toLocaleString(LOC)+' Hm ('+Math.round(t.zmin).toLocaleString(LOC)+'–'+Math.round(t.zmax).toLocaleString(LOC)+' m)'+(g.t!=='r'?' · ≈ '+(r.tup<1?Math.round(r.tup*60)+' min':r.tup.toFixed(1).replace('.',DEC)+' h')+' Aufstieg':'')+'</div>';
+ let alt='';if(r.R>=2&&g.t!=='c'){const c=[(g.bb[0]+g.bb[2])/2,(g.bb[1]+g.bb[3])/2];const A=[...TM.G.values()].filter(x=>x.rid!==rid&&TM.rate.has(x.rid)&&TM.rate.get(x.rid).R>=0&&TM.rate.get(x.rid).R<r.R).map(x=>({x,d:rtHv(c,[(x.bb[0]+x.bb[2])/2,(x.bb[1]+x.bb[3])/2]),R:TM.rate.get(x.rid).R})).filter(o=>o.d<10000).sort((a,b)=>a.R-b.R||a.d-b.d)[0];
   if(A)alt='<button class="btn" id="tmAlt" style="width:100%;margin-top:6px" data-rid="'+A.x.rid+'">👍 Sicherere Tour in der Nähe: <span class="notr">'+esc(A.x.n||'ohne Namen')+'</span> ('+TM_RISK[A.R]+', '+(A.d/1000).toFixed(1).replace('.',DEC)+' km)</button>'}
  TM.pop.setHTML('<div class="pp">'+nm+risk+tmProfile(t,r)+dif+stats+snow+'<div id="tmWx" class="m" style="font-size:12px"></div>'+alt
   +(w&&w.c>=2?'<button class="btn" id="tmWorst" style="width:100%;margin-top:6px">🔍 Kritische Stelle zeigen</button>':'')
@@ -4261,6 +4263,125 @@ async function tmWx(g,t,r){const rid=g.rid,top=t.P[t.imax];const ti=S.loaded?S.t
   if(tp!=null)parts.push('🌡 '+Math.round(tp)+' °C');if(gu!=null)parts.push('💨 Böen '+Math.round(gu)+' km/h');if(parts.length)h+='<div style="margin:6px 0 0">Gipfel: '+parts.join(' · ')+'</div>'}
  try{const L=[];for(const s of g.segs)L.push(...s);const ex=await pisteExtra(L,pr,null);if(ex)h+=ex}catch(e){}
  if(TM.sel!==rid)return;TM.wxk=key;TM.wxh=h;const e=$('tmWx');if(e)e.innerHTML=h}
+
+// ---------- 🧭 Touren: Route von A nach B übers Gelände berechnen (Vorschlag, kein Ersatz für eigene Planung) ----------
+// Raster ~20 m über das Gebiet zwischen Start und Ziel. Je Zelle: Höhe, Steilheit, Hangrichtung (Mapterhorn),
+// Lawinen-Kategorie wie bei der Tourenbewertung (Lagebericht × Steilheit nach Grafischer Reduktionsmethode, Lawinen-Auslauf),
+// Schneehöhe aus dem Schneefeld. Kürzeste "Kosten"-Route mit A*: Strecke + Aufstieg, zu steil = gesperrt, Lawinenhänge teuer bzw. gesperrt,
+// zu wenig Schnee teurer, bekannte Skitouren (OSM) günstiger. Das Ergebnis wird danach wie jede Tour bewertet und angezeigt.
+const TMR={A:null,B:null,mk:{},pick:null,o:{s:35,av:'strict',snow:0,known:true},busy:false,msg:''};
+const TM_ACK='<h3>⚠️ Wichtig – bitte lesen</h3>'
+ +'<p><b>MetaSnow ist keine Empfehlungs- oder Beratungsplattform.</b> Der Tourengänger-Modus zeigt automatisch berechnete Modelle: Lawinenrisiko, Hangneigung, Auslaufzonen, Schnee, Schwierigkeit und vorgeschlagene Routen.</p>'
+ +'<p>Diese Daten können falsch, ungenau oder veraltet sein: Geländemodelle haben Fehler von mehreren Grad, der Lagebericht gilt für ganze Regionen und kann sich ändern, Schnee- und Wettermodelle irren sich, und die berechneten Routen hat kein Mensch geprüft. Sie können durch Lawinengelände, über Felsen, Gletscherspalten, Wechten oder durch gesperrte Gebiete führen.</p>'
+ +'<p><b>Verlass dich nicht auf diese Angaben, Bewertungen oder Routen.</b> Triff deine Entscheidungen selbst: offiziellen Lawinenlagebericht lesen, Tour sorgfältig planen, Verhältnisse vor Ort beurteilen und nur mit Ausbildung, Erfahrung und Notfallausrüstung (LVS-Gerät, Sonde, Schaufel) gehen – im Zweifel mit Bergführer.</p>'
+ +'<p>Die Nutzung erfolgt auf eigenes Risiko. Eine Haftung für Schäden aus der Nutzung ist ausgeschlossen, soweit gesetzlich zulässig.</p>';
+const TM_WARN='<div class="tmWarn">⚠️ Automatisch berechneter Vorschlag – von niemandem geprüft, keine Empfehlung. Nur als Hilfe für die eigene Planung; Lagebericht lesen und im Gelände selbst entscheiden.</div>';
+function tmAck(ok,no){const d=document.createElement('div');d.className='ackBg';
+ d.innerHTML='<div class="panel ack" role="dialog" aria-modal="true" style="max-height:86dvh;overflow:auto">'+TM_ACK+'<label class="chk" style="margin:10px 0"><input type="checkbox" id="tmAckC"> Ich habe das gelesen und verstanden.</label><div class="row"><button class="btn" data-i="0">Abbrechen</button><button class="btn on" data-i="1" id="tmAckOk" disabled style="opacity:.45">Weiter zum Tourengänger-Modus</button></div></div>';
+ document.body.appendChild(d);const c=d.querySelector('#tmAckC'),b=d.querySelector('#tmAckOk');c.onchange=()=>{b.disabled=!c.checked;b.style.opacity=c.checked?1:.45};
+ d.querySelectorAll('button[data-i]').forEach(x=>x.onclick=()=>{if(x.disabled)return;d.remove();(x.dataset.i==='1'?ok:no)()})}
+const tmG=rid=>TM.G.get(rid)||(TM.rt&&TM.rt.rid===rid?TM.rt:null);
+// ---- Bedienfeld ----
+function tmRtBox(on){let b=$('tmRtBox');TMR.open=!!on;if(!on){if(b)b.style.display='none';tmPick(null);return}
+ if(TM.boxOn)tmBox(false);if(!b){b=document.createElement('div');b.id='tmRtBox';b.className='panel';document.body.appendChild(b)}b.style.display='block';
+ const o=TMR.o,seg=(k,v,lab)=>'<button class="'+(o[k]===v?'on':'')+'" data-k="'+k+'" data-v="'+v+'">'+lab+'</button>';
+ const pt=(w,lab)=>{const p=TMR[w];return '<div class="row" style="gap:6px;margin:3px 0;align-items:center"><span class="tmPin">'+w+'</span><span style="flex:1;min-width:0;font-size:13px">'+(p?'<b>'+lab+'</b> <span class="m">'+p[1].toFixed(4)+', '+p[0].toFixed(4)+'</span>':'<span class="m">'+lab+' noch nicht gesetzt</span>')+'</span><button class="btn'+(TMR.pick===w?' on':'')+'" data-pick="'+w+'" style="min-height:30px;padding:2px 9px">📍 Auf Karte</button>'+(w==='A'?'<button class="btn" id="tmrMe" style="min-height:30px;padding:2px 9px" title="Mein Standort">◎</button>':'')+'</div>'};
+ b.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><b style="font:700 19px \'Barlow Condensed\'">🧭 Route berechnen</b><button class="btn" id="tmRtX" style="min-height:30px">✕</button></div>'
+  +TM_WARN+pt('A','Start')+pt('B','Ziel')
+  +'<label class="t" style="margin:8px 0 2px">Höchstens so steil (Schwierigkeit)</label><div class="seg tmSeg">'+seg('s',30,'Leicht ≤30°')+seg('s',35,'Mittel ≤35°')+seg('s',40,'Schwierig ≤40°')+'</div>'
+  +'<label class="t" style="margin:8px 0 2px">Lawinengefahr</label><div class="seg tmSeg">'+seg('av','strict','So gering wie möglich')+seg('av','normal','Abwägen')+'</div>'
+  +'<label class="t" style="margin:8px 0 2px">Schnee mindestens</label><div class="seg tmSeg">'+seg('snow',0,'egal')+seg('snow',20,'20 cm')+seg('snow',50,'50 cm')+'</div>'
+  +'<label class="chk" style="margin:6px 0"><input type="checkbox" id="tmrKnown"'+(o.known?' checked':'')+'> Bekannte Skitouren bevorzugen (OpenStreetMap)</label>'
+  +'<button class="btn on" id="tmrGo" style="width:100%;margin-top:4px"'+(TMR.A&&TMR.B&&!TMR.busy?'':' disabled')+'>'+(TMR.busy?'Rechne …':'🧭 Route berechnen')+'</button>'
+  +(TMR.msg?'<div class="m" style="font-size:12.5px;margin-top:6px">'+TMR.msg+'</div>':'')
+  +'<div class="m" style="font-size:11.5px;margin-top:8px">Gesucht wird der Weg mit den wenigsten steilen Lawinenhängen nach Lagebericht (Grafische Reduktionsmethode) und Auslaufzonen, ohne Hänge über der gewählten Steilheit, möglichst mit genug Schnee. Gletscher, Spalten, Wechten, Wald, Gewässer und Sperrgebiete kennt die Berechnung nicht.</div>';
+ $('tmRtX').onclick=()=>tmRtBox(false);
+ b.querySelectorAll('.tmSeg button').forEach(x=>x.onclick=()=>{const k=x.dataset.k;o[k]=k==='av'?x.dataset.v:+x.dataset.v;tmRtBox(true)});
+ b.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>tmPick(TMR.pick===x.dataset.pick?null:x.dataset.pick));
+ $('tmrKnown').onchange=e=>{o.known=e.target.checked};
+ $('tmrMe').onclick=()=>{if(ME.fix){tmSetPt('A',[ME.fix.lon,ME.fix.lat])}else msg('📍 Erst unten rechts auf 📍 tippen, damit dein Standort bekannt ist.',4000)};
+ $('tmrGo').onclick=()=>{if(TMR.A&&TMR.B&&!TMR.busy)tmRoute()}}
+function tmPick(w){TMR.pick=w;map.getCanvas().style.cursor=w?'crosshair':'';if(w){msg('Tippe auf der Karte den '+(w==='A'?'Startpunkt':'Zielpunkt')+'.',4000);if(PHONE()){const b=$('tmRtBox');if(b)b.style.display='none'}}}
+function tmSetPt(w,ll){TMR[w]=ll;let m=TMR.mk[w];if(!m){const el=document.createElement('div');el.className='tmPinMk';el.dataset.l=w;m=TMR.mk[w]=new maplibregl.Marker({element:el,anchor:'bottom'})}
+ m.setLngLat(ll).addTo(map);TMR.pick=null;map.getCanvas().style.cursor='';if(w==='A'&&!TMR.B)TMR.pick='B';tmRtBox(true);if(TMR.pick)tmPick('B')}
+function tmPickAt(ll){if(!TMR.pick)return false;tmSetPt(TMR.pick,[ll.lng,ll.lat]);return true}
+function tmRtClear(){for(const w of ['A','B'])if(TMR.mk[w])TMR.mk[w].remove();TMR.A=TMR.B=null;TM.rt=null;const s=map.getSource('tmrt');if(s)s.setData({type:'FeatureCollection',features:[]})}
+// ---- Berechnung ----
+async function tmRoute(){const A=TMR.A,B=TMR.B,o=TMR.o,dist=rtHv(A,B);if(dist>15000){TMR.msg='Start und Ziel liegen '+(dist/1000).toFixed(1).replace('.',DEC)+' km auseinander – bitte höchstens 15 km.';tmRtBox(true);return}
+ TMR.busy=true;TMR.msg='Lade Gelände, Lawinen-Auslauf und Lagebericht …';tmRtBox(true);
+ try{await lawLoad();const r=await tmRouteCalc(A,B,o);
+  if(!r){TMR.msg='<b>Keine Route mit diesen Einstellungen gefunden.</b> Vielleicht lässt das Gelände hier keinen Weg ohne steile Lawinenhänge zu. Höhere Schwierigkeit oder „Abwägen“ erlaubt mehr – aber prüfe dann selbst besonders genau.'}
+  else{const g={rid:-1,t:'c',n:'Berechnete Route',segs:[r.co],ids:[],bb:[180,90,-180,-90],len:0,sig:'c'+Date.now()};for(const p of r.co){g.bb[0]=Math.min(g.bb[0],p[0]);g.bb[1]=Math.min(g.bb[1],p[1]);g.bb[2]=Math.max(g.bb[2],p[0]);g.bb[3]=Math.max(g.bb[3],p[1])}
+   for(let i=1;i<r.co.length;i++)g.len+=rtHv(r.co[i-1],r.co[i]);g.opt=Object.assign({},o);g.blocked=r.blocked;TM.rt=g;TM.ter.delete(-1);
+   TMR.msg='Route gefunden – Bewertung wird berechnet …';tmRtBox(true);const ter=await tmTerrain(g);if(ter)tmRate(g,ter);tmRtDraw();TMR.msg='';
+   if(PHONE())tmRtBox(false);else tmRtBox(true);tmSelect(-1,true)}}
+ catch(e){console.warn('Tourroute',e);TMR.msg='Berechnung fehlgeschlagen ('+esc(e.message||e)+').'}
+ TMR.busy=false;if(TMR.open)tmRtBox(true)}
+async function tmRouteCalc(A,B,o){const lat0=(A[1]+B[1])/2,mx=111320*Math.cos(lat0*Math.PI/180),my=110540,dist=rtHv(A,B),pad=Math.max(1500,dist*.35);
+ let w0=Math.min(A[0],B[0])-pad/mx,w1=Math.max(A[0],B[0])+pad/mx,s0=Math.min(A[1],B[1])-pad/my,s1=Math.max(A[1],B[1])+pad/my;
+ let CS=20;const Wm=(w1-w0)*mx,Hm=(s1-s0)*my;while((Wm/CS)*(Hm/CS)>360000)CS+=5;const W=Math.ceil(Wm/CS),H=Math.ceil(Hm/CS),N=W*H;
+ const LON=i=>w0+(i+.5)*CS/mx,LAT=j=>s1-(j+.5)*CS/my;
+ // Höhenmodell Zoom 13
+ const [xa,ya]=tmXY(w0,s1,13),[xb,yb]=tmXY(w1,s0,13),need=[];for(let x=Math.floor(xa);x<=Math.floor(xb);x++)for(let y=Math.floor(ya);y<=Math.floor(yb);y++)need.push(x+'/'+y);
+ if(need.length>40)return null;
+ const T=await tmPool(need,async k=>{const [x,y]=k.split('/').map(Number);let t=await mthTile(13,x,y);if(!t){const a=await terTile(13,x,y);if(a)t={e:a,N:256}}return t},4);
+ const RO=await tmPool(need,async k=>{const [x,y]=k.split('/').map(Number);const r=await fetch(AUSL_SRV.replace('{z}',13).replace('{x}',x).replace('{y}',y));if(!r.ok)return null;
+  const im=await createImageBitmap(await r.blob());if(im.width<8)return null;const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);return {d:cx.getImageData(0,0,im.width,im.height).data,N:im.width}},4);
+ TMR.msg='Suche den Weg …';tmRtBox(true);await new Promise(r=>setTimeout(r,30));
+ const E=new Float32Array(N);for(let j=0;j<H;j++){const la=LAT(j);for(let i=0;i<W;i++){const lo=LON(i),[x,y]=tmXY(lo,la,13),tx=Math.floor(x),ty=Math.floor(y),t=T.get(tx+'/'+ty);if(!t){E[j*W+i]=NaN;continue}
+  const n=t.N,u=Math.max(0,Math.min(n-1.001,(x-tx)*n-.5)),v=Math.max(0,Math.min(n-1.001,(y-ty)*n-.5)),ii=Math.floor(u),jj=Math.floor(v),fu=u-ii,fv=v-jj,e=t.e;
+  E[j*W+i]=(e[jj*n+ii]*(1-fu)+e[jj*n+ii+1]*fu)*(1-fv)+(e[(jj+1)*n+ii]*(1-fu)+e[(jj+1)*n+ii+1]*fu)*fv}}
+ const Ez=(i,j)=>E[(j<0?0:j>=H?H-1:j)*W+(i<0?0:i>=W?W-1:i)];
+ const SL=new Float32Array(N),K=new Uint8Array(N);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const a=Ez(i-1,j-1),b=Ez(i,j-1),c=Ez(i+1,j-1),d=Ez(i-1,j),f=Ez(i+1,j),g=Ez(i-1,j+1),h=Ez(i,j+1),k=Ez(i+1,j+1);
+  const gx=((c+2*f+k)-(a+2*d+g))/(8*CS),gy=((g+2*h+k)-(a+2*b+c))/(8*CS),p=j*W+i;if(!isFinite(gx)||!isFinite(gy)){SL[p]=90;continue}SL[p]=Math.atan(Math.hypot(gx,gy))*180/Math.PI;K[p]=Math.round((((Math.atan2(-gx,gy)*180/Math.PI)+360)%360)/45)%8}
+ // Lawinen-Kategorie je Zelle (steilste Zelle im 3×3-Umfeld, ~60 m), Auslauf, Schnee
+ const ms=tmTime(),memo=new Map(),CAT=new Int8Array(N),SN=new Float32Array(N),Bv=tmBV();let reg=-1;
+ const roAt=(lon,lat)=>{const [x,y]=tmXY(lon,lat,13),tx=Math.floor(x),ty=Math.floor(y),t=RO.get(tx+'/'+ty);if(!t)return 0;const n=t.N,i0=Math.floor((x-tx)*n),j0=Math.floor((y-ty)*n);let m=0;
+  for(let jj=Math.max(0,j0-1);jj<=Math.min(n-1,j0+1);jj++)for(let ii=Math.max(0,i0-1);ii<=Math.min(n-1,i0+1);ii++){const q=(jj*n+ii)*4;if(t.d[q+3]<20)continue;const r=t.d[q],c=r<=45?3:r<=90?2:1;if(c>m)m=c}return m};
+ for(let j=0;j<H;j++){const la=LAT(j);for(let i=0;i<W;i++){const p=j*W+i,lo=LON(i);if(i%10===0)reg=lawReg(la,lo);const z=isFinite(E[p])?E[p]:2000;
+  let a=0,kk=K[p];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const q=jj*W+ii;if(SL[q]>a&&SL[q]<=55){a=SL[q];kk=K[q]}}
+  let L=0;if(reg>=0){const mk=reg+'|'+Math.round(z/50)+'|'+kk;L=memo.get(mk);if(L===undefined){L=lawPix(reg,z,kk,ms)||0;memo.set(mk,L)}}
+  if(!L){const mk='m|'+Math.round(z/100);let av=memo.get(mk);if(av===undefined){try{av=avaAt(lat0,(A[0]+B[0])/2,Math.round(z/100)*100,ms)}catch(e){av=null}memo.set(mk,av)}L=av&&av.lv?av.lv[kk]||3:3}
+  const th=NEIG_CHK[L]||NEIG_CHK[3];let c=a>=th[2]?3:a>=th[1]?2:a>=th[0]?1:0;const ro=roAt(lo,la);
+  if(ro){if(L>=4)c=Math.max(c,ro>=2?3:2);else if(L===3)c=Math.max(c,ro>=2?2:1);else if(L===2&&ro===3)c=Math.max(c,1)}CAT[p]=c;
+  SN[p]=Bv.d?(tmSnowAt(Bv.d,lo,la,z)??0):999}}
+ // bekannte Skitouren als Raster
+ const KN=new Uint8Array(N);if(o.known)for(const g of TM.G.values()){if(g.t!=='t'||g.bb[2]<w0||g.bb[0]>w1||g.bb[3]<s0||g.bb[1]>s1)continue;for(const s of g.segs)for(let q=1;q<s.length;q++){const a=s[q-1],b=s[q],n=Math.max(1,Math.ceil(rtHv(a,b)/(CS/2)));
+  for(let t=0;t<=n;t++){const lo=a[0]+(b[0]-a[0])*t/n,la=a[1]+(b[1]-a[1])*t/n,i=Math.floor((lo-w0)*mx/CS),j=Math.floor((s1-la)*my/CS);for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<W&&jj<H)KN[jj*W+ii]=1}}}}
+ // Kosten je Zelle (Faktor auf die Strecke); Infinity = gesperrt
+ const F=new Float32Array(N),strict=o.av==='strict',ia=Math.floor((A[0]-w0)*mx/CS),ja=Math.floor((s1-A[1])*my/CS),ib=Math.floor((B[0]-w0)*mx/CS),jb=Math.floor((s1-B[1])*my/CS);
+ const near=(p,i0,j0)=>{const i=p%W,j=(p-i)/W;return Math.abs(i-i0)<=3&&Math.abs(j-j0)<=3};
+ let blocked=0;for(let p=0;p<N;p++){let f=1;const s=SL[p],c=CAT[p];
+  if(!isFinite(E[p])||s>o.s){f=Infinity}else{f*=1+Math.max(0,s-20)/25;
+   f*=strict?[1,3,14,Infinity][c]:[1,1.8,5,30][c];if(SN[p]<o.snow)f*=3;if(KN[p])f*=.7}
+  if(!isFinite(f)&&(near(p,ia,ja)||near(p,ib,jb)))f=40;if(!isFinite(f))blocked++;F[p]=f}
+ // A* (8 Nachbarn), Aufstieg kostet zusätzlich (1 Hm ≈ 7 m Strecke), Abfahrt leicht
+ const sI=Math.max(0,Math.min(W-1,ia)),sJ=Math.max(0,Math.min(H-1,ja)),gI=Math.max(0,Math.min(W-1,ib)),gJ=Math.max(0,Math.min(H-1,jb)),S0=sJ*W+sI,G0=gJ*W+gI;
+ const Gc=new Float32Array(N).fill(Infinity),P=new Int32Array(N).fill(-1),done=new Uint8Array(N);
+ const hp=[],hk=[];const push=(n,k)=>{hp.push(n);hk.push(k);let c=hp.length-1;while(c>0){const q=(c-1)>>1;if(hk[q]<=hk[c])break;[hp[q],hp[c]]=[hp[c],hp[q]];[hk[q],hk[c]]=[hk[c],hk[q]];c=q}};
+ const pop=()=>{const n=hp[0],ln=hp.length-1;hp[0]=hp[ln];hk[0]=hk[ln];hp.pop();hk.pop();let c=0;for(;;){const l=2*c+1,r=l+1;let m=c;if(l<hp.length&&hk[l]<hk[m])m=l;if(r<hp.length&&hk[r]<hk[m])m=r;if(m===c)break;[hp[m],hp[c]]=[hp[c],hp[m]];[hk[m],hk[c]]=[hk[c],hk[m]];c=m}return n};
+ const hh=p=>{const i=p%W,j=(p-i)/W;return Math.hypot(i-gI,j-gJ)*CS*.7};
+ const D8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+ Gc[S0]=0;push(S0,hh(S0));let it=0;
+ while(hp.length){const p=pop();if(done[p])continue;done[p]=1;if(p===G0)break;if(++it%40000===0)await new Promise(r=>setTimeout(r,0));const i=p%W,j=(p-i)/W;
+  for(const [di,dj,dd] of D8){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const q=jj*W+ii;if(done[q]||!isFinite(F[q]))continue;
+   const dz=E[q]-E[p],c=Gc[p]+dd*CS*(F[p]+F[q])/2+(dz>0?dz*7:-dz*.5);if(c<Gc[q]){Gc[q]=c;P[q]=p;push(q,c+hh(q))}}}
+ if(!done[G0])return null;
+ const path=[];for(let p=G0;p>=0;p=P[p]){const i=p%W,j=(p-i)/W;path.push([LON(i),LAT(j)]);if(p===S0)break}path.reverse();path[0]=A.slice();path[path.length-1]=B.slice();
+ // Glätten: Douglas-Peucker (~8 m)
+ const dp=(pts,eps)=>{if(pts.length<3)return pts;const [a,b]=[pts[0],pts[pts.length-1]];let dm=0,ix=0;const ax=a[0]*mx,ay=a[1]*my,bx=b[0]*mx,by=b[1]*my,L=Math.hypot(bx-ax,by-ay)||1;
+  for(let k=1;k<pts.length-1;k++){const px=pts[k][0]*mx,py=pts[k][1]*my,d=Math.abs((bx-ax)*(ay-py)-(ax-px)*(by-ay))/L;if(d>dm){dm=d;ix=k}}
+  return dm>eps?dp(pts.slice(0,ix+1),eps).slice(0,-1).concat(dp(pts.slice(ix),eps)):[a,b]};
+ const co=dp(path,8).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);return {co,blocked:blocked/N}}
+// ---- Darstellung der berechneten Route ----
+function tmRtDraw(){if(!map.getSource('tmrt')){map.addSource('tmrt',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'tmrt-case',type:'line',source:'tmrt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,7,15,13]}});
+  map.addLayer({id:'tmrt',type:'line',source:'tmrt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],0,TM_COL[0],1,TM_COL[1],2,TM_COL[2],3,TM_COL[3],'#9fb3c8'],'line-width':['interpolate',['linear'],['zoom'],10,4,15,8]}});
+  for(const L of ['tmrt','tmrt-case'])map.on('click',L,()=>{if(TM.on&&TM.rt&&!TMR.pick)setTimeout(()=>tmSelect(-1,false),0)})}
+ const g=TM.rt,t=g&&TM.ter.get(-1),r=g&&TM.rate.get(-1),F=[];
+ if(g&&t&&r){let cur=null;t.P.forEach((p,i)=>{const c=r.cat[i];if(cur&&cur.c!==c){cur.co.push([p.lon,p.lat]);F.push({type:'Feature',properties:{c:cur.c},geometry:{type:'LineString',coordinates:cur.co}});cur=null}if(!cur)cur={c,co:[]};cur.co.push([p.lon,p.lat])});if(cur&&cur.co.length>1)F.push({type:'Feature',properties:{c:cur.c},geometry:{type:'LineString',coordinates:cur.co}})}
+ else if(g)F.push({type:'Feature',properties:{c:-1},geometry:{type:'LineString',coordinates:g.segs[0]}});
+ map.getSource('tmrt').setData({type:'FeatureCollection',features:F});for(const id of ['tmrt','tmrt-case'])TM.slp(id,'visibility',TM.on?'visible':'none')}
 
 // ---------- Sonne & Schatten auf den Pisten (zur gewählten Zeit, bei klarem Himmel) ----------
 const SUN={gen:0,key:''};
@@ -5419,6 +5540,7 @@ function pisteAt(pt){const tol=matchMedia('(pointer:coarse)').matches?18:9;if(ma
   for(const line of c)for(let i=1;i<line.length;i++){const a=map.project(line[i-1]),b=map.project(line[i]);const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy;let t=L?((pt.x-a.x)*dx+(pt.y-a.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));
    const d=Math.hypot(a.x+t*dx-pt.x,a.y+t*dy-pt.y)+(f.properties.k==='l'?2:0);if(d<bd){bd=d;best=f}}}return best}
 map.on('click',e=>{if(RT.pick||(typeof lpOpened!=='undefined'&&Date.now()-lpOpened<700))return;
+ if(S.tm&&TMR.pick&&tmPickAt(e.lngLat))return;
  if(S.tm&&tmClick(e))return;
  if(map.queryRenderedFeatures(e.point,{layers:['cols','dots','glow'].filter(l=>map.getLayer(l))}).length)return;
  {const h=hutAt(e.point);if(h!=null){hutPopup(h);return}}
