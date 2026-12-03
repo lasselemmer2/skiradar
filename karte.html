@@ -4353,11 +4353,15 @@ function tmGear(g,t){const P=t.P,n=P.length;if(n<3)return null;const cum=new Flo
    if(la<8||lb<8)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))*180/Math.PI;if(ang<110)continue;
    let bi=0,bd=1e18;for(let i=0;i<n;i++){const d=(P[i].lon-co[k][0])**2+(P[i].lat-co[k][1])**2;if(d<bd){bd=d;bi=i}}if(up[bi]&&(P[bi].a0||0)>=18)kt.push({lon:co[k][0],lat:co[k][1],z:P[bi].z,i:bi})}}
  for(const s of sec)if(s.c===1){const nk=kt.filter(q=>q.i>=s.i0-3&&q.i<=s.i1+3).length;s.nk=nk||Math.max(1,Math.round((s.zhi-s.zlo)/12))}
+ const Z=[];for(const s of sec){const kind=s.c===1?'k':s.c===5?'g':'f',last=Z.length?Z[Z.length-1]:null;
+  if(last&&last.kind===kind&&P[last.i1].s===P[s.i0].s&&cum[s.i0]-cum[last.i1]<(kind==='k'?150:100)){last.i1=s.i1;last.cmax=Math.max(last.cmax,s.c);last.L[s.c]+=s.len;last.nk+=s.nk||0;last.zlo=Math.min(last.zlo,s.zlo);last.zhi=Math.max(last.zhi,s.zhi);last.amin=Math.min(last.amin,s.amin);last.amax=Math.max(last.amax,s.amax)}
+  else{const L=[0,0,0,0,0,0];L[s.c]=s.len;Z.push({kind,i0:s.i0,i1:s.i1,d0:s.d0,cmax:s.c,L,nk:s.nk||0,zlo:s.zlo,zhi:s.zhi,amin:s.amin,amax:s.amax})}}
+ for(const z of Z)z.len=cum[z.i1]-cum[z.i0]+P[z.i0].ds;
  const L=[0,0,0,0,0,0];for(const s of sec)L[s.c]+=s.len;const nK=sec.filter(s=>s.c===1).reduce((a,s)=>a+s.nk,0)+(kt.length&&!sec.some(s=>s.c===1)?kt.length:0);
- const max=L[4]>=30?4:L[3]>=30?3:L[2]>=30?2:0;return {c,sec,kt,L,nK,max,up:up.some(x=>x)}}
+ const max=L[4]>=30?4:L[3]>=30?3:L[2]>=30?2:0;return {c,sec,Z,kt,L,nK,max,up:up.some(x=>x)}}
 // Gletscherflächen aus der Grundkarte (OpenMapTiles „landcover/ice“); nur wenn die Kacheln an der Tour geladen sind
 function tmGlacier(g,t){if(t.gl!==undefined)return false;if(!map.getSource('omt')||map.getZoom()<10)return false;const b=map.getBounds();
- if(!(b.contains([g.bb[0],g.bb[1]])&&b.contains([g.bb[2],g.bb[3]])))return false;if(!map.isSourceLoaded('omt'))return false;
+ const pw=(b.getEast()-b.getWest())*.15,ph=(b.getNorth()-b.getSouth())*.15;if(g.bb[0]<b.getWest()-pw||g.bb[2]>b.getEast()+pw||g.bb[1]<b.getSouth()-ph||g.bb[3]>b.getNorth()+ph)return false;if(!map.isSourceLoaded('omt'))return false;
  let F=[];try{F=map.querySourceFeatures('omt',{sourceLayer:'landcover',filter:['==',['get','class'],'ice']})}catch(e){return false}
  const rings=[];for(const f of F){const gm=f.geometry,polys=gm.type==='Polygon'?[gm.coordinates]:gm.type==='MultiPolygon'?gm.coordinates:[];
   for(const pl of polys){const r0=pl[0];let x0=180,x1=-180,y0=90,y1=-90;for(const p of r0){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
@@ -4367,13 +4371,13 @@ function tmGlacier(g,t){if(t.gl!==undefined)return false;if(!map.getSource('omt'
  if(!t.gl.some(x=>x))t.gl=null;return true}
 function tmGearHTML(g,t,G){if(!G)return '';const fm=v=>Math.round(v).toLocaleString(LOC),L10=v=>Math.max(10,Math.round(v/10)*10),li=[],gear=new Set(['LVS-Gerät, Sonde, Schaufel']);
  if(G.up&&g.t!=='r')gear.add('Felle');
- for(const s of G.sec){const T=TM_GEAR[s.c],at=s.zhi-s.zlo>40?fm(s.zlo)+'–'+fm(s.zhi)+' m':'bei '+fm((s.zlo+s.zhi)/2)+' m',ang=s.c<5?' · '+Math.round(s.amin)+'–'+Math.round(s.amax)+'°':'';
-  let txt;if(s.c===1){txt='<b>~'+s.nk+' Spitzkehren</b> '+at+ang;if(s.amax>=28)gear.add('Harscheisen (bei hartem Schnee)')}
-  else if(s.c===2){txt='<b>~'+L10(s.len)+' m Ski tragen / zu Fuß</b> '+at+ang;gear.add('Rucksack mit Skibefestigung')}
-  else if(s.c===3){txt='<b>~'+L10(s.len)+' m Pickel &amp; Steigeisen</b> '+at+ang;gear.add('Pickel');gear.add('Steigeisen');gear.add('Helm')}
-  else if(s.c===4){txt='<b>~'+L10(s.len)+' m Fels / Kletterstelle</b> '+at+ang;gear.add('Helm');gear.add('Seil, Gurt, ggf. Abseilmaterial')}
-  else{txt='<b>~'+L10(s.len)+' m Gletscher</b> '+at;gear.add('Seil, Gurt, Spaltenbergung (Prusik, Eisschraube)')}
-  li.push('<li><span style="color:'+T.c+'">'+T.e+'</span> '+txt+'</li>')}
+ for(const z of [...G.Z].sort((a,b)=>a.zlo-b.zlo)){const at=z.zhi-z.zlo>40?fm(z.zlo)+'–'+fm(z.zhi)+' m':'bei '+fm((z.zlo+z.zhi)/2)+' m',ang=Math.round(z.amin)+'–'+Math.round(z.amax)+'°';let txt,ic;
+  if(z.kind==='k'){ic=TM_GEAR[1];txt='<b>~'+z.nk+' Spitzkehren</b> '+at+' · Hang '+ang;if(z.amax>=28)gear.add('Harscheisen (bei hartem Schnee)')}
+  else if(z.kind==='g'){ic=TM_GEAR[5];txt='<b>~'+L10(z.len)+' m über Gletscher</b> '+at;gear.add('Seil, Gurt, Spaltenbergung (Prusik, Eisschraube)')}
+  else{ic=TM_GEAR[z.cmax];const parts=[];if(z.L[4]>=10)parts.push('~'+L10(z.L[4])+' m Fels/Kletterstelle');if(z.L[3]>=10)parts.push('~'+L10(z.L[3])+' m mit Pickel &amp; Steigeisen');
+   txt='<b>~'+L10(z.len)+' m zu Fuß, Ski am Rucksack</b> '+at+' · '+ang+(parts.length?'<br><span style="margin-left:1.4em">davon '+parts.join(', ')+'</span>':'');
+   gear.add('Rucksack mit Skibefestigung');if(z.cmax>=3){gear.add('Pickel');gear.add('Steigeisen');gear.add('Helm')}if(z.cmax>=4)gear.add('Seil, Gurt, ggf. Abseilmaterial')}
+  li.push('<li><span style="color:'+ic.c+'">'+(z.kind==='f'?[...new Set([2,z.cmax])].map(c=>TM_GEAR[c].e).join(''):ic.e)+'</span> '+txt+'</li>')}
  const kt=G.kt.length&&!G.sec.some(s=>s.c===1)?'<li>↩ <b>'+G.kt.length+' Spitzkehren</b> in der Route (weiße Punkte)</li>':'';
  const none=!li.length&&!kt?'<li>Keine Spitzkehren-, Tragen- oder Pickel-Abschnitte erkannt – durchgehend mit Fellen begehbar (laut Höhenmodell).</li>':'';
  const gl=t.gl===undefined?'<div class="m" style="font-size:11px">Gletscher: wird geprüft, sobald die Karte an der Tour geladen ist.</div>':'';
@@ -4398,17 +4402,17 @@ function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(T
  for(const s of G.sec){const co=P.slice(s.i0,s.i1+1).map(p=>[p.lon,p.lat]);if(s.i1+1<P.length&&P[s.i1+1].s===P[s.i1].s)co.push([P[s.i1+1].lon,P[s.i1+1].lat]);
   if(s.c===1){if(!G.kt.length){const z=tmZigzag(P,s.i0,Math.min(P.length-1,s.i1+1));if(z)F.push({type:'Feature',properties:{k:'z'},geometry:{type:'LineString',coordinates:z}})}}
   else if(co.length>1)F.push({type:'Feature',properties:{k:'s',c:s.c},geometry:{type:'LineString',coordinates:co}});
-  if(s.len>=20||s.c===1){const p0=P[s.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]);
-   // nahe beieinander liegende Abschnitte (entlang der Spur oder Luftlinie) teilen sich ein Schild; gleiche Art wird addiert
-   let cl=CL.find(q=>Math.abs(s.d0-q.d)<300||rtHv(q.ll,[p0.lon,p0.lat])<Math.max(250,ext*.12));if(!cl){cl={d:s.d0,ll:[p0.lon,p0.lat],it:new Map()};CL.push(cl)}
-   const o=cl.it.get(s.c)||{len:0,nk:0};o.len+=s.len;o.nk+=s.nk||0;cl.it.set(s.c,o)}}
+ }
+ for(const z of G.Z){if(z.kind!=='k'&&z.len<20)continue;const p0=P[z.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]);
+  let cl=CL.find(q=>Math.abs(z.d0-q.d)<300||rtHv(q.ll,[p0.lon,p0.lat])<Math.max(250,ext*.12));if(!cl){cl={d:z.d0,ll:[p0.lon,p0.lat],it:new Map()};CL.push(cl)}
+  const k=z.kind==='k'?1:z.kind==='g'?5:z.cmax,o=cl.it.get(k)||{len:0,nk:0};o.len+=z.len;o.nk+=z.nk;cl.it.set(k,o)}
  for(const cl of CL){const el=document.createElement('div');el.className='tmGearMk';
-  el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+TM_GEAR[c].e+'</span>'+(c===1?'~'+o.nk:Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
+  el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+(c>=2&&c<=4?TM_GEAR[2].e+(c>2?TM_GEAR[c].e:''):TM_GEAR[c].e)+'</span>'+(c===1?'~'+o.nk:Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
   TM.gearMk.push(new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat(cl.ll).addTo(map))}
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
  map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
 // Gletscher erst prüfen, wenn die Karte an der Tour fertig geladen ist
-function tmGlacierSoon(){const rid=TM.sel;map.once('idle',()=>{TM.glW=null;if(!TM.on||TM.sel!==rid)return;const g=tmG(rid),t=g&&TM.ter.get(rid);if(!t)return;if(tmGlacier(g,t)){tmPopFill();tmGearDraw()}})}
+function tmGlacierSoon(n=0){const rid=TM.sel;map.once('idle',()=>{if(!TM.on||TM.sel!==rid){TM.glW=null;return}const g=tmG(rid),t=g&&TM.ter.get(rid);if(!t){TM.glW=null;return}if(tmGlacier(g,t)){TM.glW=null;tmPopFill();tmGearDraw()}else if(n<8)map.once('moveend',()=>tmGlacierSoon(n+1));else TM.glW=null})}
 function tmProfile(t,r){const P=t.P;if(P.length<3)return '';let d=0;const X=[];for(const p of P){d+=p.ds;X.push(d)}const W=290,Hh=74,z0=t.zmin,z1=Math.max(t.zmax,z0+50),sx=W/(d||1),sy=(Hh-14)/(z1-z0);
  let s='';for(let i=1;i<P.length;i++){if(P[i].s!==P[i-1].s||!isFinite(P[i].z)||!isFinite(P[i-1].z))continue;const c=r.cat[i];s+='<line x1="'+(X[i-1]*sx).toFixed(1)+'" y1="'+(Hh-4-(P[i-1].z-z0)*sy).toFixed(1)+'" x2="'+(X[i]*sx).toFixed(1)+'" y2="'+(Hh-4-(P[i].z-z0)*sy).toFixed(1)+'" stroke="'+(c>0?TM_COL[c]:c===0?'#9fd3a8':'#9fb3c8')+'" stroke-width="3" stroke-linecap="round"/>'}
  if(r.gear)for(const q of r.gear.sec){const x0=X[q.i0]*sx,x1=Math.max(x0+2,X[q.i1]*sx);s+='<rect x="'+x0.toFixed(1)+'" y="1" width="'+(x1-x0).toFixed(1)+'" height="5" rx="2" fill="'+TM_GEAR[q.c].c+'" opacity=".9"/>'}
