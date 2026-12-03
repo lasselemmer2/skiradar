@@ -4010,7 +4010,7 @@ function auslIcon(t){const N=64,cv=document.createElement('canvas');cv.width=cv.
 function auslLayer(){if(map.getSource('ausl'))return;
  map.addSource('ausl',{type:'raster',tiles:[AUSL_SRV],tileSize:256,minzoom:7,maxzoom:14,attribution:'Lawinen-Auslauf: MetaSnow (AvaFrame com4FlowPy, Mapterhorn, ESA WorldCover)'});
  const before=map.getLayer('neig')?'neig':(map.getLayer('pistes-case')?'pistes-case':undefined);
- map.addLayer({id:'ausl',type:'raster',source:'ausl',minzoom:7,layout:{visibility:'none'},paint:{'raster-opacity':.85,'raster-resampling':'linear','raster-fade-duration':0}},before);
+ map.addLayer({id:'ausl',type:'raster',source:'ausl',minzoom:7,layout:{visibility:'none'},paint:{'raster-opacity':['interpolate',['linear'],['zoom'],7,.3,9,.55,11,.85],'raster-resampling':'linear','raster-fade-duration':0}},before);
  for(const t of 'vab')try{if(!map.hasImage('afx-'+t))map.addImage('afx-'+t,auslIcon(t),{pixelRatio:2})}catch(e){}
  map.addSource('auslF',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'auslF',type:'symbol',source:'auslF',minzoom:11.5,layout:{visibility:'none','icon-image':['concat','afx-',['get','t']],
