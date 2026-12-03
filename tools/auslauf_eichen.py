@@ -33,7 +33,20 @@ def load_outlines(tmp='/tmp/envidat'):
             urllib.request.urlretrieve(url, fn)
         with zipfile.ZipFile(fn) as z:
             z.extractall(tmp)
-    for shp in glob.glob(tmp + '/**/*.shp', recursive=True):
+    # verschachtelte ZIPs auspacken
+    for _ in range(3):
+        for zf in glob.glob(tmp + '/**/*.zip', recursive=True):
+            if zf.endswith('.done.zip'):
+                continue
+            try:
+                with zipfile.ZipFile(zf) as z:
+                    z.extractall(os.path.splitext(zf)[0])
+                os.rename(zf, zf[:-4] + '.done.zip')
+            except Exception as e:
+                print('zip?', zf, e)
+    for f in sorted(glob.glob(tmp + '/**/*', recursive=True))[:80]:
+        print('  ', f[len(tmp):])
+    for shp in glob.glob(tmp + '/**/*.shp', recursive=True) + glob.glob(tmp + '/**/*.gpkg', recursive=True):
         name = os.path.basename(shp)
         try:
             g = gpd.read_file(shp)
@@ -48,7 +61,7 @@ def load_outlines(tmp='/tmp/envidat'):
 
 def main(d):
     runs = {}
-    for f in glob.glob(d + '/**/zd10_*.tif', recursive=True):
+    for f in glob.glob(d + '/**/*zd10_*.tif', recursive=True):
         m = re.search(r'a(\d+(?:\.\d+)?)_', f)
         alpha = m.group(1) if m else '?'
         key = re.search(r'zd10_(\d+)_(\d+)\.tif', f).groups()
