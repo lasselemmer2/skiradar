@@ -161,3 +161,4 @@ Risiko bis ¦ Risk up to ¦ Risque jusqu’à ¦ Rischio fino a
 ohne Skirouten ¦ without ski routes ¦ sans itinéraires ¦ senza itinerari
 Anfahrt ≈ ¦ Drive ≈ ¦ Trajet ≈ ¦ Viaggio ≈
 =von ¦ of ¦ sur ¦ di
+🗺 Legende ▸ ¦ 🗺 Legend ▸ ¦ 🗺 Légende ▸ ¦ 🗺 Legenda ▸
