@@ -3985,7 +3985,7 @@ function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
  flyResort(r,20)}
 // Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
-function flyResort(r,db){const go=()=>{map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
+function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1,r.n).finally(()=>openPopup(r));return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
  const w=480-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
@@ -4728,15 +4728,19 @@ function planChip(){let c=$('planChip');if(!PLAN.on){if(c)c.remove();return}
 function planLock(on){try{const f=on?'disable':'enable';map.dragRotate[f]();map.touchPitch[f]();map.keyboard[f]();if(on)map.touchZoomRotate.disableRotation();else map.touchZoomRotate.enableRotation()}catch(e){}}
 function planEx(x){try{const t=map.getTerrain();if(t&&t.exaggeration!==x)map.setTerrain({...t,exaggeration:x})}catch(e){}}
 function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:dur||1800,essential:true});
- if(!c.fixed&&c.pts){let n=0;const adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
+ // Flug unterbrochen (z. B. Tastatur geht zu → Karte ändert die Größe)? Dann Blickrichtung/Neigung/Ort nachholen
+ let r=0;const ok=()=>Math.abs(((map.getBearing()-c.bearing)%360+540)%360-180)<2&&Math.abs(map.getPitch()-c.pitch)<2&&(c.fixed?rtHv([map.getCenter().lng,map.getCenter().lat],c.center)<1500:true);
+ const chk=()=>{if(!PLAN.on||PLAN.cam!==c)return;if(map.isMoving()){map.once('moveend',chk);return}if(!ok()&&r<3){r++;ME.flyUntil=Date.now()+1100;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:900,essential:true});map.once('moveend',chk);return}if(adj)adj()};
+ let adj=null;
+ if(!c.fixed&&c.pts){let n=0;adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
    const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,sd=$('side').getBoundingClientRect(),ch=$('planChip'),top=(ch?ch.getBoundingClientRect().bottom:60)+12,bot=(PHONE()&&sd.top>0?H-sd.top:30)+80,left=16,right=64;
    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of c.pts){const q=map.project(p);if(!isFinite(q.x))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
    const tw=W-left-right,th=H-top-bot,scW=tw/Math.max(1,x1-x0),sc=Math.min(th/Math.max(1,y1-y0),scW),tx=left+tw/2,ty=top+th/2,by=(y0+y1)/2;
    // Hochformat: Gebiet füllt die Höhe, breite Gebiete dürfen seitlich überstehen (wischen) – Ausschnitt dann um den eigenen Standort
    let bx=(x0+x1)/2;if(sc>scW*1.02&&c.seed){const q=map.project(c.seed),h=tw/2/sc;if(isFinite(q.x))bx=Math.max(x0+h,Math.min(x1-h,q.x))}
    if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
-   n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
-  map.once('moveend',adj)}}
+   n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)}}
+ map.once('moveend',chk)}
 const PLAN_HIDE=['snowmap','pistes-hike','pistes-sled','pistes-nord','tours','tours-case','tours-lbl'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
 // konvexer Umriss des Pistennetzes – Skirouten/Freeride nur innerhalb (sonst überall Tourenrouten im Bild)
 function planHull(P){P=P.map(p=>[p[0],p[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const L=[],U=[];
@@ -4753,19 +4757,19 @@ function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(!map.getLayer(l))return;con
 // Suche/Sprung (Kamera fliegt von selbst) → gleich die ganze Plan-Ansicht des neuen Gebiets
 function planInCam(c,p,m){const bb=c&&c.bb;if(!bb)return false;m=m||0;if(p[0]<bb[0][0]-m||p[0]>bb[1][0]+m||p[1]<bb[0][1]-m*.7||p[1]>bb[1][1]+m*.7)return false;
  if(c.pts&&c.pts.length>=3){const H=planHull(c.pts);if(H&&!m)return inPoly(p[0],p[1],H.coordinates[0])}return true}
-async function planSwitch(seed,fly){if(!PLAN.on)return;const my=++PLAN.sw;
+async function planSwitch(seed,fly,force,nm){if(!PLAN.on)return;const my=++PLAN.sw;if(force)ME.flyUntil=Date.now()+2500;
  let cam=fly?await Promise.race([planCamFor(seed),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):planPreSeed(seed);
  if(!PLAN.on||my!==PLAN.sw)return;
- if(!cam){if(PLAN.cam&&!planInCam(PLAN.cam,seed,.04)){planLayers(false);PLAN.cam={...PLAN.cam,bb:null,pts:null,none:1};planLayers(true);PLAN.name=pisteArea(seed)||'';planChip()}return}
- if(PLAN.cam&&!PLAN.cam.none&&PLAN.cam.bb&&cam.bb&&Math.abs(PLAN.cam.bb[0][0]-cam.bb[0][0])<1e-4&&Math.abs(PLAN.cam.bb[1][1]-cam.bb[1][1])<1e-4){if(fly)planFly(PLAN.cam,1400);return}
- planLayers(false);cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';planLayers(true);planChip();
+ if(!cam){if(PLAN.cam&&!planInCam(PLAN.cam,seed,.04)){planLayers(false);PLAN.cam={...PLAN.cam,center:seed,zoom:11.5,bb:null,pts:null,none:1,fixed:1};planLayers(true);PLAN.name=pisteArea(seed)||'';planChip()}if(force){ME.flyUntil=Date.now()+2000;map.flyTo({center:seed,zoom:11.5,duration:1800,essential:true})}return}
+ if(PLAN.cam&&!PLAN.cam.none&&PLAN.cam.bb&&cam.bb&&Math.abs(PLAN.cam.bb[0][0]-cam.bb[0][0])<1e-4&&Math.abs(PLAN.cam.bb[1][1]-cam.bb[1][1])<1e-4){if(nm){PLAN.name=nm;planChip()}if(fly)planFly(PLAN.cam,1400);return}
+ planLayers(false);cam.seed=seed;PLAN.cam=cam;PLAN.name=nm||pisteArea(seed)||'';planLayers(true);planChip();
  if(fly){planEx(cam.ex||PLAN.EX);planFly(cam,1600)}}
 PLAN.sw=0;
 map.on('dragstart',e=>{if(PLAN.on&&e.originalEvent)PLAN.userAt=Date.now()});map.on('zoomstart',e=>{if(PLAN.on&&e.originalEvent)PLAN.userAt=Date.now()});
-map.on('moveend',e=>{if(!PLAN.on||Date.now()<ME.flyUntil)return;const c=map.getCenter(),p=[c.lng,c.lat];
- const user=!!e.originalEvent||Date.now()-(PLAN.userAt||0)<1500;
+map.on('moveend',e=>{if(!PLAN.on||Date.now()<ME.flyUntil)return;const user=!!e.originalEvent||Date.now()-(PLAN.userAt||0)<1500;clearTimeout(PLAN.mt);PLAN.mt=setTimeout(()=>{if(!PLAN.on||Date.now()<ME.flyUntil||map.isMoving())return;planMoved(user)},350)});
+function planMoved(user){const c=map.getCenter(),p=[c.lng,c.lat];
  if(PLAN.cam&&!PLAN.cam.none&&planInCam(PLAN.cam,p,0))return;   // noch im selben Gebiet
- planSwitch(p,!user)});
+ planSwitch(p,!user)}
 function planOff(){if(!PLAN.on)return;PLAN.on=false;planLock(false);planEx(PLAN.ex0);planLayers(false);planChip();document.body.classList.remove('planon');const b=$('planBtn');if(b)b.classList.remove('on')}
 // zusammenhängendes Pisten-/Liftnetz um einen Punkt (Lücken bis 250 m gelten als verbunden: Querung, Ausstieg, Ort)
 async function planNet(seed,big){const pad=big?[.5,.36]:[.16,.11],maxD=big?40000:8000;const bb=[seed[1]-pad[1],seed[0]-pad[0],seed[1]+pad[1],seed[0]+pad[0]];
@@ -4857,7 +4861,7 @@ function planPreCam(best){if(!best)return null;const pts=[];for(let i=7;i<best.l
  return {center:f.center,zoom:f.zoom,bearing:best[0],pitch:best[1],ex,pts,bb:[[best[3],best[4]],[best[5],best[6]]],pre:1}}
 function planPre(net){return null}   // ersetzt durch planPreSeed (ganzes zusammenhängendes Gebiet)
 // Kamera berechnen (oder aus dem Speicher) – gemerkt pro Netz und pro Gebietsname, damit der Knopf beim nächsten Mal sofort da ist
-async function planCamFor(seed){planPreLoad();const nm=pisteArea(seed)||'',nk='asr_plan4n:'+nm;let cam=null;
+async function planCamFor(seed){planPreLoad();const nm=pisteArea(seed)||'',nk='asr_plan5n:'+PLAN_PRE_T+':'+nm;let cam=null;
  if(nm)try{cam=JSON.parse(localStorage.getItem(nk)||'null')}catch(e){}
  if(cam&&cam.seedArea===nm&&cam.bb&&seed[0]>cam.bb[0][0]-.06&&seed[0]<cam.bb[1][0]+.06&&seed[1]>cam.bb[0][1]-.045&&seed[1]<cam.bb[1][1]+.045){PLAN.key=nk;return cam}
  {const pc=planPreSeed(seed);if(pc){pc.seedArea=nm;try{if(nm)localStorage.setItem(nk,JSON.stringify(pc))}catch(e){}PLAN.key=nk;return pc}}
