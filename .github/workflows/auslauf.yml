@@ -1,0 +1,77 @@
+name: Lawinen-Auslauf rechnen
+
+on:
+  workflow_dispatch:
+    inputs:
+      bloecke:
+        description: 'z10-Kacheln "x,y x,y …" (leer = Testregion Davos + Arlberg)'
+        required: false
+        default: ''
+      alphas:
+        description: 'Alpha-Winkel, kommagetrennt (Eichung)'
+        required: false
+        default: '25'
+      eichen:
+        description: 'Gegen kartierte Lawinen (EnviDat Davos) eichen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          B="${{ inputs.bloecke }}"
+          [ -z "$B" ] && B="539,360 539,361 540,360 540,361 540,359 541,359"
+          python3 - <<EOF >> $GITHUB_OUTPUT
+          import json
+          b = "$B".split(); a = [x.strip() for x in "${{ inputs.alphas }}".split(',') if x.strip()]
+          inc = [{'xy': xy, 'alpha': al} for al in a for xy in b]
+          print('matrix=' + json.dumps({'include': inc}))
+          EOF
+
+  rechnen:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Abhängigkeiten
+        run: pip install -q avaframe numba rasterio pmtiles scipy pillow
+      - name: Rechnen
+        run: |
+          X=${{ matrix.xy }}; X=${X%,*}; Y=${{ matrix.xy }}; Y=${Y#*,}
+          python tools/auslauf_bauen.py --z10 $X $Y --alpha ${{ matrix.alpha }} --out out --keep
+          cd out && for f in *_${X}_${Y}.*; do mv "$f" "a${{ matrix.alpha }}_$f"; done; rm -rf fp_*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a${{ matrix.alpha }}_${{ matrix.xy }}
+          path: out
+          retention-days: 7
+
+  eichen:
+    needs: rechnen
+    if: ${{ always() && inputs.eichen }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q rasterio geopandas pyogrio shapely numpy
+      - uses: actions/download-artifact@v4
+        with: { path: arte }
+      - run: python tools/auslauf_eichen.py arte
+      - uses: actions/upload-artifact@v4
+        with: { name: eichung, path: arte/eichung.json }
