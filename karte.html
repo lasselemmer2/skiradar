@@ -4400,8 +4400,9 @@ function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(T
   else if(co.length>1)F.push({type:'Feature',properties:{k:'s',c:s.c},geometry:{type:'LineString',coordinates:co}});
   if(s.len>=20||s.c===1){const T=TM_GEAR[s.c],h='<span style="color:'+T.c+'">'+T.e+'</span>'+(s.c===1?'~'+s.nk:Math.max(10,Math.round(s.len/10)*10)+' m');
    // nahe beieinander liegende Schilder (< 250 m entlang der Spur) zu einem zusammenfassen
-   const last=TM.gearMk[TM.gearMk.length-1];if(last&&last._d!=null&&s.d0-last._d<250&&last._n<4){last.getElement().insertAdjacentHTML('beforeend',' '+h);last._n++;continue}
-   const el=document.createElement('div');el.className='tmGearMk';el.innerHTML=h;const p=P[s.i0];const m=new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat([p.lon,p.lat]).addTo(map);m._d=s.d0;m._n=1;TM.gearMk.push(m)}}
+   const p0=P[s.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]),near=TM.gearMk.find(m=>m._n<4&&(Math.abs(s.d0-m._d)<300||rtHv(m._ll,[p0.lon,p0.lat])<Math.max(250,ext*.12)));
+   if(near){near.getElement().insertAdjacentHTML('beforeend',' '+h);near._n++;continue}
+   const el=document.createElement('div');el.className='tmGearMk';el.innerHTML=h;const p=P[s.i0];const m=new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat([p.lon,p.lat]).addTo(map);m._d=s.d0;m._n=1;m._ll=[p.lon,p.lat];TM.gearMk.push(m)}}
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
  map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
 // Gletscher erst prüfen, wenn die Karte an der Tour fertig geladen ist
