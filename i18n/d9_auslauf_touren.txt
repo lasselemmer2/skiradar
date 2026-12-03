@@ -138,3 +138,26 @@ oben ¦ at the top ¦ en haut ¦ in cima
 Die Route ist stellenweise steiler als eingestellt ¦ In places the route is steeper than selected ¦ L’itinéraire est par endroits plus raide que réglé ¦ Il percorso è a tratti più ripido di quanto impostato
 statt höchstens ¦ instead of at most ¦ au lieu de maximum ¦ invece di al massimo
 – meist direkt an Start oder Ziel oder weil das Gelände dort keinen flacheren Weg hergibt. Diese Stellen selbst prüfen. ¦ – usually right at the start or destination, or because the terrain there offers no flatter way. Check these spots yourself. ¦ – le plus souvent au départ ou à l’arrivée, ou parce que le terrain n’offre pas de passage moins raide. Vérifie ces endroits toi-même. ¦ – di solito proprio alla partenza o all’arrivo, o perché lì il terreno non offre un passaggio meno ripido. Controlla tu questi punti.
+🏆 Insgesamt ¦ 🏆 Overall ¦ 🏆 Global ¦ 🏆 Complessivo
+🟢 Einfach ¦ 🟢 Easy ¦ 🟢 Facile ¦ 🟢 Facile
+🛡 Sicher ¦ 🛡 Safe ¦ 🛡 Sûr ¦ 🛡 Sicuro
+🚗 Kurze Anfahrt ¦ 🚗 Short drive ¦ 🚗 Trajet court ¦ 🚗 Viaggio breve
+🎯 Fokus für Empfehlung & Reihenfolge ¦ 🎯 Focus for recommendation & order ¦ 🎯 Priorité pour recommandation et ordre ¦ 🎯 Priorità per consiglio e ordine
+⚠️ Lawinenrisiko höchstens ¦ ⚠️ Avalanche risk at most ¦ ⚠️ Risque d’avalanche maximum ¦ ⚠️ Rischio valanghe al massimo
+📐 Schwierigkeit höchstens ¦ 📐 Difficulty at most ¦ 📐 Difficulté maximum ¦ 📐 Difficoltà al massimo
+❄️ Schneehöhe oben mindestens ¦ ❄️ Snow depth at top at least ¦ ❄️ Neige en haut minimum ¦ ❄️ Neve in cima almeno
+🌨 Neuschnee 3 Tage mindestens ¦ 🌨 New snow 3 days at least ¦ 🌨 Neige fraîche 3 jours minimum ¦ 🌨 Neve fresca 3 giorni almeno
+🚗 Anfahrt höchstens ¦ 🚗 Drive at most ¦ 🚗 Trajet maximum ¦ 🚗 Viaggio al massimo
+(erst Startort setzen) ¦ (set a starting point first) ¦ (définir d’abord un point de départ) ¦ (imposta prima il punto di partenza)
+↕ Höhenmeter höchstens ¦ ↕ Elevation gain at most ¦ ↕ Dénivelé maximum ¦ ↕ Dislivello al massimo
+Skirouten (Freeride, gestrichelt) mit anzeigen ¦ Also show ski routes (freeride, dashed) ¦ Afficher aussi les itinéraires (freeride, pointillés) ¦ Mostra anche gli itinerari (freeride, tratteggiati)
+☰ Passende Touren ¦ ☰ Matching tours ¦ ☰ Randonnées correspondantes ¦ ☰ Gite corrispondenti
+↺ Zurücksetzen ¦ ↺ Reset ¦ ↺ Réinitialiser ¦ ↺ Reimposta
+Bewertet werden die Touren im Kartenausschnitt ab Zoom 11. Risiko, Schwierigkeit und Schnee sind Modelle – siehe Hinweis beim Einschalten. ¦ Tours in the map view are rated from zoom 11. Risk, difficulty and snow are models – see the notice shown when switching on. ¦ Les randonnées visibles sont évaluées dès le zoom 11. Risque, difficulté et neige sont des modèles – voir l’avertissement à l’activation. ¦ Le gite visibili vengono valutate da zoom 11. Rischio, difficoltà e neve sono modelli – vedi l’avviso all’attivazione.
+Keine Filter aktiv ¦ No filters active ¦ Aucun filtre actif ¦ Nessun filtro attivo
+⚙️ Filter ¦ ⚙️ Filters ¦ ⚙️ Filtres ¦ ⚙️ Filtri
+Filter: ¦ Filters: ¦ Filtres : ¦ Filtri:
+Risiko bis ¦ Risk up to ¦ Risque jusqu’à ¦ Rischio fino a
+ohne Skirouten ¦ without ski routes ¦ sans itinéraires ¦ senza itinerari
+Anfahrt ≈ ¦ Drive ≈ ¦ Trajet ≈ ¦ Viaggio ≈
+=von ¦ of ¦ sur ¦ di
