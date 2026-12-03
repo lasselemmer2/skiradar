@@ -277,7 +277,11 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
  #side{transition:max-height .25s,transform .2s}
  #side .head{cursor:pointer}#side .sub{font-size:12px;margin-bottom:8px}
  #side.closed>*:not(.head):not(#searchBox):not(#rngBox){display:none!important}#side.closed .sub{display:none}#side.closed #searchBox{margin-bottom:2px!important}
- #side.closed.peekR:not(.mini){display:flex;flex-direction:column}#side.closed.peekR::before{order:-2;margin-bottom:6px}#side.closed.peekR>*:not(#searchBox):not(#rngBox){display:none!important}
+ #side.closed.peekR:not(.mini){display:flex;flex-direction:column}
+/* Nach dem App-Start: im zugeklappten Menü oben die Modus-Wahl (Einfach / Experte / Touren) – bis man das Menü einmal öffnet */
+#side#side.closed.peekM:not(.mini){display:flex;flex-direction:column}#side#side.closed.peekM:not(.mini)::before{order:-2;margin-bottom:6px}
+#side#side.closed.peekM:not(.mini)>#xpSeg#xpSeg{display:grid!important;order:-1;margin:0 0 8px}
+#side#side.closed.peekM:not(.mini)>#rngBox#rngBox,#side#side.closed.peekM:not(.mini)>.head{display:none!important}#side.closed.peekR::before{order:-2;margin-bottom:6px}#side.closed.peekR>*:not(#searchBox):not(#rngBox){display:none!important}
  #side.closed.peekR:not(.mini)>#rngBox{display:block!important;order:-1;max-height:40dvh;overflow:auto;margin:0 0 6px}#side.closed.peekR .rgHelp{display:none!important}#side.closed.peekR .rg{margin:2px 0 4px}
  #side.closed.peekR #q{min-height:38px;padding-top:6px;padding-bottom:6px;font-size:15px}
  #toggle{display:inline-block;min-width:44px;min-height:44px}
@@ -406,7 +410,7 @@ body.pxOn #side{transform:translateY(calc(100% + 30px))!important;pointer-events
 <div id="map"></div>
 
 <div id="topShade" aria-hidden="true"></div>
-<aside id="side" class="panel">
+<aside id="side" class="panel peekM">
  <div class="head row"><div><h1 translate="no">MetaSnow</h1><p class="sub">Säulenhöhe = Wert am Ort · 130 Skiorte · 4 Wettermodelle · Berg oder Tal</p></div><button id="toggle" class="btn">☰</button></div>
  <div id="searchBox" style="position:relative;margin-bottom:10px">
   <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Skigebiet oder Ort suchen" aria-label="Skigebiet oder Ort suchen" style="width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px">
@@ -6494,7 +6498,7 @@ const TP={ctx:-1e9,last:0,pitch:false,menuT:null,endT:null};
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
 {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('#map,input,textarea,button,select,label,a,li'))e.preventDefault();lastT=n},{passive:false})}
 function sideMini(on){$('side').classList.toggle('mini',!!on&&$('side').classList.contains('closed'))}
-const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(was&&!isOpen)S.sheetT=Date.now();if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
+const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen)$('side').classList.remove('peekM');if(was&&!isOpen)S.sheetT=Date.now();if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
  // Hochformat: Menü ganz oben → Zeitleiste oben aufklappen (nicht beim Tippen ins Suchfeld)
  if(isOpen&&src!=='q'&&PHONE()&&!LAND.matches&&S.loaded)$('time').classList.add('open')};
 $('toggle').onclick=e=>{e.stopPropagation();sheet()};
