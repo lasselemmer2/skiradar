@@ -6577,7 +6577,7 @@ function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(!map.getLayer(l))return;con
 function planInCam(c,p,m){const bb=c&&c.bb;if(!bb)return false;m=m||0;if(p[0]<bb[0][0]-m||p[0]>bb[1][0]+m||p[1]<bb[0][1]-m*.7||p[1]>bb[1][1]+m*.7)return false;
  if(c.pts&&c.pts.length>=3){const H=planHull(c.pts);if(H&&!m)return inPoly(p[0],p[1],H.coordinates[0])}return true}
 async function planSwitch(seed,fly){if(!PLAN.on)return;const my=++PLAN.sw;
- let cam=fly?await Promise.race([planCamFor(seed),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):planPreCam(planPreSeed(seed));
+ let cam=fly?await Promise.race([planCamFor(seed),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):planPreSeed(seed);
  if(!PLAN.on||my!==PLAN.sw)return;
  if(!cam){if(PLAN.cam&&!planInCam(PLAN.cam,seed,.04)){planLayers(false);PLAN.cam={...PLAN.cam,bb:null,pts:null,none:1};planLayers(true);PLAN.name=pisteArea(seed)||'';planChip()}return}
  if(PLAN.cam&&!PLAN.cam.none&&PLAN.cam.bb&&cam.bb&&Math.abs(PLAN.cam.bb[0][0]-cam.bb[0][0])<1e-4&&Math.abs(PLAN.cam.bb[1][1]-cam.bb[1][1])<1e-4){if(fly)planFly(PLAN.cam,1400);return}
