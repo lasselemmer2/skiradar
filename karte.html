@@ -4071,7 +4071,7 @@ function auslVis(){if(!map.getLayer('ausl'))auslLayer();const on=$('auslOn').che
 //  • Schwierigkeit nach SAC-Skitourenskala aus der Steilheit an der Spur (steilste 60 m)
 //  • Schnee aus dem höhenabhängigen Schneefeld (Schneehöhe oben/unten, Neuschnee 3 Tage)
 const TM={yc:0,fail:new Map(),on:false,want:{},G:new Map(),ter:new Map(),rate:new Map(),q:[],busy:false,gen:0,sel:null,f:{d:-1,safe:false,sort:'rec'},bv:{key:'',d:null,n:null,t:null},tkey:'',fsz:-1,pop:null,prev:null,vis:[]};
-window.__TM=TM;window.__TG=()=>TG;const TM_HIDE=['dots','cols','glow','pistes-lo','lifts-lo','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
+window.__TM=TM;window.__TG=()=>TG;const TM_HIDE=['dots','cols','glow','stx','stx-l','elx-dot','elx-lbl','pistes-lo','lifts-lo','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
 const TM_COL=['#2ecc71','#ffd400','#ff8a00','#e8212b'],TM_RISK=['gering','mäßig','erhöht','hoch'];
 const TM_DN={de:['Anfänger','Mittel','Schwierig'],en:['Beginner','Intermediate','Difficult'],fr:['Débutant','Intermédiaire','Difficile'],it:['Principiante','Intermedio','Difficile']}[window.LANG||'de']||['Anfänger','Mittel','Schwierig'];
 const TM_DIFF=[[TM_DN[0],'#2ecc71'],[TM_DN[1],'#2f7bff'],[TM_DN[2],'#d0d6de']];
@@ -6498,7 +6498,7 @@ const TP={ctx:-1e9,last:0,pitch:false,menuT:null,endT:null};
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
 {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('#map,input,textarea,button,select,label,a,li'))e.preventDefault();lastT=n},{passive:false})}
 function sideMini(on){$('side').classList.toggle('mini',!!on&&$('side').classList.contains('closed'))}
-const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen)$('side').classList.remove('peekM');if(was&&!isOpen)S.sheetT=Date.now();if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
+const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen&&!was&&S.pkM)$('side').classList.remove('peekM');if(was&&!isOpen){S.sheetT=Date.now();S.pkM=1}if(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
  // Hochformat: Menü ganz oben → Zeitleiste oben aufklappen (nicht beim Tippen ins Suchfeld)
  if(isOpen&&src!=='q'&&PHONE()&&!LAND.matches&&S.loaded)$('time').classList.add('open')};
 $('toggle').onclick=e=>{e.stopPropagation();sheet()};
