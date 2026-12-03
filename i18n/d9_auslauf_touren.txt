@@ -1,0 +1,97 @@
+🔵 Lawinen-Auslauf & Geländefallen (wohin Lawinen reichen, ab Zoom 9) ¦ 🔵 Avalanche runout & terrain traps (how far avalanches reach, from zoom 9) ¦ 🔵 Zones d’écoulement & pièges du terrain (jusqu’où vont les avalanches, dès le zoom 9) ¦ 🔵 Zone di scorrimento valanghe & trappole del terreno (fin dove arrivano, da zoom 9)
+Lawinen-Auslauf ¦ Avalanche runout ¦ Zone d’écoulement ¦ Scorrimento valanghe
+=oft erreicht ¦ reached often ¦ souvent atteinte ¦ raggiunta spesso
+=mittel ¦ medium ¦ moyen ¦ medio
+=nur lange Lawinen ¦ long avalanches only ¦ longues avalanches seulement ¦ solo valanghe lunghe
+Verschüttungsfalle ¦ Burial trap ¦ Piège d’ensevelissement ¦ Trappola di seppellimento
+=Absturz ¦ Fall ¦ Chute ¦ Caduta
+=Bäume ¦ Trees ¦ Arbres ¦ Alberi
+Absturzgefahr ¦ Fall hazard ¦ Risque de chute ¦ Pericolo di caduta
+Aufprall an Bäumen ¦ Impact with trees ¦ Choc contre les arbres ¦ Urto contro gli alberi
+Flächen unter 30°, die Lawinen von steileren Hängen darüber erreichen können (Hänge ab 30° zeigt die Steilheit). Je dunkler, desto öfter kommt eine Lawine hin; hellblau nur bei langen Lawinen. Geeicht an kartierten Lawinen (SLF/EnviDat). Fallen ab Zoom 13, antippen für Erklärung. Modell, keine Lawinenwarnung. ¦ Areas below 30° that avalanches from steeper slopes above can reach (slopes of 30° and steeper are shown by the slope layer). The darker, the more often an avalanche gets there; light blue only for long avalanches. Calibrated against mapped avalanches (SLF/EnviDat). Traps from zoom 13, tap for an explanation. Model, not an avalanche warning. ¦ Zones de moins de 30° que les avalanches parties des pentes plus raides au-dessus peuvent atteindre (les pentes de 30° et plus sont montrées par la couche de pente). Plus c’est foncé, plus une avalanche y arrive souvent ; bleu clair seulement pour les longues avalanches. Calibré sur des avalanches cartographiées (SLF/EnviDat). Pièges dès le zoom 13, toucher pour l’explication. Modèle, pas un bulletin d’avalanches. ¦ Zone sotto i 30° che le valanghe dai pendii più ripidi sovrastanti possono raggiungere (i pendii di 30° e oltre sono mostrati dal livello pendenza). Più è scuro, più spesso arriva una valanga; azzurro solo per valanghe lunghe. Calibrato su valanghe mappate (SLF/EnviDat). Trappole da zoom 13, tocca per la spiegazione. Modello, non un bollettino valanghe.
+Graben, Mulde oder Hangfuß im Auslauf: Hier sammelt sich der Lawinenschnee – schon eine kleine Lawine kann hier tief verschütten. ¦ Gully, hollow or foot of a slope in the runout: avalanche snow piles up here – even a small avalanche can bury you deeply. ¦ Ravine, cuvette ou pied de pente dans la zone d’écoulement : la neige de l’avalanche s’y accumule – même une petite avalanche peut ensevelir profondément. ¦ Canale, conca o piede del pendio nella zona di scorrimento: qui si accumula la neve della valanga – anche una piccola valanga può seppellire in profondità.
+Felsstufe in der Lawinenbahn: Wer mitgerissen wird, stürzt darüber – schwere Verletzungen wahrscheinlich. ¦ Rock step in the avalanche path: anyone caught is swept over it – serious injuries likely. ¦ Barre rocheuse sur la trajectoire : la personne emportée chute par-dessus – blessures graves probables. ¦ Salto di roccia sul percorso della valanga: chi viene travolto ci cade sopra – lesioni gravi probabili.
+Wald in der Lawinenbahn bei hoher Geschwindigkeit: Mitgerissene prallen gegen Bäume. ¦ Forest in the avalanche path at high speed: people caught hit the trees. ¦ Forêt sur la trajectoire à grande vitesse : les personnes emportées heurtent les arbres. ¦ Bosco sul percorso della valanga ad alta velocità: chi viene travolto urta gli alberi.
+Geländemodell für Lawinen bis Größe 3 – keine Lawinenwarnung. Lagebericht beachten. ¦ Terrain model for avalanches up to size 3 – not an avalanche warning. Check the bulletin. ¦ Modèle de terrain pour avalanches jusqu’à la taille 3 – pas un bulletin d’avalanches. Consulte le bulletin. ¦ Modello del terreno per valanghe fino a dimensione 3 – non è un bollettino valanghe. Consulta il bollettino.
+🎒 Touren ¦ 🎒 Touring ¦ 🎒 Randonnée ¦ 🎒 Scialpinismo
+Touren ¦ tours ¦ randonnées ¦ gite
+=Touren ¦ Tours ¦ Randonnées ¦ Gite
+Touren auf der Karte ansehen ¦ See tours on the map ¦ Voir les randonnées sur la carte ¦ Vedi le gite sulla mappa
+Touren-Risiko ¦ Tour risk ¦ Risque randonnée ¦ Rischio gita
+noch offen ¦ pending ¦ en attente ¦ in attesa
+reinzoomen für Touren ¦ zoom in for tours ¦ zoomer pour les randonnées ¦ ingrandisci per le gite
+keine Skitouren hier ¦ no ski tours here ¦ aucune randonnée ici ¦ nessuna gita qui
+näher ran zum Bewerten ¦ zoom in to rate ¦ zoomer pour évaluer ¦ ingrandisci per valutare
+bewerte … ¦ rating … ¦ évaluation … ¦ valutazione …
+Liste & Empfehlungen ¦ List & recommendations ¦ Liste et recommandations ¦ Elenco e consigli
+Tourengänger-Modus beenden ¦ Leave touring mode ¦ Quitter le mode randonnée ¦ Esci dalla modalità scialpinismo
+🎒 Skitouren hier ¦ 🎒 Ski tours here ¦ 🎒 Randonnées ici ¦ 🎒 Gite qui
+Lagebericht hier ¦ Bulletin here ¦ Bulletin ici ¦ Bollettino qui
+Kein offizieller Lagebericht für diesen Tag – Bewertung mit eigenem Lawinenmodell. ¦ No official bulletin for this day – rated with our own avalanche model. ¦ Pas de bulletin officiel pour ce jour – évaluation avec notre propre modèle d’avalanches. ¦ Nessun bollettino ufficiale per questo giorno – valutazione con il nostro modello valanghe.
+=Schwierig ¦ Difficult ¦ Difficile ¦ Difficile
+👍 Empfehlung ¦ 👍 Recommended ¦ 👍 Recommandé ¦ 👍 Consigliato
+❄ Neuschnee ¦ ❄ New snow ¦ ❄ Neige fraîche ¦ ❄ Neve fresca
+↔ Kurz ¦ ↔ Short ¦ ↔ Court ¦ ↔ Breve
+Nur geringes oder mäßiges Risiko ¦ Only low or moderate risk ¦ Seulement risque faible ou modéré ¦ Solo rischio basso o moderato
+Näher heranzoomen – bewertet werden die Touren im Bild (ab Zoom 11). ¦ Zoom in – the tours in view are rated (from zoom 11). ¦ Zoomer – les randonnées visibles sont évaluées (dès le zoom 11). ¦ Ingrandisci – vengono valutate le gite visibili (da zoom 11).
+Keine passende Tour im Bild. ¦ No matching tour in view. ¦ Aucune randonnée correspondante visible. ¦ Nessuna gita adatta in vista.
+erhöht ¦ elevated ¦ accru ¦ elevato
+=hoch ¦ high ¦ élevé ¦ alto
+Risiko hoch ¦ Risk high ¦ Risque élevé ¦ Rischio alto
+Risiko ¦ Risk ¦ Risque ¦ Rischio
+Lawinenrisiko ¦ Avalanche risk ¦ Risque d’avalanche ¦ Rischio valanghe
+wird bewertet … ¦ being rated … ¦ évaluation … ¦ in valutazione …
+Fallen ¦ traps ¦ pièges ¦ trappole
+Falle ¦ trap ¦ piège ¦ trappola
+cm oben ¦ cm at the top ¦ cm en haut ¦ cm in cima
+cm unten ¦ cm at the bottom ¦ cm en bas ¦ cm in basso
+cm/3 T ¦ cm/3 days ¦ cm/3 j ¦ cm/3 g
+Skitour ohne Namen ¦ Unnamed ski tour ¦ Randonnée sans nom ¦ Gita senza nome
+Skiroute ohne Namen ¦ Unnamed ski route ¦ Itinéraire sans nom ¦ Itinerario senza nome
+Skiroute (ungesichert, Freeride) ¦ Ski route (unsecured, freeride) ¦ Itinéraire (non sécurisé, freeride) ¦ Itinerario (non messo in sicurezza, freeride)
+Skitour ¦ ski tour ¦ randonnée ¦ gita
+Skiroute ¦ ski route ¦ itinéraire ¦ itinerario
+Gelände, Lagebericht und Auslauf werden ausgewertet … ¦ Analysing terrain, bulletin and runout … ¦ Analyse du terrain, du bulletin et des zones d’écoulement … ¦ Analisi di terreno, bollettino e scorrimento …
+entlang der Route ¦ along the route ¦ le long de l’itinéraire ¦ lungo il percorso
+Lagebericht + eigenes Modell ¦ bulletin + own model ¦ bulletin + modèle propre ¦ bollettino + modello proprio
+offizieller Lagebericht ¦ official bulletin ¦ bulletin officiel ¦ bollettino ufficiale
+eigenes Lawinenmodell (kein Bericht für den Tag) ¦ own avalanche model (no bulletin for the day) ¦ modèle d’avalanches propre (pas de bulletin ce jour) ¦ modello valanghe proprio (nessun bollettino per il giorno)
+Steilste Stelle an der Spur: ¦ Steepest point on the track: ¦ Point le plus raide de la trace : ¦ Punto più ripido della traccia:
+-Hang ¦ -facing slope ¦ pente ¦ pendio
+– bei Stufe ¦ – at level ¦ – au niveau ¦ – al grado
+(außerhalb der Kernzone) ¦ (outside the core zone) ¦ (hors zone critique) ¦ (fuori dalla zona critica)
+besondere Vorsicht ¦ extra caution ¦ prudence accrue ¦ massima prudenza
+Verzicht ¦ avoid ¦ renoncer ¦ rinunciare
+Vorsicht ¦ caution ¦ prudence ¦ prudenza
+unkritisch ¦ not critical ¦ non critique ¦ non critico
+Abschnitte: ¦ Sections: ¦ Tronçons : ¦ Tratti:
+gelb ¦ yellow ¦ jaune ¦ giallo
+orange ¦ orange ¦ orange ¦ arancione
+Im Lawinen-Auslauf: ¦ In avalanche runout: ¦ Dans l’écoulement : ¦ Nello scorrimento:
+davon ¦ of which ¦ dont ¦ di cui
+Geländefallen an der Route: ¦ Terrain traps on the route: ¦ Pièges du terrain sur l’itinéraire : ¦ Trappole del terreno sul percorso:
+steilste 100 m an der Spur ¦ steepest 100 m of the track ¦ 100 m les plus raides de la trace ¦ i 100 m più ripidi della traccia
+m Fels/über 55° (zu Fuß, Skidepot) ¦ m of rock/over 55° (on foot, ski depot) ¦ m de rocher/plus de 55° (à pied, dépôt de skis) ¦ m di roccia/oltre 55° (a piedi, deposito sci)
+dazu ¦ plus ¦ en plus ¦ inoltre
+wenig schwierig ¦ fairly easy ¦ peu difficile ¦ poco difficile
+ziemlich schwierig ¦ fairly difficult ¦ assez difficile ¦ abbastanza difficile
+sehr schwierig ¦ very difficult ¦ très difficile ¦ molto difficile
+äußerst schwierig ¦ extremely difficult ¦ extrêmement difficile ¦ estremamente difficile
+extrem schwierig ¦ extreme ¦ extrême ¦ estremo
+=leicht ¦ easy ¦ facile ¦ facile
+=schwierig ¦ difficult ¦ difficile ¦ difficile
+Neuschnee 3 Tage: ¦ New snow 3 days: ¦ Neige fraîche 3 jours : ¦ Neve fresca 3 giorni:
+Unten wenig Schnee – evtl. tragen. ¦ Little snow lower down – you may have to carry skis. ¦ Peu de neige en bas – portage possible. ¦ Poca neve in basso – forse a piedi con gli sci.
+(Gipfel im Nebel) ¦ (summit in fog) ¦ (sommet dans le brouillard) ¦ (vetta nella nebbia)
+(Gipfel frei) ¦ (summit clear) ¦ (sommet dégagé) ¦ (vetta libera)
+Wolken ¦ Clouds ¦ Nuages ¦ Nuvole
+Basis ¦ Base ¦ Base ¦ Base
+👍 Sicherere Tour in der Nähe: ¦ 👍 Safer tour nearby: ¦ 👍 Randonnée plus sûre à proximité : ¦ 👍 Gita più sicura nelle vicinanze:
+🔍 Kritische Stelle zeigen ¦ 🔍 Show critical spot ¦ 🔍 Montrer le point critique ¦ 🔍 Mostra il punto critico
+Automatische Einschätzung aus Gelände (Mapterhorn), Lagebericht (EAWS) und eigenem Auslauf-Modell – keine Lawinenwarnung. Vor Ort selbst beurteilen, ¦ Automatic assessment from terrain (Mapterhorn), bulletin (EAWS) and our own runout model – not an avalanche warning. Judge for yourself on site, ¦ Évaluation automatique à partir du terrain (Mapterhorn), du bulletin (EAWS) et de notre modèle d’écoulement – pas un bulletin d’avalanches. Juge toi-même sur place, ¦ Valutazione automatica da terreno (Mapterhorn), bollettino (EAWS) e nostro modello di scorrimento – non è un bollettino valanghe. Valuta tu stesso sul posto,
+lesen. ¦ read it. ¦ le lire. ¦ leggilo.
+Risiko = Lagebericht (Stufe in Höhe & Hangrichtung) × Steilheit an der Spur nach der Grafischen Reduktionsmethode, dazu Abschnitte im Lawinen-Auslauf. Schwierigkeit nach SAC-Skala aus der Steilheit. Automatische Einschätzung – ersetzt nicht die eigene Beurteilung vor Ort. ¦ Risk = bulletin (level at altitude & aspect) × steepness of the track using the Graphical Reduction Method, plus sections in avalanche runout. Difficulty on the SAC scale from the steepness. Automatic assessment – does not replace your own judgement on site. ¦ Risque = bulletin (niveau selon altitude et orientation) × raideur de la trace selon la méthode de réduction graphique, plus les tronçons en zone d’écoulement. Difficulté selon l’échelle CAS à partir de la raideur. Évaluation automatique – ne remplace pas ton propre jugement sur place. ¦ Rischio = bollettino (grado per quota ed esposizione) × pendenza della traccia secondo il metodo di riduzione grafica, più i tratti in zona di scorrimento. Difficoltà secondo la scala CAS dalla pendenza. Valutazione automatica – non sostituisce il tuo giudizio sul posto.
+– für Skitourengeher: keine Skigebiete, nur Skitouren mit Lawinenrisiko, Steilheit, Auslauf, Schwierigkeit und Schnee. ¦ – for ski tourers: no resorts, only ski tours with avalanche risk, steepness, runout, difficulty and snow. ¦ – pour les randonneurs : pas de stations, seulement des randonnées avec risque d’avalanche, raideur, écoulement, difficulté et neige. ¦ – per scialpinisti: niente comprensori, solo gite con rischio valanghe, pendenza, scorrimento, difficoltà e neve.
+🌡 Wetter ¦ 🌡 Weather ¦ 🌡 Météo ¦ 🌡 Meteo
+Kein Bericht ¦ No bulletin ¦ Pas de bulletin ¦ Nessun bollettino
+📐 Hangneigung / Steilheit (ab 27°, ab Zoom 9) ¦ 📐 Slope angle (from 27°, from zoom 9) ¦ 📐 Pente / raideur (dès 27°, dès le zoom 9) ¦ 📐 Pendenza (da 27°, da zoom 9)
