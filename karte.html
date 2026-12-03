@@ -4394,15 +4394,17 @@ function tmZigzag(P,i0,i1){const mx=111320*Math.cos(P[i0].lat*Math.PI/180),my=11
  return pts}
 function tmGearClear(){for(const m of TM.gearMk||[])try{m.remove()}catch(e){}TM.gearMk=[];const s=map.getSource('tmgear');if(s)s.setData({type:'FeatureCollection',features:[]})}
 function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(TM.sel),t=g&&TM.ter.get(g.rid),r=g&&TM.rate.get(g.rid);if(!g||!t||!r)return;
- const G=tmGear(g,t);r.gear=G;if(!G)return;tmGearLayer();const P=t.P,F=[];
+ const G=tmGear(g,t);r.gear=G;if(!G)return;tmGearLayer();const P=t.P,F=[],CL=[];
  for(const s of G.sec){const co=P.slice(s.i0,s.i1+1).map(p=>[p.lon,p.lat]);if(s.i1+1<P.length&&P[s.i1+1].s===P[s.i1].s)co.push([P[s.i1+1].lon,P[s.i1+1].lat]);
   if(s.c===1){if(!G.kt.length){const z=tmZigzag(P,s.i0,Math.min(P.length-1,s.i1+1));if(z)F.push({type:'Feature',properties:{k:'z'},geometry:{type:'LineString',coordinates:z}})}}
   else if(co.length>1)F.push({type:'Feature',properties:{k:'s',c:s.c},geometry:{type:'LineString',coordinates:co}});
-  if(s.len>=20||s.c===1){const T=TM_GEAR[s.c],h='<span style="color:'+T.c+'">'+T.e+'</span>'+(s.c===1?'~'+s.nk:Math.max(10,Math.round(s.len/10)*10)+' m');
-   // nahe beieinander liegende Schilder (< 250 m entlang der Spur) zu einem zusammenfassen
-   const p0=P[s.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]),near=TM.gearMk.find(m=>m._n<4&&(Math.abs(s.d0-m._d)<300||rtHv(m._ll,[p0.lon,p0.lat])<Math.max(250,ext*.12)));
-   if(near){near.getElement().insertAdjacentHTML('beforeend',' '+h);near._n++;continue}
-   const el=document.createElement('div');el.className='tmGearMk';el.innerHTML=h;const p=P[s.i0];const m=new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat([p.lon,p.lat]).addTo(map);m._d=s.d0;m._n=1;m._ll=[p.lon,p.lat];TM.gearMk.push(m)}}
+  if(s.len>=20||s.c===1){const p0=P[s.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]);
+   // nahe beieinander liegende Abschnitte (entlang der Spur oder Luftlinie) teilen sich ein Schild; gleiche Art wird addiert
+   let cl=CL.find(q=>Math.abs(s.d0-q.d)<300||rtHv(q.ll,[p0.lon,p0.lat])<Math.max(250,ext*.12));if(!cl){cl={d:s.d0,ll:[p0.lon,p0.lat],it:new Map()};CL.push(cl)}
+   const o=cl.it.get(s.c)||{len:0,nk:0};o.len+=s.len;o.nk+=s.nk||0;cl.it.set(s.c,o)}}
+ for(const cl of CL){const el=document.createElement('div');el.className='tmGearMk';
+  el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+TM_GEAR[c].e+'</span>'+(c===1?'~'+o.nk:Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
+  TM.gearMk.push(new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat(cl.ll).addTo(map))}
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
  map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
 // Gletscher erst prüfen, wenn die Karte an der Tour fertig geladen ist
