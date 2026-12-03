@@ -4369,11 +4369,16 @@ function tmGlacier(g,t){if(t.gl!==undefined)return false;if(!map.getSource('omt'
  const inR=(r,x,y)=>{let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ins=!ins}return ins};
  t.gl=t.P.map(p=>rings.some(R=>p.lon>=R.bb[0]&&p.lon<=R.bb[2]&&p.lat>=R.bb[1]&&p.lat<=R.bb[3]&&inR(R.pl[0],p.lon,p.lat)&&!R.pl.slice(1).some(h=>inR(h,p.lon,p.lat))));
  if(!t.gl.some(x=>x))t.gl=null;return true}
+function tmGearGroups(G){const out=[];for(const kind of ['k','f','g']){const Z=G.Z.filter(z=>z.kind===kind).sort((a,b)=>a.zlo-b.zlo);let cur=null;
+  for(const z of Z){if(cur&&z.zlo<=cur.zhi+(kind==='g'?120:40)){cur.zhi=Math.max(cur.zhi,z.zhi);cur.cmax=Math.max(cur.cmax,z.cmax);for(let c=0;c<6;c++)cur.L[c]=Math.max(cur.L[c],z.L[c]);cur.len=Math.max(cur.len,z.len);cur.amin=Math.min(cur.amin,z.amin);cur.amax=Math.max(cur.amax,z.amax);cur.kt+=z.ktn||0;cur.m.push(z)}
+   else{cur={kind,zlo:z.zlo,zhi:z.zhi,cmax:z.cmax,L:z.L.slice(),len:z.len,amin:z.amin,amax:z.amax,kt:z.ktn||0,m:[z]};out.push(cur)}}}
+ for(const q of out)if(q.kind==='k')q.nk=G.kt.length?Math.max(1,q.m.reduce((a,z)=>a+z.nk,0)):Math.max(1,Math.round((q.zhi-q.zlo)/12));
+ return out.sort((a,b)=>a.zlo-b.zlo)}
 function tmGearHTML(g,t,G){if(!G)return '';const fm=v=>Math.round(v).toLocaleString(LOC),L10=v=>Math.max(10,Math.round(v/10)*10),li=[],gear=new Set(['LVS-Gerät, Sonde, Schaufel']);
  if(G.up&&g.t!=='r')gear.add('Felle');
- for(const z of [...G.Z].sort((a,b)=>a.zlo-b.zlo)){const at=z.zhi-z.zlo>40?fm(z.zlo)+'–'+fm(z.zhi)+' m':'bei '+fm((z.zlo+z.zhi)/2)+' m',ang=Math.round(z.amin)+'–'+Math.round(z.amax)+'°';let txt,ic;
+ for(const z of tmGearGroups(G)){const at=z.zhi-z.zlo>40?fm(z.zlo)+'–'+fm(z.zhi)+' m':'bei '+fm((z.zlo+z.zhi)/2)+' m',ang=Math.round(z.amin)+'–'+Math.round(z.amax)+'°';let txt,ic;
   if(z.kind==='k'){ic=TM_GEAR[1];txt='<b>~'+z.nk+' Spitzkehren</b> '+at+' · Hang '+ang;if(z.amax>=28)gear.add('Harscheisen (bei hartem Schnee)')}
-  else if(z.kind==='g'){ic=TM_GEAR[5];txt='<b>~'+L10(z.len)+' m über Gletscher</b> '+at;gear.add('Seil, Gurt, Spaltenbergung (Prusik, Eisschraube)')}
+  else if(z.kind==='g'){ic=TM_GEAR[5];txt='<b>Gletscher</b> '+at+(z.m.length>1?' (mehrere Abschnitte)':' (~'+L10(z.len)+' m)');gear.add('Seil, Gurt, Spaltenbergung (Prusik, Eisschraube)')}
   else{ic=TM_GEAR[z.cmax];const parts=[];if(z.L[4]>=10)parts.push('~'+L10(z.L[4])+' m Fels/Kletterstelle');if(z.L[3]>=10)parts.push('~'+L10(z.L[3])+' m mit Pickel &amp; Steigeisen');
    txt='<b>~'+L10(z.len)+' m zu Fuß, Ski am Rucksack</b> '+at+' · '+ang+(parts.length?'<br><span style="margin-left:1.4em">davon '+parts.join(', ')+'</span>':'');
    gear.add('Rucksack mit Skibefestigung');if(z.cmax>=3){gear.add('Pickel');gear.add('Steigeisen');gear.add('Helm')}if(z.cmax>=4)gear.add('Seil, Gurt, ggf. Abseilmaterial')}
@@ -4403,11 +4408,11 @@ function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(T
   if(s.c===1){if(!G.kt.length){const z=tmZigzag(P,s.i0,Math.min(P.length-1,s.i1+1));if(z)F.push({type:'Feature',properties:{k:'z'},geometry:{type:'LineString',coordinates:z}})}}
   else if(co.length>1)F.push({type:'Feature',properties:{k:'s',c:s.c},geometry:{type:'LineString',coordinates:co}});
  }
- for(const z of G.Z){if(z.kind!=='k'&&z.len<20)continue;const p0=P[z.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]);
-  let cl=CL.find(q=>Math.abs(z.d0-q.d)<300||rtHv(q.ll,[p0.lon,p0.lat])<Math.max(250,ext*.12));if(!cl){cl={d:z.d0,ll:[p0.lon,p0.lat],it:new Map()};CL.push(cl)}
-  const k=z.kind==='k'?1:z.kind==='g'?5:z.cmax,o=cl.it.get(k)||{len:0,nk:0};o.len+=z.len;o.nk+=z.nk;cl.it.set(k,o)}
+ for(const q of tmGearGroups(G)){if(q.kind==='f'&&q.len<20)continue;const z0=q.m[0],p0=P[z0.i0],ext=rtHv([g.bb[0],g.bb[1]],[g.bb[2],g.bb[3]]);
+  let cl=CL.find(c=>rtHv(c.ll,[p0.lon,p0.lat])<Math.max(250,ext*.12));if(!cl){cl={ll:[p0.lon,p0.lat],it:new Map()};CL.push(cl)}
+  const k=q.kind==='k'?1:q.kind==='g'?5:q.cmax,o=cl.it.get(k)||{len:0,nk:0};o.len=Math.max(o.len,q.len);o.nk+=q.nk||0;cl.it.set(k,o)}
  for(const cl of CL){const el=document.createElement('div');el.className='tmGearMk';
-  el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+(c>=2&&c<=4?TM_GEAR[2].e+(c>2?TM_GEAR[c].e:''):TM_GEAR[c].e)+'</span>'+(c===1?'~'+o.nk:Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
+  el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+(c>=2&&c<=4?TM_GEAR[2].e+(c>2?TM_GEAR[c].e:''):TM_GEAR[c].e)+'</span>'+(c===1?'~'+o.nk:c===5?'':Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
   TM.gearMk.push(new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat(cl.ll).addTo(map))}
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
  map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
