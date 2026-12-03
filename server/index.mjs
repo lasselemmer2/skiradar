@@ -720,9 +720,9 @@ const srv = http.createServer(async (req, res) => {
     return res.end();
   }
   // Steilheits-Kacheln: an den Kachel-Dienst weiterreichen (eigener Container, rechnet jede Kachel einmal und speichert sie)
-  if (req.method === 'GET' && /^\/v1\/neig\/\d+\/\d+\/\d+\.png$/.test(req.url.split('?')[0])) {
+  if (req.method === 'GET' && /^\/v1\/(neig|auslauf)\/\d+\/\d+\/\d+\.png$/.test(req.url.split('?')[0])) {
     try {
-      const r = await fetch('http://neig:8790' + req.url.split('?')[0].replace('/v1', ''), { signal: AbortSignal.timeout(30000) });
+      const r = await fetch('http://neig:8790' + req.url.split('?')[0].replace('/v1', ''), { signal: AbortSignal.timeout(30000) });   // /neig/… und /auslauf/…
       const b = Buffer.from(await r.arrayBuffer());
       res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'image/png', 'Cache-Control': r.headers.get('cache-control') || 'no-store', 'Access-Control-Allow-Origin': '*', 'Content-Length': b.length });
       return res.end(b);

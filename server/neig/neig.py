@@ -90,6 +90,59 @@ def render(z, x, y):
     im.save(bio, 'PNG', optimize=True, transparency=bytes([0] + [c[3] for _, c in CLS]))
     return bio.getvalue()
 
+# ---- Lawinen-Auslauf: vorgerechnete Kacheln (GitHub-Job „Lawinen-Auslauf rechnen“) aus einer PMTiles-Datei
+AUS_URL = 'https://github.com/lasselemmer2/skiradar/releases/download/auslauf/alpen.pmtiles'
+AUS = os.environ.get('AUS_FILE', '/data/auslauf/alpen.pmtiles')
+_aus = {'r': None, 'f': None, 'etag': None, 'chk': 0}
+
+def _aus_update():
+    """Datei holen bzw. alle 6 h prüfen, ob es eine neue gibt (ETag/Größe)."""
+    if time.time() < _aus['chk']:
+        return
+    _aus['chk'] = time.time() + 6 * 3600
+    try:
+        rq = urllib.request.Request(AUS_URL, method='HEAD', headers={'User-Agent': UA})
+        with urllib.request.urlopen(rq, timeout=30) as r:
+            tag = (r.headers.get('ETag') or '') + str(r.headers.get('Content-Length'))
+        meta = AUS + '.etag'
+        old = open(meta).read() if os.path.exists(meta) else None
+        if old != tag or not os.path.exists(AUS):
+            os.makedirs(os.path.dirname(AUS), exist_ok=True)
+            tmp = AUS + '.neu'
+            rq = urllib.request.Request(AUS_URL, headers={'User-Agent': UA})
+            with urllib.request.urlopen(rq, timeout=600) as r, open(tmp, 'wb') as f:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+            os.replace(tmp, AUS)
+            open(meta, 'w').write(tag)
+            print('Auslauf-Kacheln aktualisiert', os.path.getsize(AUS) // 1024, 'KB', flush=True)
+            _aus['r'] = None
+    except Exception as e:
+        print('Auslauf-Update fehlgeschlagen', e, flush=True)
+
+def aus_tile(z, x, y):
+    with _lock:
+        _aus_update()
+        if _aus['r'] is None and os.path.exists(AUS):
+            if _aus['f']:
+                try: _aus['f'].close()
+                except Exception: pass
+            f = open(AUS, 'rb')
+            def get(off, ln, f=f):
+                with _lock2:
+                    f.seek(off); return f.read(ln)
+            _aus['f'] = f
+            _aus['r'] = Reader(get)
+        r = _aus['r']
+    if r is None:
+        return None
+    return r.get(z, x, y)
+
+_lock2 = threading.Lock()
+
 EMPTY = None
 def empty():
     global EMPTY
@@ -103,10 +156,32 @@ class H(BaseHTTPRequestHandler):
         try:
             parts = self.path.split('?')[0].strip('/').split('/')   # neig/z/x/y.png
             z, x, y = int(parts[-3]), int(parts[-2]), int(parts[-1].split('.')[0])
-            if not (8 <= z <= 16) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
+            if not (5 <= z <= 18) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
+                raise ValueError
+            if 'auslauf' not in parts and not (8 <= z <= 16):
                 raise ValueError
         except Exception:
             self.send_response(400); self.end_headers(); return
+        if 'auslauf' in parts:
+            if not (5 <= z <= 18):
+                self.send_response(400); self.end_headers(); return
+            body = None
+            try:
+                zz, xx, yy = z, x, y
+                while zz > 14:   # über z14 hinaus: Elternkachel (wird in der Karte vergrößert)
+                    zz -= 1; xx >>= 1; yy >>= 1
+                body = aus_tile(zz, xx, yy) if zz == z else None
+            except Exception as ex:
+                print('Auslauf-Fehler', z, x, y, ex, flush=True)
+            body = body or empty()
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Cache-Control', 'public, max-age=86400')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         f = os.path.join(DATA, str(z), str(x), f'{y}.png')
         body = None
         if os.path.exists(f):
