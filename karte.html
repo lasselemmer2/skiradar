@@ -6621,8 +6621,8 @@ async function planCam(net,opt){const P=[];for(const w of net)for(let i=0;i<w.g.
  // und Kamera steiler von oben – erst dann zählt möglichst viel 3D-Wirkung
  const full=!!(opt&&opt.full),EXS=full?[2.4,2,1.7,1.4,1.15,.95,.8]:[1.6,1.1,.8],PTS=full?[64,58,52,46,40,34,28,22]:[56,44,32],
   BS=ub==null?[...Array(24).keys()].map(k=>k*15):(full?[-35,-25,-15,-8,0,8,15,25,35]:[-20,0,20]).map(d=>Math.round(ub+d));
- const SV=S.length>600?S.filter((_,i)=>i%Math.ceil(S.length/600)===0):S;
- for(const ex of EXS)for(const b of BS)for(const pt of PTS){const f=planFit(ST.length>20?ST:S,b,pt,fpad,ex);
+ const SV=S.length>600?S.filter((_,i)=>i%Math.ceil(S.length/600)===0):S,SF0=ST.length>20?ST:S,SF=SF0.length>500?SF0.filter((_,i)=>i%Math.ceil(SF0.length/500)===0):SF0;   // große Gebiete: Rechnung ausdünnen
+ for(const ex of EXS)for(const b of BS)for(const pt of PTS){const f=planFit(SF,b,pt,fpad,ex);
   const zoom=f.zoom,cen=maplibregl.LngLat.convert(f.center),lat=cen.lat,mpp=40075016.686*Math.cos(lat*Math.PI/180)/(512*2**zoom),Dm=D*mpp;
   const kx=111320*Math.cos(lat*Math.PI/180),ky=110540,br=b*Math.PI/180,zc=(el([cen.lng,cen.lat])??2000)*ex;
   const cx=-Math.sin(br)*Dm*Math.sin(pt*Math.PI/180),cy=-Math.cos(br)*Dm*Math.sin(pt*Math.PI/180),cz=zc+Dm*Math.cos(pt*Math.PI/180);
