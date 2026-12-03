@@ -4112,7 +4112,7 @@ async function tmTerrain(g){const c0=TM.ter.get(g.rid);if(c0&&c0.sig===g.sig)ret
   const A=el(lon-dl,lat+dp),B=el(lon,lat+dp),C=el(lon+dl,lat+dp),D=el(lon-dl,lat),F=el(lon+dl,lat),G7=el(lon-dl,lat-dp),Hh=el(lon,lat-dp),I=el(lon+dl,lat-dp);
   const gx=((C+2*F+I)-(A+2*D+G7))/(8*H),gy=((G7+2*Hh+I)-(A+2*B+C))/(8*H);if(!isFinite(gx)||!isFinite(gy))return null;
   return [Math.atan(Math.hypot(gx,gy))*180/Math.PI,((Math.atan2(-gx,gy)*180/Math.PI)+360)%360]};
- const R15=15,ring=[0,45,90,135,180,225,270,315].map(d=>[Math.sin(d*Math.PI/180)*R15,Math.cos(d*Math.PI/180)*R15]);
+ const R15=7,ring=[0,90,180,270].map(d=>[Math.sin(d*Math.PI/180)*R15,Math.cos(d*Math.PI/180)*R15]);
  for(const p of P){p.z=el(p.lon,p.lat);const s0=slope(p.lon,p.lat);p.a0=s0?s0[0]:0;let best=s0||[0,0];
   const dl=1/(111320*Math.cos(p.lat*Math.PI/180)),dp=1/110540;for(const [ex,ny] of ring){const s=slope(p.lon+ex*dl,p.lat+ny*dp);if(s&&s[0]>best[0])best=s}
   p.aN=best[0];p.k=Math.round(best[1]/45)%8;p.asp=best[1]}
@@ -4129,9 +4129,9 @@ async function tmTerrain(g){const c0=TM.ter.get(g.rid);if(c0&&c0.sig===g.sig)ret
  const traps=[];for(const k of nf)for(const f of (AUSL.fx.get(k)||[])){if(f[0]<g.bb[0]-.001||f[0]>g.bb[2]+.001||f[1]<g.bb[1]-.001||f[1]>g.bb[3]+.001)continue;
   let dm=1e9,bi=-1;for(let i=0;i<P.length;i+=2){const d=rtHv([f[0],f[1]],[P[i].lon,P[i].lat]);if(d<dm){dm=d;bi=i}}if(dm<=40)traps.push({lon:f[0],lat:f[1],t:f[2],i:bi})}
  let zmin=1e9,zmax=-1e9,imin=0,imax=0;P.forEach((p,i)=>{if(!isFinite(p.z))return;if(p.z<zmin){zmin=p.z;imin=i}if(p.z>zmax){zmax=p.z;imax=i}});
- // Schwierigkeit: steilste 60 m an der Spur (Mittel über 3 Punkte im selben Abschnitt)
- let smax=0,ismax=0;for(let i=2;i<P.length;i++)if(P[i].s===P[i-2].s){const m=(P[i].a0+P[i-1].a0+P[i-2].a0)/3;if(m>smax){smax=m;ismax=i-1}}
- const o={sig:g.sig,P,traps,zmin,zmax,imin,imax,smax,ismax,len:g.len,dem:[...T.values()].some(Boolean)};TM.ter.set(g.rid,o);return o}
+ // Schwierigkeit: steilste ~100 m an der Spur (Mittel über 5 Punkte im selben Abschnitt); über 55° ist Fels/Fußpassage (Skidepot) und zählt nicht
+ let smax=0,ismax=0,foot=0;for(const p of P)if(p.a0>55)foot+=p.ds;for(let i=4;i<P.length;i++)if(P[i].s===P[i-4].s){let m=0,ok=true;for(let k=0;k<5;k++){if(P[i-k].a0>55){ok=false;break}m+=P[i-k].a0}if(!ok)continue;m/=5;if(m>smax){smax=m;ismax=i-2}}
+ const o={sig:g.sig,P,traps,zmin,zmax,imin,imax,smax,ismax,foot,len:g.len,dem:[...T.values()].some(Boolean)};TM.ter.set(g.rid,o);return o}
 // ---- Bewertung zum gewählten Zeitpunkt ----
 const tmF=[0,1,4,16,64,256],tmGa=a=>a<27?0:Math.exp((a-38)/3.5);
 function tmRate(g,ter){const ms=tmTime(),P=ter.P,memo=new Map();let reg=-1,off=0,mod=0,clat=(g.bb[1]+g.bb[3])/2,clon=(g.bb[0]+g.bb[2])/2;
@@ -4212,7 +4212,7 @@ function tmBox(on){let b=$('tmBox');TM.boxOn=!!on;if(!on){if(b)b.style.display='
   +(map.getZoom()<11?'<div class="m" style="margin:8px 0">Näher heranzoomen – bewertet werden die Touren im Bild (ab Zoom 11).</div>':'')
   +(L.length?L.slice(0,60).map((x,i)=>tmRowHTML(x.g,x.r,i)).join(''):'<div class="m" style="margin:8px 0">Keine passende Tour im Bild.</div>')
   +'<div class="m tmFoot"><span class="tmSw" style="background:'+TM_COL[0]+'"></span>gering <span class="tmSw" style="background:'+TM_COL[1]+'"></span>mäßig <span class="tmSw" style="background:'+TM_COL[2]+'"></span>erhöht <span class="tmSw" style="background:'+TM_COL[3]+'"></span>hoch'
-  +'<br>Risiko = Lagebericht (Stufe in Höhe &amp; Hangrichtung) × steilste Stelle im Umfeld der Spur nach der Grafischen Reduktionsmethode, dazu Abschnitte im Lawinen-Auslauf. Schwierigkeit nach SAC-Skala aus der Steilheit. Automatische Einschätzung – ersetzt nicht die eigene Beurteilung vor Ort.</div>';
+  +'<br>Risiko = Lagebericht (Stufe in Höhe &amp; Hangrichtung) × Steilheit an der Spur nach der Grafischen Reduktionsmethode, dazu Abschnitte im Lawinen-Auslauf. Schwierigkeit nach SAC-Skala aus der Steilheit. Automatische Einschätzung – ersetzt nicht die eigene Beurteilung vor Ort.</div>';
  $('tmBoxX').onclick=()=>tmBox(false);$('tmSafe').onchange=e=>{f.safe=e.target.checked;tmBox(true)};
  b.querySelectorAll('.tmSeg button').forEach(x=>x.onclick=()=>{const k=x.dataset.k;f[k]=k==='d'?+x.dataset.v:x.dataset.v;tmBox(true)});
  b.querySelectorAll('.tmRow').forEach(x=>x.onclick=()=>{tmSelect(+x.dataset.rid,true);if(PHONE())tmBox(false)})}
@@ -4230,14 +4230,14 @@ function tmPopFill(){const rid=TM.sel,g=TM.G.get(rid);if(!g||!TM.pop)return;cons
  if(!t||!r){TM.pop.setHTML('<div class="pp">'+nm+'<div class="m" style="margin:8px 0">Gelände, Lagebericht und Auslauf werden ausgewertet …</div></div>');return}
  const col=r.R>=0?TM_COL[r.R]:'#9fb3c8',w=r.worst,D=TM_DIFF[r.diff];
  let why='';if(w&&r.R>=0){const th=NEIG_CHK[w.L]||NEIG_CHK[3],act=w.a>=th[2]?'Verzicht':w.a>=th[1]?'besondere Vorsicht':w.a>=th[0]?'Vorsicht':'unkritisch';
-  why+='<li>Steilste Stelle im Umfeld der Spur: <b>'+Math.round(w.a)+'°</b> ('+ASP[w.k]+'-Hang, '+Math.round(w.z).toLocaleString(LOC)+' m) – bei Stufe '+w.L+(w.L<r.lvMax?' (außerhalb der Kernzone)':'')+': <b>'+act+'</b></li>'}
+  why+='<li>Steilste Stelle an der Spur: <b>'+Math.round(w.a)+'°</b> ('+ASP[w.k]+'-Hang, '+Math.round(w.z).toLocaleString(LOC)+' m) – bei Stufe '+w.L+(w.L<r.lvMax?' (außerhalb der Kernzone)':'')+': <b>'+act+'</b></li>'}
  const Lm=v=>Math.round(v/10)*10;if(r.len[3]+r.len[2]+r.len[1]>0)why+='<li>Abschnitte: '+[[3,'rot'],[2,'orange'],[1,'gelb']].filter(([c])=>r.len[c]>=10).map(([c,n])=>'<span style="color:'+TM_COL[c]+'">'+Lm(r.len[c])+' m '+n+'</span>').join(' · ')+'</li>';
  if(r.roLen[1]+r.roLen[2]+r.roLen[3]>=20)why+='<li>Im Lawinen-Auslauf: <b>'+Lm(r.roLen[1]+r.roLen[2]+r.roLen[3])+' m</b>'+(r.roLen[3]>=10?' (davon '+Lm(r.roLen[3])+' m oft erreicht)':'')+'</li>';
  if(t.traps.length){const c={v:0,a:0,b:0};for(const x of t.traps)c[x.t]=(c[x.t]||0)+1;why+='<li>Geländefallen an der Route: '+Object.entries(c).filter(([,n])=>n).map(([k,n])=>n+'× '+AUSL_T[k][0]).join(', ')+'</li>'}
  const src=r.off&&!r.mod?'offizieller Lagebericht':r.off?'Lagebericht + eigenes Modell':'eigenes Lawinenmodell (kein Bericht für den Tag)';
  const risk='<div class="tmRisk" style="border-left-color:'+col+'"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Lawinenrisiko</b><b style="font-size:19px;color:'+col+'">'+(r.R>=0?TM_RISK[r.R]:'unbekannt')+'</b></div>'
   +'<div class="m" style="font-size:11.5px">Stufe '+(r.lvMin&&r.lvMin!==r.lvMax?r.lvMin+'–':'')+(r.lvMax||'?')+' entlang der Route · '+src+'</div><ul>'+why+'</ul></div>';
- const sm=Math.round(t.smax),dif='<div class="tmRisk" style="border-left-color:'+D[1]+'"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Schwierigkeit</b><b style="font-size:17px">'+D[0]+'</b></div><div style="font-size:12.5px">SAC '+r.sac[1]+' ('+r.sac[2]+') – steilste 60 m an der Spur ~'+sm+'°</div></div>';
+ const sm=Math.round(t.smax),dif='<div class="tmRisk" style="border-left-color:'+D[1]+'"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Schwierigkeit</b><b style="font-size:17px">'+D[0]+'</b></div><div style="font-size:12.5px">SAC '+r.sac[1]+' ('+r.sac[2]+') – steilste 100 m an der Spur ~'+sm+'°'+(t.foot>=20?'<br><span class="m">dazu ~'+Math.round(t.foot/10)*10+' m Fels/über 55° (zu Fuß, Skidepot)</span>':'')+'</div></div>';
  const sn=r.sn,snow=sn&&sn.top!=null?'<div style="font-size:12.5px;margin:6px 0">❄️ Schneehöhe ~<b>'+sn.top+' cm</b> oben, ~'+(sn.bot??'?')+' cm unten'+(sn.n!=null?' · Neuschnee 3 Tage: <b>'+sn.n+' cm</b>':'')+(sn.T!=null?' · oben '+Math.round(sn.T)+' °C':'')+(sn.bot!=null&&sn.bot<15?'<br><span style="color:#ffb347">Unten wenig Schnee – evtl. tragen.</span>':'')+' <span class="m">(Modell)</span></div>':'';
  const stats='<div style="font-size:12.5px">↔ '+r.km.toFixed(1).replace('.',DEC)+' km · ↕ '+Math.round(r.hm).toLocaleString(LOC)+' Hm ('+Math.round(t.zmin).toLocaleString(LOC)+'–'+Math.round(t.zmax).toLocaleString(LOC)+' m)'+(g.t==='t'?' · ≈ '+(r.tup<1?Math.round(r.tup*60)+' min':r.tup.toFixed(1).replace('.',DEC)+' h')+' Aufstieg':'')+'</div>';
  let alt='';if(r.R>=2){const c=[(g.bb[0]+g.bb[2])/2,(g.bb[1]+g.bb[3])/2];const A=[...TM.G.values()].filter(x=>x.rid!==rid&&TM.rate.has(x.rid)&&TM.rate.get(x.rid).R>=0&&TM.rate.get(x.rid).R<r.R).map(x=>({x,d:rtHv(c,[(x.bb[0]+x.bb[2])/2,(x.bb[1]+x.bb[3])/2]),R:TM.rate.get(x.rid).R})).filter(o=>o.d<10000).sort((a,b)=>a.R-b.R||a.d-b.d)[0];
