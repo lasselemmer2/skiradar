@@ -90,20 +90,28 @@ def main(d):
                 for geom in gg.geometry:
                     if geom is None or geom.is_empty or geom.area < 400:
                         continue
-                    m = rasterize([(geom, 1)], out_shape=sh, transform=tr, fill=0, dtype='uint8').astype(bool)
+                    # nur im Fenster um die Lawine rastern (schnell)
+                    gx0, gy0, gx1, gy1 = geom.bounds
+                    c0_, r0_ = ~tr * (gx0, gy1); c1_, r1_ = ~tr * (gx1, gy0)
+                    r0w, c0w = max(0, int(r0_) - 2), max(0, int(c0_) - 2)
+                    r1w, c1w = min(sh[0], int(r1_) + 3), min(sh[1], int(c1_) + 3)
+                    if r1w - r0w < 2 or c1w - c0w < 2:
+                        continue
+                    wtr = tr * rasterio.Affine.translation(c0w, r0w)
+                    m = rasterize([(geom, 1)], out_shape=(r1w - r0w, c1w - c0w), transform=wtr, fill=0, dtype='uint8').astype(bool)
                     if m.sum() < 4:
                         continue
-                    zz = np.where(m, dem, np.nan)
+                    dz_ = dem[r0w:r1w, c0w:c1w]; ow = ours[r0w:r1w, c0w:c1w]
+                    zz = np.where(m, dz_, np.nan)
                     i_lo = np.nanargmin(zz); i_hi = np.nanargmax(zz)
-                    r0, c0 = np.unravel_index(i_hi, sh); r1, c1 = np.unravel_index(i_lo, sh)
-                    L = math.hypot(r1 - r0, c1 - c0) * 10
-                    dz = float(dem[r0, c0] - dem[r1, c1])
-                    if L > 30 and dz > 10:
-                        aobs.append(math.degrees(math.atan(dz / L)))
-                    # tiefster Punkt (± 1 Zelle) getroffen?
-                    win = ours[max(0, r1 - 1):r1 + 2, max(0, c1 - 1):c1 + 2]
+                    a0, b0 = np.unravel_index(i_hi, m.shape); a1, b1 = np.unravel_index(i_lo, m.shape)
+                    L = math.hypot(a1 - a0, b1 - b0) * 10
+                    dzv = float(dz_[a0, b0] - dz_[a1, b1])
+                    if L > 30 and dzv > 10:
+                        aobs.append(math.degrees(math.atan(dzv / L)))
+                    win = ow[max(0, a1 - 1):a1 + 2, max(0, b1 - 1):b1 + 2]
                     hit += int(win.any()); tot += 1
-                    cov_in += float((m & ours).sum()); cov_all += float(m.sum())
+                    cov_in += float((m & ow).sum()); cov_all += float(m.sum())
         a = np.array(aobs) if aobs else np.array([np.nan])
         out[alpha] = {'lawinen': tot, 'treffer_ende_%': round(100 * hit / max(tot, 1), 1),
                       'flaeche_abgedeckt_%': round(100 * cov_in / max(cov_all, 1), 1), 'auslauf_km2': round(area, 1),

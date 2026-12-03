@@ -33,8 +33,10 @@ R = 6378137.0
 C = 2 * math.pi * R
 G = 9.81
 
-# Auslauf-Klassen nach Energiehöhe zΔ (Flow-Py): v = sqrt(2 g zΔ)
-KL = [(0.0, 1), (3.0, 2), (15.0, 3)]          # <3 m ≈ <28 km/h · 3–15 m ≈ 28–62 km/h · >15 m ≈ >62 km/h
+# Auslauf-Klassen nach Pauschalgefälle bis hierher (Flow-Py „fpTravelAngleMax“): je steiler die Linie vom Anriss bis zu einer Stelle,
+# desto öfter erreichen Lawinen sie (Lied & Bakkehøi 1980). Schwellen aus kartierten Lawinen geeicht (tools/auslauf_eichen.py).
+TA_HI, TA_MID = 33.0, 29.0     # ≥ 33°: oft erreicht · 29–33°: mittel · α–29°: nur große Lawinen
+MIN_CNT = 25     # mind. 25 Anrisszellen à 20 m (1 ha) speisen eine Stelle
 PAL = {1: (120, 170, 255, 120), 2: (60, 110, 245, 165), 3: (30, 50, 190, 195)}
 
 
@@ -187,12 +189,12 @@ def run_flowpy(work, dem20, rel20, for20, tr20, crs, alpha, exp, fluxth, maxz):
     p = cfg['PATHS']
     p['useCustomPaths'] = 'True'; p['workDir'] = work + '/w'; p['demPath'] = work + '/dem.tif'
     p['releasePath'] = work + '/rel.tif'; p['forestPath'] = work + '/forest.tif'
-    p['outputFiles'] = 'zDelta|cellCounts|flux'; p['deleteTempFolder'] = 'True'
+    p['outputFiles'] = 'zDelta|cellCounts|flux|fpTravelAngleMax'; p['deleteTempFolder'] = 'True'
     runCom4FlowPy.main(cfg=cfg)
     out = {}
     for root, _, fs in os.walk(work + '/w'):
         for f in fs:
-            for key, tag in (('zd', '_zdelta.tif'), ('cnt', '_cellCounts.tif'), ('flux', '_flux.tif')):
+            for key, tag in (('zd', '_zdelta.tif'), ('cnt', '_cellCounts.tif'), ('flux', '_flux.tif'), ('ta', '_fpTravelAngleMax.tif')):
                 if f.endswith(tag):
                     with rasterio.open(os.path.join(root, f)) as d:
                         a = d.read(1).astype(np.float32)
@@ -203,27 +205,27 @@ def run_flowpy(work, dem20, rel20, for20, tr20, crs, alpha, exp, fluxth, maxz):
 
 # ---------------------------------------------------------------- Fallen
 def find_traps(dem10, sl10, zd10, cnt10, tree10, cs, min_cnt):
-    """Gibt Liste [(row, col, typ, stärke)] und Masken zurück."""
-    path = (zd10 > 0) & (cnt10 >= min_cnt)
-    # TPI: Höhe minus Mittel im Umkreis 50 m
+    """Geländefallen nach ATES v2 (Campbell & Gould 2013): Verschüttung und Verletzung. Gibt [(row, col, typ, stärke, größe)] zurück."""
+    path = (zd10 > 0) & (cnt10 >= 4 * min_cnt)                  # nur unter größeren Einzugsgebieten (≥ 4 ha Anriss)
     k = disk(int(round(50 / cs)))
-    mean = ndimage.convolve(np.nan_to_num(dem10), k / k.sum(), mode='nearest')
-    tpi = dem10 - mean
-    # Steilhang darüber: größte Neigung im Umkreis 60 m
+    tpi = dem10 - ndimage.convolve(np.nan_to_num(dem10), k / k.sum(), mode='nearest')
     smax = ndimage.maximum_filter(sl10, footprint=disk(int(round(60 / cs))))
-    burial = path & (sl10 < 25) & ((tpi < -2.0) | ((sl10 < 15) & (smax >= 32)))
-    # Felsstufe: ≥ 55° in der Bahn, Höhe der Stufe ≥ 10 m
-    cliff0 = (sl10 >= 55) & (zd10 > 2) & (cnt10 >= min_cnt)
+    # Verschüttung: Graben/Mulde (≥ 3 m eingetieft) oder Hangfuß (flach direkt unter ≥ 32°), dort wo die Lawine langsam wird
+    burial = path & (sl10 < 22) & (zd10 < 12) & ((tpi < -3.0) | ((sl10 < 12) & (smax >= 32)))
+    # Absturz: Felsstufe ≥ 55° und ≥ 15 m hoch, über die eine Lawinenbahn führt
+    cliff0 = (sl10 >= 55) & (zd10 > 3) & (cnt10 >= 4 * min_cnt)
     lab, n = ndimage.label(cliff0, structure=np.ones((3, 3)))
     cliff = np.zeros_like(cliff0)
     if n:
         mx = ndimage.maximum(dem10, lab, index=np.arange(1, n + 1))
         mn = ndimage.minimum(dem10, lab, index=np.arange(1, n + 1))
-        ok = np.concatenate([[False], (mx - mn) >= 10])
-        cliff = ok[lab]
-    trees = (tree10 > 0.5) & (zd10 >= 10) & (cnt10 >= min_cnt)
+        cliff = np.concatenate([[False], (mx - mn) >= 15])[lab]
+    # Bäume: Waldrand, an dem die Lawine schnell ankommt (Energiehöhe ≥ 15 m ≈ 60 km/h)
+    tr = tree10 > 0.5
+    edge = tr & ndimage.binary_dilation(~tr, iterations=2)
+    trees = edge & (zd10 >= 15) & (cnt10 >= 4 * min_cnt)
     out = []
-    for typ, m, mins in (('v', burial, 8), ('a', cliff, 4), ('b', trees, 10)):
+    for typ, m, mins in (('v', burial, 20), ('a', cliff, 6), ('b', trees, 8)):
         lab, n = ndimage.label(m, structure=np.ones((3, 3)))
         if not n:
             continue
@@ -231,17 +233,32 @@ def find_traps(dem10, sl10, zd10, cnt10, tree10, cs, min_cnt):
         size = ndimage.sum(m, lab, idx)
         strength = ndimage.maximum(cnt10, lab, idx)
         cen = ndimage.center_of_mass(m, lab, idx)
-        for s, st, (r, c) in zip(size, strength, cen):
-            if s >= mins:
-                out.append((r, c, typ, float(st), int(s)))
+        cand = [(st, r, c, int(sz)) for sz, st, (r, c) in zip(size, strength, cen) if sz >= mins]
+        # Ausdünnen: im Umkreis von 250 m nur die stärkste Falle derselben Art
+        cand.sort(reverse=True)
+        keep = []
+        R2 = (250 / cs) ** 2
+        for st, r, c, sz in cand:
+            if all((r - r2) ** 2 + (c - c2) ** 2 > R2 for _, r2, c2, _ in keep):
+                keep.append((st, r, c, sz))
+        for st, r, c, sz in keep:
+            out.append((r, c, typ, float(st), sz))
     return out, dict(burial=burial, cliff=cliff, trees=trees)
 
 
 # ---------------------------------------------------------------- Kacheln
-def classes(zd):
+def classes(zd, ta, cnt, sl, pra, min_cnt):
+    """Nur Auslaufzonen (unter 30° bzw. außerhalb der Anrissgebiete – die zeigt die Steilheit) mit genug Schnee von oben."""
+    run = (zd > 0) & (cnt >= min_cnt) & ~pra & (sl < 30)
     k = np.zeros(zd.shape, np.uint8)
-    for lo, c in KL:
-        k[zd > lo] = c
+    k[run] = 1
+    k[run & (ta >= TA_MID)] = 2
+    k[run & (ta >= TA_HI)] = 3
+    # Kleinstflecken weg (Rauschen)
+    lab, n = ndimage.label(k > 0, structure=np.ones((3, 3)))
+    if n:
+        sz = ndimage.sum(k > 0, lab, np.arange(1, n + 1))
+        k[~np.concatenate([[False], sz >= 30])[lab]] = 0
     return k
 
 def png(idx):
@@ -337,7 +354,7 @@ def main():
     lab, n = ndimage.label(pra)
     if n:
         sz = ndimage.sum(pra, lab, np.arange(1, n + 1))
-        pra = np.concatenate([[False], sz >= 10])[lab]
+        pra = np.concatenate([[False], sz >= 25])[lab]   # ≥ 2500 m² (kleinere Flecken lösen kaum Lawinen ≥ Größe 2 aus)
 
     # 20 m für die Simulation
     dem20 = block_mean(dem10, 2); rel20 = (block_mean(pra.astype(np.float32), 2) >= 0.5).astype(np.float32)
@@ -346,17 +363,18 @@ def main():
     print(f'Anrisszellen (20 m): {int(rel20.sum())}  {time.time() - t0:.0f}s', flush=True)
     res = run_flowpy(f'{out}/fp_{X}_{Y}', dem20, rel20, for20, tr20, crs, a.alpha, a.exp, a.flux, a.maxz)
     print(f'Flow-Py fertig  {time.time() - t0:.0f}s', flush=True)
-    zd20, cnt20 = res['zd'], res['cnt']
+    zd20, cnt20, ta20 = res['zd'], res['cnt'], res.get('ta', np.zeros_like(res['zd']))
 
     # zurück auf 10 m (zΔ bilinear, Zählung nächster Nachbar)
     zd10 = np.kron(zd20, np.ones((2, 2), np.float32))[:H10, :W10]
     zd10 = ndimage.uniform_filter(zd10, 3) * (np.kron(zd20 > 0, np.ones((2, 2), bool))[:H10, :W10])
     cnt10 = np.kron(cnt20, np.ones((2, 2), np.float32))[:H10, :W10]
+    ta10 = np.kron(ta20, np.ones((2, 2), np.float32))[:H10, :W10]
     if zd10.shape != (H10, W10):
         pad = ((0, H10 - zd10.shape[0]), (0, W10 - zd10.shape[1]))
-        zd10 = np.pad(zd10, pad); cnt10 = np.pad(cnt10, pad)
+        zd10 = np.pad(zd10, pad); cnt10 = np.pad(cnt10, pad); ta10 = np.pad(ta10, pad)
 
-    traps, masks = find_traps(dem10, sl10, zd10, cnt10, tree10, 10.0, min_cnt=25)
+    traps, masks = find_traps(dem10, sl10, zd10, cnt10, tree10, 10.0, min_cnt=MIN_CNT)
     # nur Kern (ohne Rand) behalten
     fallen = []
     for r, c, typ, st, sz in traps:
@@ -367,7 +385,7 @@ def main():
             fallen.append([round(lo, 5), round(la, 5), typ, int(min(st, 99999)), sz])
     json.dump({'v': 1, 'z10': [X, Y], 'f': fallen}, open(f'{out}/fallen_{X}_{Y}.json', 'w'), separators=(',', ':'))
 
-    cls10 = classes(zd10)
+    cls10 = classes(zd10, ta10, cnt10, sl10, pra, MIN_CNT)
     ntiles = write_tiles(cls10, tr10, crs, X, Y, f'{out}/tiles')
 
     # Vorschaubild (Kern): Schummerung + Steilheit ≥30° (orange) + Auslauf (blau) + Fallen
@@ -388,7 +406,7 @@ def main():
     if a.keep:
         prof = dict(driver='GTiff', height=H10, width=W10, count=1, dtype='float32', crs=crs, transform=tr10,
                     nodata=-9999, compress='deflate')
-        for nme, arr in (('zd10', zd10), ('cnt10', cnt10), ('dem10', dem10), ('pra10', pra.astype(np.float32))):
+        for nme, arr in (('zd10', zd10), ('cnt10', cnt10), ('dem10', dem10), ('pra10', pra.astype(np.float32)), ('ta10', ta10)):
             with rasterio.open(f'{out}/{nme}_{X}_{Y}.tif', 'w', **prof) as d:
                 d.write(arr.astype('float32'), 1)
     st = {'z10': [X, Y], 'alpha': a.alpha, 'anriss20': int(rel20.sum()), 'auslauf_km2': float((zd10 > 0).sum() * 1e-4),
