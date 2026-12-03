@@ -4350,8 +4350,8 @@ function tmGear(g,t){const P=t.P,n=P.length;if(n<3)return null;const cum=new Flo
  // echte Spitzkehren der berechneten Route: Richtungswechsel > 75° im steilen Aufstieg
  const kt=[];if(g.t==='c'){const co=g.segs[0],mx=111320*Math.cos(co[0][1]*Math.PI/180);
   for(let k=1;k<co.length-1;k++){const ax=(co[k][0]-co[k-1][0])*mx,ay=(co[k][1]-co[k-1][1])*110540,bx=(co[k+1][0]-co[k][0])*mx,by=(co[k+1][1]-co[k][1])*110540,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
-   if(la<8||lb<8)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))*180/Math.PI;if(ang<75)continue;
-   let bi=0,bd=1e18;for(let i=0;i<n;i++){const d=(P[i].lon-co[k][0])**2+(P[i].lat-co[k][1])**2;if(d<bd){bd=d;bi=i}}if(up[bi]&&(P[bi].a0||0)>=18)kt.push({lon:co[k][0],lat:co[k][1],z:P[bi].z,i:bi})}}
+   if(la<18||lb<18)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))*180/Math.PI;if(ang<75)continue;
+   let bi=0,bd=1e18;for(let i=0;i<n;i++){const d=(P[i].lon-co[k][0])**2+(P[i].lat-co[k][1])**2;if(d<bd){bd=d;bi=i}}if(up[bi]&&(P[bi].a0||0)>=18&&!kt.some(q=>rtHv([q.lon,q.lat],co[k])<30))kt.push({lon:co[k][0],lat:co[k][1],z:P[bi].z,i:bi})}}
  for(const s of sec)if(s.c===1){const nk=kt.filter(q=>q.i>=s.i0-3&&q.i<=s.i1+3).length;s.nk=g.t==='c'?nk:(nk||Math.max(1,Math.round((s.zhi-s.zlo)/12)))}
  const Z=[];for(const s of sec){const kind=s.c===1?'k':s.c===5?'g':'f',last=Z.length?Z[Z.length-1]:null;
   if(last&&last.kind===kind&&P[last.i1].s===P[s.i0].s&&cum[s.i0]-cum[last.i1]<(kind==='k'?150:100)){last.i1=s.i1;last.cmax=Math.max(last.cmax,s.c);last.L[s.c]+=s.len;last.nk+=s.nk||0;last.zlo=Math.min(last.zlo,s.zlo);last.zhi=Math.max(last.zhi,s.zhi);last.amin=Math.min(last.amin,s.amin);last.amax=Math.max(last.amax,s.amax)}
