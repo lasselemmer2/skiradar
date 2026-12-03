@@ -5808,7 +5808,7 @@ function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
  flyResort(r,20)}
 // Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
-function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1).finally(()=>openPopup(r));return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
+function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1,r.n).finally(()=>openPopup(r));return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
  const w=480-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
@@ -6580,12 +6580,12 @@ function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(!map.getLayer(l))return;con
 // Suche/Sprung (Kamera fliegt von selbst) → gleich die ganze Plan-Ansicht des neuen Gebiets
 function planInCam(c,p,m){const bb=c&&c.bb;if(!bb)return false;m=m||0;if(p[0]<bb[0][0]-m||p[0]>bb[1][0]+m||p[1]<bb[0][1]-m*.7||p[1]>bb[1][1]+m*.7)return false;
  if(c.pts&&c.pts.length>=3){const H=planHull(c.pts);if(H&&!m)return inPoly(p[0],p[1],H.coordinates[0])}return true}
-async function planSwitch(seed,fly,force){if(!PLAN.on)return;const my=++PLAN.sw;if(force)ME.flyUntil=Date.now()+2500;
+async function planSwitch(seed,fly,force,nm){if(!PLAN.on)return;const my=++PLAN.sw;if(force)ME.flyUntil=Date.now()+2500;
  let cam=fly?await Promise.race([planCamFor(seed),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):planPreSeed(seed);
  if(!PLAN.on||my!==PLAN.sw)return;
  if(!cam){if(PLAN.cam&&!planInCam(PLAN.cam,seed,.04)){planLayers(false);PLAN.cam={...PLAN.cam,center:seed,zoom:11.5,bb:null,pts:null,none:1,fixed:1};planLayers(true);PLAN.name=pisteArea(seed)||'';planChip()}if(force){ME.flyUntil=Date.now()+2000;map.flyTo({center:seed,zoom:11.5,duration:1800,essential:true})}return}
- if(PLAN.cam&&!PLAN.cam.none&&PLAN.cam.bb&&cam.bb&&Math.abs(PLAN.cam.bb[0][0]-cam.bb[0][0])<1e-4&&Math.abs(PLAN.cam.bb[1][1]-cam.bb[1][1])<1e-4){if(fly)planFly(PLAN.cam,1400);return}
- planLayers(false);cam.seed=seed;PLAN.cam=cam;PLAN.name=pisteArea(seed)||'';planLayers(true);planChip();
+ if(PLAN.cam&&!PLAN.cam.none&&PLAN.cam.bb&&cam.bb&&Math.abs(PLAN.cam.bb[0][0]-cam.bb[0][0])<1e-4&&Math.abs(PLAN.cam.bb[1][1]-cam.bb[1][1])<1e-4){if(nm){PLAN.name=nm;planChip()}if(fly)planFly(PLAN.cam,1400);return}
+ planLayers(false);cam.seed=seed;PLAN.cam=cam;PLAN.name=nm||pisteArea(seed)||'';planLayers(true);planChip();
  if(fly){planEx(cam.ex||PLAN.EX);planFly(cam,1600)}}
 PLAN.sw=0;
 map.on('dragstart',e=>{if(PLAN.on&&e.originalEvent)PLAN.userAt=Date.now()});map.on('zoomstart',e=>{if(PLAN.on&&e.originalEvent)PLAN.userAt=Date.now()});
