@@ -2689,7 +2689,7 @@ map.addControl(new maplibregl.ScaleControl({maxWidth:84,unit:'metric'}),'bottom-
 // Säulen als Sechsecke
 function hexa(lon,lat,km){const p=[],dy=km/111,dx=km/(111*Math.cos(lat*Math.PI/180));for(let k=0;k<=6;k++){const a=Math.PI/3*k+Math.PI/6;p.push([lon+dx*Math.cos(a),lat+dy*Math.sin(a)])}return [p]}
 
-map.on('load',()=>{bundleLoad().then(ok=>{if(ok)setTimeout(()=>window.loadPistes&&loadPistes(),50)});
+map.on('load',()=>{bundleLoad().then(ok=>{if(ok){setTimeout(()=>window.loadPistes&&loadPistes(),50);setTimeout(piLoInit,1500)}});
  try{map.setSky(SKY0)}catch(e){}
  const empty={type:'FeatureCollection',features:[]};
  map.addSource('clouds',{type:'geojson',data:empty});
@@ -2722,14 +2722,17 @@ map.on('load',()=>{bundleLoad().then(ok=>{if(ok)setTimeout(()=>window.loadPistes
  map.addSource('pistes',{type:'geojson',data:empty,attribution:'Pisten & Lifte: OpenSkiData / OpenSkiMap.org, © OpenStreetMap-Mitwirkende (ODbL), Skimap.org'});
  const PC=['match',['get','d'],'novice','#2ecc71','easy','#2f7bff','intermediate','#e8212b','advanced','#111111','expert','#111111','freeride','#ff9f1a','extreme','#ff9f1a','#8e44ad'];
  const LW=['interpolate',['linear'],['zoom'],5.5,.8,7.5,1,9,1.3,10.5,1.8,12,2.4,13.5,2.7,16,2.9];  // fast gleich dick: im 3D-Gelände werden nahe Kacheln mit höherem Zoom gemalt → sonst vorne breit, hinten schmal
- map.addLayer({id:'pistes-case',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'p'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','d'],['advanced','expert'],'#ffffff','#0b1726'],'line-opacity':.9,'line-width':['interpolate',['linear'],['zoom'],10.5,3.2,12,3.9,13.5,4.3,16,4.6]}});
- map.addLayer({id:'pistes',type:'line',source:'pistes',minzoom:5.5,filter:['all',['==',['get','k'],'p'],['!',['in',['get','d'],['literal',['freeride','extreme']]]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':PC,'line-width':LW}});
- map.addLayer({id:'pistes-nord',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'n'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#5fd3ff','line-width':['interpolate',['linear'],['zoom'],12.5,1.6,16,3.5],'line-opacity':.85,'line-dasharray':[3,1.5]}});
- map.addLayer({id:'pistes-hike',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'h'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff5fa2','line-width':['interpolate',['linear'],['zoom'],10.5,1.6,16,4],'line-dasharray':[0.2,1.8]}});
- map.addLayer({id:'pistes-sled',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'s'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#a66bff','line-width':['interpolate',['linear'],['zoom'],10.5,1.8,16,4.5],'line-dasharray':[2.5,1.2]}});
- map.addLayer({id:'pistes-fr',type:'line',source:'pistes',minzoom:5.5,filter:['all',['==',['get','k'],'p'],['in',['get','d'],['literal',['freeride','extreme']]]],paint:{'line-color':'#ff9f1a','line-width':LW,'line-dasharray':[2,1.5]}});
- map.addLayer({id:'lifts-case',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'l'],paint:{'line-color':'#0b1726','line-width':['interpolate',['linear'],['zoom'],7.5,1.4,10,3.2]}});
- map.addLayer({id:'lifts',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','k'],'l'],paint:{'line-color':'#f2f2f2','line-width':['interpolate',['linear'],['zoom'],5.5,.6,7.5,.8,10,1.6],'line-dasharray':[2,1.2]}});
+ map.addLayer({id:'pistes-case',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'p'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','d'],['advanced','expert'],'#ffffff','#0b1726'],'line-opacity':.9,'line-width':['interpolate',['linear'],['zoom'],10.5,3.2,12,3.9,13.5,4.3,16,4.6]}});
+ map.addLayer({id:'pistes',type:'line',source:'pistes',minzoom:7.5,filter:['all',['==',['get','k'],'p'],['!',['in',['get','d'],['literal',['freeride','extreme']]]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':PC,'line-width':LW}});
+ map.addLayer({id:'pistes-nord',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'n'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#5fd3ff','line-width':['interpolate',['linear'],['zoom'],12.5,1.6,16,3.5],'line-opacity':.85,'line-dasharray':[3,1.5]}});
+ map.addLayer({id:'pistes-hike',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'h'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff5fa2','line-width':['interpolate',['linear'],['zoom'],10.5,1.6,16,4],'line-dasharray':[0.2,1.8]}});
+ map.addLayer({id:'pistes-sled',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'s'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#a66bff','line-width':['interpolate',['linear'],['zoom'],10.5,1.8,16,4.5],'line-dasharray':[2.5,1.2]}});
+ map.addLayer({id:'pistes-fr',type:'line',source:'pistes',minzoom:7.5,filter:['all',['==',['get','k'],'p'],['in',['get','d'],['literal',['freeride','extreme']]]],paint:{'line-color':'#ff9f1a','line-width':LW,'line-dasharray':[2,1.5]}});
+ map.addLayer({id:'lifts-case',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'l'],paint:{'line-color':'#0b1726','line-width':['interpolate',['linear'],['zoom'],7.5,1.4,10,3.2]}});
+ map.addLayer({id:'lifts',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','k'],'l'],paint:{'line-color':'#f2f2f2','line-width':['interpolate',['linear'],['zoom'],5.5,.6,7.5,.8,10,1.6],'line-dasharray':[2,1.2]}});
+ map.addSource('pistesLo',{type:'geojson',data:PLO.fc||empty,tolerance:.6});
+ map.addLayer({id:'pistes-lo',type:'line',source:'pistesLo',minzoom:5,maxzoom:7.5,filter:['==',['get','k'],'p'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':PC,'line-width':['interpolate',['linear'],['zoom'],5,.9,7.5,1.3]}});
+ map.addLayer({id:'lifts-lo',type:'line',source:'pistesLo',minzoom:6.3,maxzoom:7.5,filter:['==',['get','k'],'l'],paint:{'line-color':'#0b1726','line-width':['interpolate',['linear'],['zoom'],6.3,.6,7.5,1]}});
  map.addSource('trk',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'trk-case',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['match',['get','sel'],2,9,6],'line-opacity':['match',['get','sel'],0,.25,.9]}});
  map.addLayer({id:'trk-line',type:'line',source:'trk',filter:['!=',['get','k'],'lift'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['match',['get','sel'],2,6,4],'line-opacity':['match',['get','sel'],0,.35,1]}});
@@ -2746,7 +2749,7 @@ map.on('load',()=>{bundleLoad().then(ok=>{if(ok)setTimeout(()=>window.loadPistes
  map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':'rt-arrow','icon-size':1,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map','icon-keep-upright':false}});
  map.addSource('skiareas',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'skiareas',type:'circle',source:'skiareas',minzoom:6.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],6.5,['case',['>=',['coalesce',['get','km'],0],25],2.5,0],7.6,['case',['>=',['coalesce',['get','km'],0],8],3,0],8.3,3.5,12,6],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],6.5,['case',['>=',['coalesce',['get','km'],0],25],1,0],7.6,['case',['>=',['coalesce',['get','km'],0],8],1,0],8.3,1],'circle-color':'#c9d6e3','circle-stroke-color':'#0b1726','circle-stroke-width':1.5}});
- map.addLayer({id:'pistes-hover',type:'line',source:'pistes',minzoom:5.5,filter:['==',['get','id'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':9,'line-opacity':.55,'line-blur':2}},'pistes-case');
+ map.addLayer({id:'pistes-hover',type:'line',source:'pistes',minzoom:7.5,filter:['==',['get','id'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':9,'line-opacity':.55,'line-blur':2}},'pistes-case');
  map.on('moveend',()=>{clearTimeout(PI.tm);PI.tm=setTimeout(loadPistes,300)});
  map.addLayer({id:'dots',type:'circle',source:'pts',paint:{'circle-color':['case',['==',['get','pass'],1],['get','col'],'#6b7a8f'],'circle-opacity':['case',['==',['get','pass'],1],1,.6],'circle-radius':['case',['==',['get','pass'],1],['case',['==',['get','fav'],1],7,5.5],3.5],'circle-stroke-color':['case',['==',['get','fav'],1],'#ffd34d','#ffffff'],'circle-stroke-width':['case',['==',['get','pass'],1],['case',['==',['get','fav'],1],2.5,1.5],['case',['==',['get','fav'],1],1.5,.5]]}});
  map.addLayer({id:'cols',type:'fill-extrusion',source:'cols',layout:{visibility:'none'},paint:{'fill-extrusion-color':['get','col'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':.92,'fill-extrusion-vertical-gradient':true}});
@@ -3129,7 +3132,7 @@ const PX_EXTRA=['description','piste:description','lit','piste:lit','oneway','pi
 const piFeat=el=>{const t=el.t||el.tags||{};const isL=!!t.aerialway;const x={};for(const k of PX_EXTRA)if(t[k])x[k]=t[k];return {type:'Feature',properties:{x:JSON.stringify(x),id:el.id,ty:isL?'':(t['piste:type']||''),ref:t['piste:ref']||t.ref||'',k:isL?'l':({nordic:'n',hike:'h',sled:'s'}[t['piste:type']]||'p'),d:isL?'':(t['piste:type']==='skitour'?'freeride':(t['piste:difficulty']||'')),n:t['piste:name']||t.name||t.ref||'',g:t['piste:grooming']||'',t:t.aerialway||''},geometry:{type:'LineString',coordinates:el.g||el.geometry.map(p=>[+p.lon.toFixed(5),+p.lat.toFixed(5)])}}};
 // Bild-Pistenkarte kräftig, solange die scharfen Linien für die Bildmitte noch nicht da sind; erst danach dezent im Hintergrund
 function snowmapLook(){if(!map.getLayer('snowmap'))return;let ready=map.getZoom()>=PZ&&PI.feat.size>0&&$('pistesT').checked;
- if(ready){const bb=map.getBounds(),cc=map.getCenter();const WY=BUNDLE.blocks?99:.3,WX=BUNDLE.blocks?99:.45,bS=Math.max(bb.getSouth(),cc.lat-WY),bN=Math.min(bb.getNorth(),cc.lat+WY),bW=Math.max(bb.getWest(),cc.lng-WX),bE=Math.min(bb.getEast(),cc.lng+WX);
+ if(ready){const bb=map.getBounds(),cc=map.getCenter();const WY=BUNDLE.blocks?.9:.3,WX=BUNDLE.blocks?1.3:.45,bS=Math.max(bb.getSouth(),cc.lat-WY),bN=Math.min(bb.getNorth(),cc.lat+WY),bW=Math.max(bb.getWest(),cc.lng-WX),bE=Math.min(bb.getEast(),cc.lng+WX);
   for(let la=Math.floor(bS/PB)*PB;la<bN&&ready;la+=PB)for(let lo=Math.floor(bW/PB)*PB;lo<bE;lo+=PB){const k=la.toFixed(1)+','+lo.toFixed(1);if(!PI.done.has(k)&&!PI.empty.has(k)){ready=false;break}}}
  map.setPaintProperty('snowmap','raster-opacity',ready?['interpolate',['linear'],['zoom'],PZ-.1,1,PZ+.3,0]:['interpolate',['linear'],['zoom'],8,.8,10.5,1]);return;map.setPaintProperty('snowmap','raster-opacity',['interpolate',['linear'],['zoom'],8,.8,10.5,1]) /* immer kräftig – auch nah dran und auch dort, wo die scharfen Linien noch fehlen */}
 map.on('moveend',snowmapLook);
@@ -3156,6 +3159,18 @@ function piProg(){let el=$('piLoad');if(!el){el=document.createElement('div');el
  const left=PI.q.length+PI.run;if(!left||map.getZoom()<PZ){el.classList.remove('on');PI.tot=0;return}
  PI.tot=Math.max(PI.tot||0,left);const done=PI.tot-left;el.innerHTML='<span class="rtSpin"></span>Pisten &amp; Lifte laden … <b>'+done+'/'+PI.tot+'</b><i style="width:'+Math.round(100*done/PI.tot)+'%"></i>';el.classList.add('on')}
 // gleiche Bereichs-Anfrage nicht doppelt stellen (Karte und Routing teilen sich die Ladung)
+// Übersicht: alle Abfahrten & Lifte der Pistendatei, auf ~40 m vereinfacht – sieht man schon ganz weit draußen
+const PLO={fc:null,busy:false};
+function plSimp(g,t){if(g.length<3)return g;const keep=new Uint8Array(g.length);keep[0]=keep[g.length-1]=1;const st=[[0,g.length-1]],c=Math.cos(g[0][1]*Math.PI/180);
+ while(st.length){const [a,b]=st.pop();let md=0,mi=-1;const ax=g[a][0]*c,ay=g[a][1],bx=g[b][0]*c,by=g[b][1],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1e-12;
+  for(let i=a+1;i<b;i++){const px=g[i][0]*c,py=g[i][1];let u=((px-ax)*dx+(py-ay)*dy)/L;u=u<0?0:u>1?1:u;const ex=ax+u*dx-px,ey=ay+u*dy-py,d=ex*ex+ey*ey;if(d>md){md=d;mi=i}}
+  if(md>t*t&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}return g.filter((p,i)=>keep[i])}
+async function piLoInit(){if(PLO.fc||PLO.busy||!BUNDLE.blocks)return;PLO.busy=true;const F=[],keys=Object.keys(BUNDLE.blocks);
+ for(let i=0;i<keys.length;i++){const [la,lo]=keys[i].split(',').map(Number);let arr=[];try{arr=bundleBlock(la,lo)||[]}catch(e){}
+  for(const el of arr){const t=el.t||{},isL=!!t.aerialway;if(!isL&&t['piste:type']!=='downhill')continue;if(isL&&/station|pylon|goods|magic_carpet/.test(t.aerialway))continue;
+   const g=plSimp(el.g,.0004);if(g.length<2)continue;F.push({type:'Feature',properties:{k:isL?'l':'p',d:isL?'':(t['piste:difficulty']||'')},geometry:{type:'LineString',coordinates:g}})}
+  if(i%25===24)await new Promise(r=>setTimeout(r,0))}
+ PLO.fc={type:'FeatureCollection',features:F};PLO.busy=false;const src=map.getSource('pistesLo');if(src)src.setData(PLO.fc)}
 const PIP=new Map();function piBlock(la,lo){const k=la.toFixed(1)+','+lo.toFixed(1);if(PIP.has(k))return PIP.get(k);const pr=piBlock0(la,lo).finally(()=>PIP.delete(k));PIP.set(k,pr);return pr}
 // ---------- Eingebaute Pistendaten der Alpen (eine Datei, sofort da – kein Warten auf die OSM-Server) ----------
 // App: die Datei kommt über die App (skiData); Web: alpen-pisten.json.gz neben der HTML-Datei (falls erreichbar). Sonst wie bisher OSM-Server.
@@ -3234,9 +3249,9 @@ async function piBlock0(la,lo){const k='pi8:'+la.toFixed(1)+','+lo.toFixed(1);
   if(els.length)idb.set(k,{ts:Date.now(),data:els})}
  for(const el of els)if(!PI.feat.has(el.id))PI.feat.set(el.id,piFeat(el));piDraw();return els.length}
 async function loadPistes(){window.loadPistes=loadPistes;
- if(!$('pistesT').checked&&!S.tm)return;if(map.getZoom()<(BUNDLE.blocks?5.5:PZ)){$('pisteStat').textContent='Alle Pisten der Alpen sind eingeblendet (OpenSnowMap). Ab nahem Zoom zusätzlich anklickbar.';pisteHint(false);return}pisteHint(false);
+ if(!$('pistesT').checked&&!S.tm)return;if(map.getZoom()<(BUNDLE.blocks?7.5:PZ)){$('pisteStat').textContent='Alle Pisten der Alpen sind eingeblendet (OpenSnowMap). Ab nahem Zoom zusätzlich anklickbar.';pisteHint(false);return}pisteHint(false);
  const bb=map.getBounds(),cc=map.getCenter();
- const WY=BUNDLE.blocks?99:.3,WX=BUNDLE.blocks?99:.45,bS=Math.max(bb.getSouth(),cc.lat-WY),bN=Math.min(bb.getNorth(),cc.lat+WY),bW=Math.max(bb.getWest(),cc.lng-WX),bE=Math.min(bb.getEast(),cc.lng+WX);
+ const WY=BUNDLE.blocks?.9:.3,WX=BUNDLE.blocks?1.3:.45,bS=Math.max(bb.getSouth(),cc.lat-WY),bN=Math.min(bb.getNorth(),cc.lat+WY),bW=Math.max(bb.getWest(),cc.lng-WX),bE=Math.min(bb.getEast(),cc.lng+WX);
  const q=[];for(let la=Math.floor(bS/PB)*PB;la<bN;la+=PB)for(let lo=Math.floor(bW/PB)*PB;lo<bE;lo+=PB){const k=la.toFixed(1)+','+lo.toFixed(1);const em=PI.empty.get(k);if(!PI.done.has(k)&&!PI.want.has(k)&&!(em&&Date.now()-em<180000)&&!((PI.tries.get(k)||0)>4))q.push([la,lo,k])}
  q.sort((a,b)=>Math.hypot(a[0]+PB/2-cc.lat,(a[1]+PB/2-cc.lng)*.68)-Math.hypot(b[0]+PB/2-cc.lat,(b[1]+PB/2-cc.lng)*.68));
  for(const x of q){PI.want.add(x[2]);PI.q.push(x)}piRun()}
@@ -4044,7 +4059,7 @@ function auslVis(){if(!map.getLayer('ausl'))auslLayer();const on=$('auslOn').che
 //  • Schwierigkeit nach SAC-Skitourenskala aus der Steilheit an der Spur (steilste 60 m)
 //  • Schnee aus dem höhenabhängigen Schneefeld (Schneehöhe oben/unten, Neuschnee 3 Tage)
 const TM={yc:0,fail:new Map(),on:false,want:{},G:new Map(),ter:new Map(),rate:new Map(),q:[],busy:false,gen:0,sel:null,f:{d:-1,safe:false,sort:'rec'},bv:{key:'',d:null,n:null,t:null},tkey:'',fsz:-1,pop:null,prev:null,vis:[]};
-window.__TM=TM;window.__TG=()=>TG;const TM_HIDE=['dots','cols','glow','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
+window.__TM=TM;window.__TG=()=>TG;const TM_HIDE=['dots','cols','glow','pistes-lo','lifts-lo','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
 const TM_COL=['#2ecc71','#ffd400','#ff8a00','#e8212b'],TM_RISK=['gering','mäßig','erhöht','hoch'];
 const TM_DN={de:['Anfänger','Mittel','Schwierig'],en:['Beginner','Intermediate','Difficult'],fr:['Débutant','Intermédiaire','Difficile'],it:['Principiante','Intermedio','Difficile']}[window.LANG||'de']||['Anfänger','Mittel','Schwierig'];
 const TM_DIFF=[[TM_DN[0],'#2ecc71'],[TM_DN[1],'#2f7bff'],[TM_DN[2],'#d0d6de']];
@@ -6186,7 +6201,7 @@ const rng=(id,key,egal,unit)=>{$(id).oninput=e=>{S[key]=+e.target.value;$(id+'V'
 rng('fTemp','fTemp',15,'°C');rng('fGust','fGust',150,'km/h');rng('fCloud','fCloud',100,'%');
 $('fKm').oninput=e=>{S.fKm=+e.target.value;$('fKmV').textContent=S.fKm?S.fKm+'\u202fkm':'egal';render(false)};
 $('fOpen').onchange=e=>{S.fOpen=e.target.checked;render(false)};
-$('pistesT').onchange=e=>{const v=e.target.checked?'visible':'none';[...(IS_APP?[]:['snowmap']),'pistes-case','pistes','pistes-fr','lifts-case','lifts'].forEach(l=>map.setLayoutProperty(l,'visibility',v));if(e.target.checked)loadPistes()};
+$('pistesT').onchange=e=>{const v=e.target.checked?'visible':'none';[...(IS_APP?[]:['snowmap']),'pistes-lo','lifts-lo','pistes-case','pistes','pistes-fr','lifts-case','lifts'].forEach(l=>map.setLayoutProperty(l,'visibility',v));if(e.target.checked)loadPistes()};
 $('field').onchange=e=>{S.field=e.target.checked;drawField(true)};
 $('colsT').onchange=e=>{S.cols=e.target.checked;map.setLayoutProperty('cols','visibility',S.cols?'visible':'none');map.setLayoutProperty('glow','visibility',S.cols?'visible':'none')};
 $('fNoFog').onchange=e=>{S.fNoFog=e.target.checked;render(false)};$('fAbove').onchange=e=>{S.fAbove=e.target.checked;render(false)};
