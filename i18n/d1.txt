@@ -935,7 +935,7 @@ Dump-Radar: Neuschnee-Summe von jetzt bis zum gewählten Zeitpunkt ¦ Dump radar
 📊 Modellvergleich: Neuschnee bis ¦ 📊 Model comparison: new snow until ¦ 📊 Comparaison des modèles : neige fraîche jusqu'à ¦ 📊 Confronto modelli: neve fresca fino a
 Gestrichelt: Modell rechnet nicht so weit (Summe nur bis zu seinem Ende). Schnee aus Niederschlag und Temperatur berechnet. ¦ Dashed: model does not reach that far (sum only until its end). Snow calculated from precipitation and temperature. ¦ Pointillés : le modèle ne va pas aussi loin (cumul jusqu'à sa fin). Neige calculée à partir des précipitations et de la température. ¦ Tratteggiato: il modello non arriva così lontano (somma solo fino alla sua fine). Neve calcolata da precipitazioni e temperatura.
 ❄️ Dump-Radar: meister Neuschnee bis zum gewählten Zeitpunkt ¦ ❄️ Dump radar: most new snow until the selected time ¦ ❄️ Radar à poudreuse : le plus de neige fraîche jusqu'au moment choisi ¦ ❄️ Radar nevicate: più neve fresca fino al momento scelto
-📏 Gemessene Schneehöhe an Messstationen (ab Zoom 8) ¦ 📏 Measured snow depth at weather stations (from zoom 8) ¦ 📏 Hauteur de neige mesurée aux stations (dès zoom 8) ¦ 📏 Altezza neve misurata alle stazioni (da zoom 8)
+📏 Gemessene Schneehöhe an Messstationen (ab Zoom 6) ¦ 📏 Measured snow depth at weather stations (from zoom 6) ¦ 📏 Hauteur de neige mesurée aux stations (dès zoom 6) ¦ 📏 Altezza neve misurata alle stazioni (da zoom 6)
 SLF, Lawinenwarndienste, GeoSphere, Météo-France, DWD – alle 2 Stunden neu. ¦ SLF, avalanche warning services, GeoSphere, Météo-France, DWD – updated every 2 hours. ¦ SLF, services d'avalanche, GeoSphere, Météo-France, DWD – mis à jour toutes les 2 heures. ¦ SLF, servizi valanghe, GeoSphere, Météo-France, DWD – aggiornato ogni 2 ore.
 Messstation · ¦ Weather station · ¦ Station de mesure · ¦ Stazione di misura ·
 Schneehöhe gemessen ¦ Measured snow depth ¦ Hauteur de neige mesurée ¦ Altezza neve misurata
@@ -1077,7 +1077,7 @@ gültig bis ¦ valid until ¦ valables jusqu'au ¦ validi fino al
 Offline-Karte ¦ Offline map ¦ Carte hors ligne ¦ Mappa offline
 Diesen Bereich herunterladen ¦ Download this area ¦ Télécharger cette zone ¦ Scarica quest'area
 Anzeigen ¦ Show ¦ Afficher ¦ Mostra
-Hütten & Bergrestaurants (ab Zoom 12) ¦ Huts & mountain restaurants (from zoom 12) ¦ Refuges & restaurants d'altitude (dès le zoom 12) ¦ Rifugi & ristoranti in quota (da zoom 12)
+Hütten & Bergrestaurants (ab Zoom 10) ¦ Huts & mountain restaurants (from zoom 10) ¦ Refuges & restaurants d'altitude (dès le zoom 10) ¦ Rifugi & ristoranti in quota (da zoom 10)
 Hütte / Restaurant ¦ Hut / restaurant ¦ Refuge / restaurant ¦ Rifugio / ristorante
 Berghütte ¦ Mountain hut ¦ Refuge de montagne ¦ Rifugio alpino
 Café ¦ Café ¦ Café ¦ Caffè
