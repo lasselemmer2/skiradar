@@ -88,7 +88,11 @@ def main(src, ziel, alt=None):
         hist = {}
     # Antworten mit precipitation_<Modell> und temperature_2m (Berg) einsammeln, in Ortsreihenfolge
     rows = []
+    sunr = {}   # Sonnenscheindauer je Ort (eigene Antwort im Paket, gleiche 30er-Blöcke)
     for u, v in P['r'].items():
+        if 'sunshine_duration' in u and 'latitude=' in u:
+            lst = v if isinstance(v, list) else [v]
+            sunr.setdefault(round(float(u.split('latitude=')[1].split(',')[0].split('&')[0]), 3), lst)
         if 'precipitation' not in u or 'elevation=' not in u or 'temperature_2m' not in u:
             continue
         lst = v if isinstance(v, list) else [v]
@@ -106,9 +110,31 @@ def main(src, ziel, alt=None):
         lst = bylat.get(round(ch[0]['lat'], 3))
         if not lst:
             continue
-        for o, x in zip(ch, lst):
+        slst = sunr.get(round(ch[0]['lat'], 3)) or []
+        for oi, (o, x) in enumerate(zip(ch, lst)):
             h = x.get('hourly') or {}
             t = h.get('time') or []
+            # Sonnenstunden je Tag (Median der Modelle) – für „Sonne & guter Schnee“ im Widget
+            sh = [None] * len(tage)
+            if oi < len(slst):
+                hs_ = slst[oi].get('hourly') or {}
+                ts_ = hs_.get('time') or []
+                per = {d: [] for d in tage}
+                for m in MODELS:
+                    a = hs_.get('sunshine_duration_' + m)
+                    if not a or all(v is None for v in a):
+                        continue
+                    sm = {d: 0.0 for d in tage}
+                    nn = {d: 0 for d in tage}
+                    for k, tsv in enumerate(ts_):
+                        d = dt.datetime.fromtimestamp(tsv, TZ).date().isoformat()
+                        if d in sm and a[k] is not None:
+                            sm[d] += a[k] / 3600
+                            nn[d] += 1
+                    for d in tage:
+                        if nn[d] >= 18:
+                            per[d].append(sm[d])
+                sh = [round(med(per[d]), 1) if per[d] else None for d in tage]
             days = {d: [] for d in tage}
             for m in MODELS:
                 pr, tp = h.get('precipitation_' + m), h.get('temperature_2m_' + m)
@@ -132,7 +158,7 @@ def main(src, ziel, alt=None):
                 if a and nowi is not None and a[nowi] is not None:
                     hs.append(a[nowi] * 100)
             d = [round(med(days[k]), 0) if days[k] else None for k in tage]
-            out.append({'n': o['n'], 'lat': o['lat'], 'lon': o['lon'], 'el': o['el'], 'd': d, 'hs': round(med(hs)) if hs else None})
+            out.append({'n': o['n'], 'lat': o['lat'], 'lon': o['lon'], 'el': o['el'], 'd': d, 'hs': round(med(hs)) if hs else None, 'sh': sh})
     # Verlauf fortschreiben: heutiger Tageswert (vergangene + kommende Stunden von heute) überschreibt den Eintrag von heute
     hist[tage[0]] = {o['n']: o['d'][0] for o in out if o['d'] and o['d'][0] is not None}
     keep = sorted(hist)[-8:]
