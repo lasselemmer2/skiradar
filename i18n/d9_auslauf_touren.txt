@@ -164,3 +164,34 @@ Anfahrt ≈ ¦ Drive ≈ ¦ Trajet ≈ ¦ Viaggio ≈
 🗺 Legende ▸ ¦ 🗺 Legend ▸ ¦ 🗺 Légende ▸ ¦ 🗺 Legenda ▸
 (mehrere kombinierbar, alle aus = nach Nähe) ¦ (combine several, none = by distance) ¦ (plusieurs combinables, aucun = par proximité) ¦ (combinabili, nessuno = per vicinanza)
 ↔ Länge höchstens ¦ ↔ Length at most ¦ ↔ Longueur max. ¦ ↔ Lunghezza max.
+Aufstieg & Ausrüstung ¦ Ascent & equipment ¦ Montée & équipement ¦ Salita & attrezzatura
+Spitzkehren insgesamt ¦ kick turns in total ¦ conversions au total ¦ inversioni in totale
+– die Route ist im Zickzack gelegt, damit die Spur höchstens ~20° steil wird (weiße Punkte = Wendepunkte) ¦ – the route zigzags so the skin track stays at most ~20° steep (white dots = turning points) ¦ – l’itinéraire zigzague pour que la trace ne dépasse pas ~20° (points blancs = conversions) ¦ – il percorso va a zig-zag perché la traccia non superi ~20° (punti bianchi = inversioni)
+Spitzkehren ¦ kick turns ¦ conversions ¦ inversioni
+Spitzkehre ¦ kick turn ¦ conversion ¦ inversione
+(weiße Punkte) ¦ (white dots) ¦ (points blancs) ¦ (punti bianchi)
+Steile Querung ¦ Steep traverse ¦ Traversée raide ¦ Traverso ripido
+· Hang ¦ · slope ¦ · pente ¦ · pendio
+(mehrere Abschnitte) ¦ (several sections) ¦ (plusieurs sections) ¦ (più tratti)
+m zu Fuß, Ski am Rucksack ¦ m on foot, skis on the pack ¦ m à pied, skis sur le sac ¦ m a piedi, sci sullo zaino
+m Fels/Kletterstelle ¦ m rock / climbing ¦ m rocher / escalade ¦ m roccia / arrampicata
+m mit Pickel & Steigeisen ¦ m with ice axe & crampons ¦ m avec piolet & crampons ¦ m con piccozza & ramponi
+Mitnehmen: ¦ Bring: ¦ À emporter : ¦ Da portare:
+LVS-Gerät, Sonde, Schaufel ¦ transceiver, probe, shovel ¦ DVA, sonde, pelle ¦ ARTVA, sonda, pala
+Harscheisen (bei hartem Schnee) ¦ ski crampons (on hard snow) ¦ couteaux (neige dure) ¦ rampanti (su neve dura)
+Rucksack mit Skibefestigung ¦ pack with ski carry ¦ sac avec porte-skis ¦ zaino con portasci
+Seil, Gurt, ggf. Abseilmaterial ¦ rope, harness, abseil gear if needed ¦ corde, baudrier, matériel de rappel si besoin ¦ corda, imbrago, materiale per calata se serve
+Seil, Gurt, Spaltenbergung (Prusik, Eisschraube) ¦ rope, harness, crevasse rescue kit (prusik, ice screw) ¦ corde, baudrier, matériel de sauvetage en crevasse (prusik, broche) ¦ corda, imbrago, kit recupero da crepaccio (prusik, chiodo da ghiaccio)
+Felle ¦ skins ¦ peaux ¦ pelli
+Pickel ¦ ice axe ¦ piolet ¦ piccozza
+Steigeisen ¦ crampons ¦ crampons ¦ ramponi
+Helm ¦ helmet ¦ casque ¦ casco
+Gletscher: wird geprüft, sobald die Karte an der Tour geladen ist. ¦ Glacier: checked once the map around the tour has loaded. ¦ Glacier : vérifié dès que la carte autour de l’itinéraire est chargée. ¦ Ghiacciaio: verificato appena la mappa intorno alla gita è caricata.
+Aus dem Höhenmodell geschätzt: ab ~25° Spitzkehren, ab ~35° meist tragen, ab ~40° Pickel & Steigeisen, ab ~50° Fels/Klettern. Eis, Wechten, Spalten und den tatsächlichen Zustand siehst du nur vor Ort. ¦ Estimated from the terrain model: kick turns from ~25°, usually bootpacking from ~35°, ice axe & crampons from ~40°, rock/climbing from ~50°. Ice, cornices, crevasses and actual conditions can only be judged on site. ¦ Estimé à partir du modèle de terrain : conversions dès ~25°, portage dès ~35°, piolet & crampons dès ~40°, rocher/escalade dès ~50°. Glace, corniches, crevasses et conditions réelles ne se jugent que sur place. ¦ Stimato dal modello del terreno: inversioni da ~25°, di solito a piedi da ~35°, piccozza & ramponi da ~40°, roccia/arrampicata da ~50°. Ghiaccio, cornici, crepacci e condizioni reali si valutano solo sul posto.
+Keine Spitzkehren-, Tragen- oder Pickel-Abschnitte erkannt – durchgehend mit Fellen begehbar (laut Höhenmodell). ¦ No kick-turn, bootpack or ice-axe sections found – skinnable all the way (per terrain model). ¦ Aucune section de conversions, de portage ou de piolet détectée – faisable en peaux de bout en bout (selon le modèle de terrain). ¦ Nessun tratto con inversioni, a piedi o con piccozza – percorribile tutto con le pelli (secondo il modello del terreno).
+⛏ Nur Touren ohne Pickel, Steigeisen & Kletterstellen ¦ ⛏ Only tours without ice axe, crampons & climbing ¦ ⛏ Seulement sans piolet, crampons ni escalade ¦ ⛏ Solo gite senza piccozza, ramponi e arrampicata
+ohne Pickel & Kletterei ¦ no ice axe & climbing ¦ sans piolet ni escalade ¦ senza piccozza e arrampicata
+Ski tragen / zu Fuß ¦ Bootpack / on foot ¦ Portage / à pied ¦ A piedi / sci in spalla
+Pickel & Steigeisen ¦ Ice axe & crampons ¦ Piolet & crampons ¦ Piccozza & ramponi
+Kletterstelle / Fels ¦ Climbing / rock ¦ Escalade / rocher ¦ Arrampicata / roccia
+Gletscher ¦ Glacier ¦ Glacier ¦ Ghiacciaio
