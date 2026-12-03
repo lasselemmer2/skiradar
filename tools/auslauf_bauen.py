@@ -206,26 +206,30 @@ def run_flowpy(work, dem20, rel20, for20, tr20, crs, alpha, exp, fluxth, maxz):
 # ---------------------------------------------------------------- Fallen
 def find_traps(dem10, sl10, zd10, cnt10, tree10, cs, min_cnt):
     """Geländefallen nach ATES v2 (Campbell & Gould 2013): Verschüttung und Verletzung. Gibt [(row, col, typ, stärke, größe)] zurück."""
-    path = (zd10 > 0) & (cnt10 >= 4 * min_cnt)                  # nur unter größeren Einzugsgebieten (≥ 4 ha Anriss)
+    path = (zd10 > 0) & (cnt10 >= 4 * min_cnt)                  # unter größeren Einzugsgebieten (≥ 4 ha Anriss)
+    big = (zd10 > 0) & (cnt10 >= 16 * min_cnt)                  # große Einzugsgebiete (≥ 16 ha)
     k = disk(int(round(50 / cs)))
     tpi = dem10 - ndimage.convolve(np.nan_to_num(dem10), k / k.sum(), mode='nearest')
     smax = ndimage.maximum_filter(sl10, footprint=disk(int(round(60 / cs))))
-    # Verschüttung: Graben/Mulde (≥ 3 m eingetieft) oder Hangfuß (flach direkt unter ≥ 32°), dort wo die Lawine langsam wird
-    burial = path & (sl10 < 22) & (zd10 < 12) & ((tpi < -3.0) | ((sl10 < 12) & (smax >= 32)))
-    # Absturz: Felsstufe ≥ 55° und ≥ 15 m hoch, über die eine Lawinenbahn führt
-    cliff0 = (sl10 >= 55) & (zd10 > 3) & (cnt10 >= 4 * min_cnt)
+    # Verschüttung: eingetiefter Graben/Rinne (≥ 3 m unter der Umgebung) unter großem Einzugsgebiet,
+    # oder abrupter Hangfuß (flach direkt unter ≥ 32°), wo sich der Schnee staut
+    gully = big & (sl10 < 35) & (tpi < -3.0)
+    foot = path & (sl10 < 12) & (smax >= 32)
+    burial = gully | foot
+    # Absturz: Felsstufe ≥ 55° und ≥ 15 m hoch, über die eine Lawinenbahn mit großem Einzugsgebiet führt
+    cliff0 = (sl10 >= 55) & (zd10 > 3) & (cnt10 >= 16 * min_cnt)
     lab, n = ndimage.label(cliff0, structure=np.ones((3, 3)))
     cliff = np.zeros_like(cliff0)
     if n:
         mx = ndimage.maximum(dem10, lab, index=np.arange(1, n + 1))
         mn = ndimage.minimum(dem10, lab, index=np.arange(1, n + 1))
         cliff = np.concatenate([[False], (mx - mn) >= 15])[lab]
-    # Bäume: Waldrand, an dem die Lawine schnell ankommt (Energiehöhe ≥ 15 m ≈ 60 km/h)
+    # Bäume: Waldrand außerhalb der Anrisshänge, an dem eine große Lawine schnell ankommt (Energiehöhe ≥ 15 m ≈ 60 km/h)
     tr = tree10 > 0.5
     edge = tr & ndimage.binary_dilation(~tr, iterations=2)
-    trees = edge & (zd10 >= 15) & (cnt10 >= 4 * min_cnt)
+    trees = edge & (zd10 >= 15) & (cnt10 >= 16 * min_cnt) & (sl10 < 35)
     out = []
-    for typ, m, mins in (('v', burial, 20), ('a', cliff, 6), ('b', trees, 8)):
+    for typ, m, mins, rad in (('v', burial, 20, 300), ('a', cliff, 6, 300), ('b', trees, 10, 400)):
         lab, n = ndimage.label(m, structure=np.ones((3, 3)))
         if not n:
             continue
@@ -234,10 +238,10 @@ def find_traps(dem10, sl10, zd10, cnt10, tree10, cs, min_cnt):
         strength = ndimage.maximum(cnt10, lab, idx)
         cen = ndimage.center_of_mass(m, lab, idx)
         cand = [(st, r, c, int(sz)) for sz, st, (r, c) in zip(size, strength, cen) if sz >= mins]
-        # Ausdünnen: im Umkreis von 250 m nur die stärkste Falle derselben Art
+        # Ausdünnen: im Umkreis von 300–400 m nur die stärkste Falle derselben Art
         cand.sort(reverse=True)
         keep = []
-        R2 = (250 / cs) ** 2
+        R2 = (rad / cs) ** 2
         for st, r, c, sz in cand:
             if all((r - r2) ** 2 + (c - c2) ** 2 > R2 for _, r2, c2, _ in keep):
                 keep.append((st, r, c, sz))
