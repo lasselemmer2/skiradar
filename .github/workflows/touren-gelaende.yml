@@ -1,0 +1,38 @@
+# Gelände aller Skitouren vorberechnen (Höhe, Steilheit, Hangrichtung, Lawinen-Auslauf, Geländefallen je ~20 m),
+# damit die App im Tourengänger-Modus jede Tour sofort bewerten kann. Läuft nach neuen Pisten- oder Auslaufdaten.
+name: Touren-Gelände vorberechnen
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Pistendaten aktualisieren', 'Lawinen-Auslauf rechnen']
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  rechnen:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: pip install -q numpy pillow pmtiles
+      - name: Daten holen
+        run: |
+          mkdir -p /tmp/d && cd /tmp/d
+          curl -fsSL -o pisten.json.gz https://github.com/${{ github.repository }}/releases/latest/download/alpen-pisten.json.gz
+          gh release download auslauf -R ${{ github.repository }} -p alpen.pmtiles -O alpen.pmtiles
+          git clone -q --depth 1 -b auslauf-daten https://github.com/${{ github.repository }}.git fallen-zweig
+          ls -la; ls fallen-zweig/fallen | wc -l
+      - name: Rechnen
+        run: python3 tools/touren_gelaende.py /tmp/d/pisten.json.gz /tmp/d/alpen.pmtiles /tmp/d/fallen-zweig/fallen /tmp/gelaende.json.gz
+      - name: Auf Zweig touren-daten
+        run: |
+          mkdir -p /tmp/o && cd /tmp/o && cp /tmp/gelaende.json.gz .
+          git init -q -b touren-daten && git add -A
+          git -c user.name="MetaSnow-Bot" -c user.email="actions@users.noreply.github.com" commit -qm "Touren-Gelände $(date -u +%F)"
+          git push -f -q https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git touren-daten
