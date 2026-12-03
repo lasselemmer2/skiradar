@@ -4498,7 +4498,7 @@ function tmRtBox(on){let b=$('tmRtBox');TMR.open=!!on;if(!on){if(b)b.style.displ
   +'<label class="chk" style="margin:6px 0"><input type="checkbox" id="tmrKnown"'+(o.known?' checked':'')+'> Bekannte Skitouren bevorzugen (OpenStreetMap)</label>'
   +'<button class="btn on" id="tmrGo" style="width:100%;margin-top:4px"'+(TMR.A&&TMR.B&&!TMR.busy?'':' disabled')+'>'+(TMR.busy?'Rechne …':'🧭 Route berechnen')+'</button>'
   +(TMR.msg?'<div class="m" style="font-size:12.5px;margin-top:6px">'+TMR.msg+'</div>':'')
-  +'<div class="m" style="font-size:11.5px;margin-top:8px">Gesucht wird der Weg mit den wenigsten steilen Lawinenhängen nach Lagebericht (Grafische Reduktionsmethode) und Auslaufzonen, ohne Hänge über der gewählten Steilheit, möglichst mit genug Schnee. Gletscher, Spalten, Wechten, Wald, Gewässer und Sperrgebiete kennt die Berechnung nicht.</div>';
+  +'<div class="m" style="font-size:11.5px;margin-top:8px">Gesucht wird der Weg mit den wenigsten steilen Lawinenhängen nach Lagebericht (Grafische Reduktionsmethode) und Auslaufzonen, ohne Hänge über der gewählten Steilheit, möglichst mit genug Schnee. Steile Aufstiege legt sie im Zickzack (Spitzkehren, Spur höchstens ~20°); Tragestellen, Pickel-Passagen und Gletscher zeigt sie danach an. Spalten, Wechten, Wald, Gewässer und Sperrgebiete kennt die Berechnung nicht.</div>';
  $('tmRtX').onclick=()=>tmRtBox(false);
  b.querySelectorAll('.tmSeg button').forEach(x=>x.onclick=()=>{const k=x.dataset.k;o[k]=k==='av'?x.dataset.v:+x.dataset.v;tmRtBox(true)});
  b.querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>tmPick(TMR.pick===x.dataset.pick?null:x.dataset.pick));
