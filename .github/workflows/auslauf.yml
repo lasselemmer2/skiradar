@@ -4,15 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       bloecke:
-        description: 'z10-Kacheln "x,y x,y …" (leer = Testregion Davos + Arlberg)'
+        description: 'z10-Kacheln "x,y x,y …" · leer = Testregion Davos + Arlberg · "alpen" = ganze Alpen'
         required: false
         default: ''
       alphas:
-        description: 'Alpha-Winkel, kommagetrennt (Eichung)'
+        description: 'Alpha-Winkel, kommagetrennt (Eichung; nur ohne „alpen“)'
         required: false
         default: '25'
       eichen:
         description: 'Gegen kartierte Lawinen (EnviDat Davos) eichen'
+        type: boolean
+        default: false
+      packen:
+        description: 'Ergebnis als Kacheldatei veröffentlichen (Release „auslauf“ + Zweig auslauf-daten)'
         type: boolean
         default: false
 
@@ -25,21 +29,29 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       - id: m
         run: |
           B="${{ inputs.bloecke }}"
-          [ -z "$B" ] && B="539,360 539,361 540,360 540,361 540,359 541,359"
-          python3 - <<EOF >> $GITHUB_OUTPUT
+          if [ "$B" = "alpen" ]; then
+            pip install -q numpy pillow pmtiles rasterio scipy
+            echo "matrix=$(python tools/auslauf_plan.py 64)" >> $GITHUB_OUTPUT
+          else
+            [ -z "$B" ] && B="539,360 539,361 540,360 540,361 540,359 541,359"
+            python3 - <<EOF >> $GITHUB_OUTPUT
           import json
           b = "$B".split(); a = [x.strip() for x in "${{ inputs.alphas }}".split(',') if x.strip()]
-          inc = [{'xy': xy, 'alpha': al} for al in a for xy in b]
+          inc = [{'xy': xy, 'alpha': al, 'n': f'{al}_{xy}'} for al in a for xy in b]
           print('matrix=' + json.dumps({'include': inc}))
           EOF
+          fi
 
   rechnen:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -52,12 +64,15 @@ jobs:
         run: pip install -q avaframe numba rasterio pmtiles scipy pillow
       - name: Rechnen
         run: |
-          X=${{ matrix.xy }}; X=${X%,*}; Y=${{ matrix.xy }}; Y=${Y#*,}
-          python tools/auslauf_bauen.py --z10 $X $Y --alpha ${{ matrix.alpha }} --out out --keep
-          cd out && for f in *_${X}_${Y}.*; do mv "$f" "a${{ matrix.alpha }}_$f"; done; rm -rf fp_*
+          KEEP=""; [ "${{ inputs.bloecke }}" != "alpen" ] && KEEP="--keep"
+          for XY in ${{ matrix.xy }}; do
+            X=${XY%,*}; Y=${XY#*,}
+            python tools/auslauf_bauen.py --z10 $X $Y --alpha ${{ matrix.alpha }} --out out $KEEP || echo "FEHLER $XY"
+            ( cd out && for f in *_${X}_${Y}.*; do [ -e "$f" ] && mv "$f" "a${{ matrix.alpha }}_$f"; done; rm -rf fp_* )
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: a${{ matrix.alpha }}_${{ matrix.xy }}
+          name: a${{ matrix.n }}
           path: out
           retention-days: 7
 
@@ -73,5 +88,30 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: arte }
       - run: python tools/auslauf_eichen.py arte
-      - uses: actions/upload-artifact@v4
-        with: { name: eichung, path: arte/eichung.json }
+
+  packen:
+    needs: rechnen
+    if: ${{ always() && inputs.packen }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pmtiles pillow numpy
+      - uses: actions/download-artifact@v4
+        with: { path: arte }
+      - name: Packen
+        run: python tools/auslauf_packen.py arte alpen.pmtiles fallen
+      - name: Kacheldatei veröffentlichen (Release „auslauf“)
+        run: |
+          gh release view auslauf >/dev/null 2>&1 || gh release create auslauf --title "Lawinen-Auslauf (Kacheln)" --notes "Automatisch gerechnet: Anrissgebiete → com4FlowPy (AvaFrame) → Auslauf + Geländefallen. Wird vom MetaSnow-Server geladen." --latest=false
+          gh release upload auslauf alpen.pmtiles --clobber
+      - name: Fallen auf Zweig auslauf-daten
+        run: |
+          mkdir -p /tmp/d && cp -r fallen /tmp/d/ && cd /tmp/d
+          echo "{\"t\":\"$(date -u +%FT%TZ)\"}" > stand.json
+          git init -q -b auslauf-daten && git add -A
+          git -c user.name="MetaSnow-Bot" -c user.email="actions@users.noreply.github.com" commit -qm "Geländefallen"
+          git push -f -q https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git auslauf-daten
