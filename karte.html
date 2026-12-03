@@ -4107,7 +4107,8 @@ async function tmTerrain(g){const c0=TM.ter.get(g.rid);if(c0&&c0.sig===g.sig)ret
  const T=await tmPool(need,async k=>{const [x,y]=k.split('/').map(Number);let t=await mthTile(13,x,y);if(!t){const a=await terTile(13,x,y);if(a)t={e:a,N:256}}return t},4);
  const el=(lon,lat)=>{const [x,y]=tmXY(lon,lat,13),tx=Math.floor(x),ty=Math.floor(y),t=T.get(tx+'/'+ty);if(!t)return NaN;const N=t.N,u=Math.max(0,Math.min(N-1.001,(x-tx)*N-.5)),v=Math.max(0,Math.min(N-1.001,(y-ty)*N-.5)),i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,e=t.e;
   return (e[j*N+i]*(1-fu)+e[j*N+i+1]*fu)*(1-fv)+(e[(j+1)*N+i]*(1-fu)+e[(j+1)*N+i+1]*fu)*fv};
- const H=8;const slope=(lon,lat)=>{const dl=H/(111320*Math.cos(lat*Math.PI/180)),dp=H/110540;
+ // Steilheit über ~25 m (wie 10-m-Höhenmodelle der Warndienste): Spur-Ungenauigkeit und einzelne Felsblöcke schlagen nicht durch
+ const H=12;const slope=(lon,lat)=>{const dl=H/(111320*Math.cos(lat*Math.PI/180)),dp=H/110540;
   const A=el(lon-dl,lat+dp),B=el(lon,lat+dp),C=el(lon+dl,lat+dp),D=el(lon-dl,lat),F=el(lon+dl,lat),G7=el(lon-dl,lat-dp),Hh=el(lon,lat-dp),I=el(lon+dl,lat-dp);
   const gx=((C+2*F+I)-(A+2*D+G7))/(8*H),gy=((G7+2*Hh+I)-(A+2*B+C))/(8*H);if(!isFinite(gx)||!isFinite(gy))return null;
   return [Math.atan(Math.hypot(gx,gy))*180/Math.PI,((Math.atan2(-gx,gy)*180/Math.PI)+360)%360]};
