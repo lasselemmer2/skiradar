@@ -6560,12 +6560,12 @@ function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.
    if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
    n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
   map.once('moveend',adj)}}
-const PLAN_HIDE=['pistes-hike','pistes-sled','pistes-nord','tours','tours-case','tours-lbl'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
+const PLAN_HIDE=['snowmap','pistes-hike','pistes-sled','pistes-nord','tours','tours-case','tours-lbl'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
 // konvexer Umriss des Pistennetzes – Skirouten/Freeride nur innerhalb (sonst überall Tourenrouten im Bild)
 function planHull(P){P=P.map(p=>[p[0],p[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const L=[],U=[];
  for(const p of P){while(L.length>=2&&cr(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(U.length>=2&&cr(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)}
  U.pop();L.pop();const H=L.concat(U);if(H.length<3)return null;H.push(H[0]);return {type:'Polygon',coordinates:[H]}}
-function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(map.getLayer(l))map.setLayoutProperty(l,'visibility',on?'none':'visible')}catch(e){}});
+function planLayers(on){PLAN_HIDE.forEach(l=>{try{if(!map.getLayer(l))return;if(on){(window.__phv=window.__phv||{})[l]=map.getLayoutProperty(l,'visibility')||'visible';map.setLayoutProperty(l,'visibility','none')}else map.setLayoutProperty(l,'visibility',(window.__phv&&window.__phv[l])||'visible')}catch(e){}});
  const bb=PLAN.cam&&PLAN.cam.bb;PLAN_CLIP.forEach(l=>{try{if(!map.getLayer(l))return;if(on&&bb){if(!(l in PLAN.f0))PLAN.f0[l]=map.getFilter(l);const dx=(bb[1][0]-bb[0][0])*.12+.01,dy=(bb[1][1]-bb[0][1])*.12+.008,
    poly={type:'Polygon',coordinates:[[[bb[0][0]-dx,bb[0][1]-dy],[bb[1][0]+dx,bb[0][1]-dy],[bb[1][0]+dx,bb[1][1]+dy],[bb[0][0]-dx,bb[1][1]+dy],[bb[0][0]-dx,bb[0][1]-dy]]]};
    // Pistenplan wie gedruckt: keine Skitouren; Skirouten/Freeride nur innerhalb des Skigebiets-Umrisses
