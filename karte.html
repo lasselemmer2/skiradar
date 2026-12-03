@@ -4347,10 +4347,10 @@ function tmGear(g,t){const P=t.P,n=P.length;if(n<3)return null;const cum=new Flo
  for(let k=sec.length-1;k>0;k--){const a=sec[k-1],b=sec[k];if(a.c===b.c&&P[a.i1].s===P[b.i0].s&&cum[b.i0]-cum[a.i1]<80){a.len+=b.len+(cum[b.i0]-cum[a.i1]);a.i1=b.i1;for(let i=a.i0;i<=a.i1;i++)if(c[i]<a.c)c[i]=a.c;a.zlo=Math.min(a.zlo,b.zlo);a.zhi=Math.max(a.zhi,b.zhi);a.amin=Math.min(a.amin,b.amin);a.amax=Math.max(a.amax,b.amax);sec.splice(k,1)}}
  for(let k=sec.length-1;k>=0;k--)if(sec[k].c===1&&sec[k].zhi-sec[k].zlo<20&&g.t!=='c'){for(let i=sec[k].i0;i<=sec[k].i1;i++)c[i]=0;sec.splice(k,1)}
  for(const q of sec)q.d0=cum[q.i0];
- // echte Spitzkehren der berechneten Route: Richtungswechsel > 110° im steilen Aufstieg
+ // echte Spitzkehren der berechneten Route: Richtungswechsel > 75° im steilen Aufstieg
  const kt=[];if(g.t==='c'){const co=g.segs[0],mx=111320*Math.cos(co[0][1]*Math.PI/180);
   for(let k=1;k<co.length-1;k++){const ax=(co[k][0]-co[k-1][0])*mx,ay=(co[k][1]-co[k-1][1])*110540,bx=(co[k+1][0]-co[k][0])*mx,by=(co[k+1][1]-co[k][1])*110540,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
-   if(la<8||lb<8)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))*180/Math.PI;if(ang<110)continue;
+   if(la<8||lb<8)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))*180/Math.PI;if(ang<75)continue;
    let bi=0,bd=1e18;for(let i=0;i<n;i++){const d=(P[i].lon-co[k][0])**2+(P[i].lat-co[k][1])**2;if(d<bd){bd=d;bi=i}}if(up[bi]&&(P[bi].a0||0)>=18)kt.push({lon:co[k][0],lat:co[k][1],z:P[bi].z,i:bi})}}
  for(const s of sec)if(s.c===1){const nk=kt.filter(q=>q.i>=s.i0-3&&q.i<=s.i1+3).length;s.nk=g.t==='c'?nk:(nk||Math.max(1,Math.round((s.zhi-s.zlo)/12)))}
  const Z=[];for(const s of sec){const kind=s.c===1?'k':s.c===5?'g':'f',last=Z.length?Z[Z.length-1]:null;
