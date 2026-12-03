@@ -3740,8 +3740,8 @@ function pxCardInit(pp,ll){const el=pp.getElement();if(!el||el.classList.contain
   el.dataset.sz=t;if(t==='min')C().scrollTop=0};
  el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)}
 // Handy hochkant: jedes Info-Fenster (Pisten, Hütten, Wetter …) als untere Karte mit Zieh-Griff – klein, halb, ganz; kleine Hinweise (tinyPop) bleiben oben
-try{const _add=maplibregl.Popup.prototype.addTo;maplibregl.Popup.prototype.addTo=function(m){const r=_add.call(this,m);try{const el=this.getElement();
- if(el&&MOB.matches&&!LAND.matches&&!el.classList.contains('pxCard')&&!el.classList.contains('lpPop')&&!el.classList.contains('tinyPop')){el.classList.add('sidePop');pxCardInit(this,this.getLngLat().toArray())}}catch(e){}return r}}catch(e){}
+try{const pxAuto=pp=>{try{const el=pp.getElement();if(pp._map&&el&&MOB.matches&&!LAND.matches&&!el.classList.contains('pxCard')&&!el.classList.contains('lpPop')&&!el.classList.contains('tinyPop')){el.classList.add('sidePop');pxCardInit(pp,pp.getLngLat().toArray())}}catch(e){}};
+ const P0=maplibregl.Popup.prototype,_add=P0.addTo,_dom=P0.setDOMContent;P0.addTo=function(m){const r=_add.call(this,m);pxAuto(this);return r};P0.setDOMContent=function(n){const r=_dom.call(this,n);pxAuto(this);return r}}catch(e){}
 let selPin=null;
 function openPopup(r){if(popup)popup.remove();popup=sidePopup([r.lon,r.lat]);popup.r=r;fillPopup(r);popup.addTo(map);mdlBar(r);costAfter(r);
  if(selPin)selPin.remove();{const el=document.createElement('div');el.className='selPin';el.innerHTML='<b class="notr">'+r.n+'</b><i></i>';selPin=new maplibregl.Marker({element:el,anchor:'bottom',opacity:'1',opacityWhenCovered:'1'}).setLngLat([r.lon,r.lat]).addTo(map)}
