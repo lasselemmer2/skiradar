@@ -4344,7 +4344,7 @@ function tmGear(g,t){const P=t.P,n=P.length;if(n<3)return null;const cum=new Flo
   if(k&&!cur)cur={c:k,i0:i,i1:i,len:0,zlo:1e9,zhi:-1e9,amin:90,amax:0};if(cur){cur.i1=i;cur.len+=P[i].ds;const z=P[i].z,a=P[i].a0||0;if(isFinite(z)){cur.zlo=Math.min(cur.zlo,z);cur.zhi=Math.max(cur.zhi,z)}cur.amin=Math.min(cur.amin,a);cur.amax=Math.max(cur.amax,a)}}
  if(cur)sec.push(cur);
  // gleiche Abschnitte mit kleiner Lücke (< 80 m) zusammenfassen; Spitzkehren erst ab ~20 Hm am Stück
- for(let k=sec.length-1;k>0;k--){const a=sec[k-1],b=sec[k];if(a.c===b.c&&P[a.i1].s===P[b.i0].s&&cum[b.i0]-cum[a.i1]<80){a.i1=b.i1;a.len+=b.len+(cum[b.i0]-cum[a.i1]);a.zlo=Math.min(a.zlo,b.zlo);a.zhi=Math.max(a.zhi,b.zhi);a.amin=Math.min(a.amin,b.amin);a.amax=Math.max(a.amax,b.amax);sec.splice(k,1)}}
+ for(let k=sec.length-1;k>0;k--){const a=sec[k-1],b=sec[k];if(a.c===b.c&&P[a.i1].s===P[b.i0].s&&cum[b.i0]-cum[a.i1]<80){a.len+=b.len+(cum[b.i0]-cum[a.i1]);a.i1=b.i1;for(let i=a.i0;i<=a.i1;i++)if(c[i]<a.c)c[i]=a.c;a.zlo=Math.min(a.zlo,b.zlo);a.zhi=Math.max(a.zhi,b.zhi);a.amin=Math.min(a.amin,b.amin);a.amax=Math.max(a.amax,b.amax);sec.splice(k,1)}}
  for(let k=sec.length-1;k>=0;k--)if(sec[k].c===1&&sec[k].zhi-sec[k].zlo<20&&g.t!=='c'){for(let i=sec[k].i0;i<=sec[k].i1;i++)c[i]=0;sec.splice(k,1)}
  for(const q of sec)q.d0=cum[q.i0];
  // echte Spitzkehren der berechneten Route: Richtungswechsel > 110° im steilen Aufstieg
