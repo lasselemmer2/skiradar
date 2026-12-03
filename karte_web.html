@@ -6498,10 +6498,11 @@ const TP={ctx:-1e9,last:0,pitch:false,menuT:null,endT:null};
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
 {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('#map,input,textarea,button,select,label,a,li'))e.preventDefault();lastT=n},{passive:false})}
 function sideMini(on){$('side').classList.toggle('mini',!!on&&$('side').classList.contains('closed'))}
-const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen&&!was&&S.pkM&&Date.now()-S.pkM>1500)$('side').classList.remove('peekM');if(was&&!isOpen){S.sheetT=Date.now();S.pkM=Date.now()}   // Modus-Wahl im zugeklappten Menü erst weg, wenn man sie gesehen und das Menü danach wieder geöffnet hatif(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
+const sheet=(open,src)=>{const was=!$('side').classList.contains('closed');$('side').classList.toggle('closed',open===undefined?!$('side').classList.contains('closed'):!open);const isOpen=!$('side').classList.contains('closed');if(isOpen&&!was&&S.pkM&&Date.now()-S.pkM>1500&&Date.now()-(S.lastTap||0)<1500)$('side').classList.remove('peekM');if(was&&!isOpen){S.sheetT=Date.now();S.pkM=Date.now()}   // Modus-Wahl im zugeklappten Menü erst weg, wenn man sie gesehen und das Menü danach wieder geöffnet hatif(isOpen)$('side').classList.remove('mini');if(LAND.matches&&isOpen)$('time').classList.remove('open');
  // Hochformat: Menü ganz oben → Zeitleiste oben aufklappen (nicht beim Tippen ins Suchfeld)
  if(isOpen&&src!=='q'&&PHONE()&&!LAND.matches&&S.loaded)$('time').classList.add('open')};
 $('toggle').onclick=e=>{e.stopPropagation();sheet()};
+document.addEventListener('pointerdown',()=>{S.lastTap=Date.now()},true);document.addEventListener('touchstart',()=>{S.lastTap=Date.now()},{capture:true,passive:true});
 let sgMoved=0;
 $('side').querySelector('.head').addEventListener('click',e=>{if(PHONE()&&!e.target.closest('button')&&Date.now()-sgMoved>400)sheet()});
 // Zugeklapptes Menü mit Reglern: Tipp auf den Griff oben öffnet das ganze Menü
