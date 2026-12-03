@@ -4412,7 +4412,8 @@ function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(T
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
  map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
 // Gletscher erst prüfen, wenn die Karte an der Tour fertig geladen ist
-function tmGlacierSoon(n=0){const rid=TM.sel;map.once('idle',()=>{if(!TM.on||TM.sel!==rid){TM.glW=null;return}const g=tmG(rid),t=g&&TM.ter.get(rid);if(!t){TM.glW=null;return}if(tmGlacier(g,t)){TM.glW=null;tmPopFill();tmGearDraw()}else if(n<8)map.once('moveend',()=>tmGlacierSoon(n+1));else TM.glW=null})}
+function tmGlacierSoon(n=0){const rid=TM.sel;setTimeout(()=>{if(!TM.on||TM.sel!==rid){TM.glW=null;return}const g=tmG(rid),t=g&&TM.ter.get(rid);if(!t){TM.glW=null;return}   // (die laufenden Streifen lassen die Karte nie „idle“ werden → nachsehen statt warten)
+ if(!map.isMoving()&&tmGlacier(g,t)){TM.glW=null;tmPopFill();tmGearDraw()}else if(n<25)tmGlacierSoon(n+1);else TM.glW=null},n?1500:2500)}
 function tmProfile(t,r){const P=t.P;if(P.length<3)return '';let d=0;const X=[];for(const p of P){d+=p.ds;X.push(d)}const W=290,Hh=74,z0=t.zmin,z1=Math.max(t.zmax,z0+50),sx=W/(d||1),sy=(Hh-14)/(z1-z0);
  let s='';for(let i=1;i<P.length;i++){if(P[i].s!==P[i-1].s||!isFinite(P[i].z)||!isFinite(P[i-1].z))continue;const c=r.cat[i];s+='<line x1="'+(X[i-1]*sx).toFixed(1)+'" y1="'+(Hh-4-(P[i-1].z-z0)*sy).toFixed(1)+'" x2="'+(X[i]*sx).toFixed(1)+'" y2="'+(Hh-4-(P[i].z-z0)*sy).toFixed(1)+'" stroke="'+(c>0?TM_COL[c]:c===0?'#9fd3a8':'#9fb3c8')+'" stroke-width="3" stroke-linecap="round"/>'}
  if(r.gear)for(const q of r.gear.sec){const x0=X[q.i0]*sx,x1=Math.max(x0+2,X[q.i1]*sx);s+='<rect x="'+x0.toFixed(1)+'" y="1" width="'+(x1-x0).toFixed(1)+'" height="5" rx="2" fill="'+TM_GEAR[q.c].c+'" opacity=".9"/>'}
