@@ -99,7 +99,7 @@ def _aus_update():
     """Datei holen bzw. alle 6 h prüfen, ob es eine neue gibt (ETag/Größe)."""
     if time.time() < _aus['chk']:
         return
-    _aus['chk'] = time.time() + 6 * 3600
+    _aus['chk'] = time.time() + 2 * 3600
     try:
         rq = urllib.request.Request(AUS_URL, method='HEAD', headers={'User-Agent': UA})
         with urllib.request.urlopen(rq, timeout=30) as r:
@@ -122,6 +122,8 @@ def _aus_update():
             _aus['r'] = None
     except Exception as e:
         print('Auslauf-Update fehlgeschlagen', e, flush=True)
+        if not os.path.exists(AUS):
+            _aus['chk'] = time.time() + 600   # noch keine Datei → bald wieder versuchen
 
 def aus_tile(z, x, y):
     with _lock:
