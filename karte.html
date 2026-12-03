@@ -4079,8 +4079,7 @@ function tmLayer(){if(map.getSource('tmr'))return;const E={type:'FeatureCollecti
  map.addLayer({id:'tm-seg-case',type:'line',source:'tmseg',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,7,15,12]}},before);
  map.addLayer({id:'tm-seg',type:'line',source:'tmseg',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],1,TM_COL[1],2,TM_COL[2],3,TM_COL[3],'#5d6f86'],'line-width':['interpolate',['linear'],['zoom'],10,4,15,7.5]}},before);
  map.addLayer({id:'tm-lbl',type:'symbol',source:'tmr',minzoom:12,layout:{'symbol-placement':'line','text-field':['get','lb'],'text-font':WK_FONTB,'text-size':12,'symbol-spacing':500,'text-max-angle':50},paint:{'text-color':'#fff','text-halo-color':'#0b1726','text-halo-width':1.8}});
- for(const L of ['tm-line','tm-line-r','tm-case']){map.on('click',L,e=>{if(!TM.on||RT.pick)return;const f=e.features&&e.features[0];if(f){e.originalEvent&&(e.originalEvent.tmHit=1);tmSelect(f.properties.rid,false,e.lngLat)}});
-  map.on('mouseenter',L,()=>{if(TM.on)map.getCanvas().style.cursor='pointer'});map.on('mouseleave',L,()=>map.getCanvas().style.cursor='')}
+ for(const L of ['tm-line','tm-line-r','tm-case']){map.on('mouseenter',L,()=>{if(TM.on)map.getCanvas().style.cursor='pointer'});map.on('mouseleave',L,()=>map.getCanvas().style.cursor='')}
  map.on('moveend',()=>{if(TM.on){tmHideAll();tmScanSoon(350)}})}
 // ---- Routen aus den OSM-Wegen zusammensetzen: gleiche Bezeichnung (oder ohne Namen) und Enden ≤ 30 m bzw. gleicher Name ≤ 150 m ----
 function tmGroup(){const F=[];for(const f of PI.feat.values()){const p=f.properties;const t=p.ty==='skitour'?'t':(p.k==='p'&&(p.d==='freeride'||p.d==='extreme'))?'r':null;if(!t)continue;
@@ -4217,6 +4216,10 @@ function tmBox(on){let b=$('tmBox');TM.boxOn=!!on;if(!on){if(b)b.style.display='
  $('tmBoxX').onclick=()=>tmBox(false);$('tmSafe').onchange=e=>{f.safe=e.target.checked;tmBox(true)};
  b.querySelectorAll('.tmSeg button').forEach(x=>x.onclick=()=>{const k=x.dataset.k;f[k]=k==='d'?+x.dataset.v:x.dataset.v;tmBox(true)});
  b.querySelectorAll('.tmRow').forEach(x=>x.onclick=()=>{tmSelect(+x.dataset.rid,true);if(PHONE())tmBox(false)})}
+// Antippen: nächste Tour im Umkreis von 12 px
+function tmClick(e){if(!map.getLayer('tm-case'))return false;const t=12,p=e.point,F=map.queryRenderedFeatures([[p.x-t,p.y-t],[p.x+t,p.y+t]],{layers:['tm-line','tm-line-r','tm-case']});if(!F.length)return false;
+ let best=null,bd=1e9;for(const f of F){const g=TM.G.get(f.properties.rid);if(!g)continue;for(const s of g.segs)for(const c of s){const q=map.project(c),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=g.rid}}}
+ if(best==null)return false;const ll=e.lngLat;setTimeout(()=>tmSelect(best,false,ll),0);return true}
 // ---- Auswahl & Details ----
 function tmSelect(rid,fly,ll){const g=TM.G.get(rid);if(!g)return;TM.sel=rid;tmSegDraw();
  if(!TM.rate.has(rid)){TM.q.unshift(rid);tmRun(TM.gen)}
@@ -5415,10 +5418,11 @@ function pisteAt(pt){const tol=matchMedia('(pointer:coarse)').matches?18:9;if(ma
   for(const line of c)for(let i=1;i<line.length;i++){const a=map.project(line[i-1]),b=map.project(line[i]);const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy;let t=L?((pt.x-a.x)*dx+(pt.y-a.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));
    const d=Math.hypot(a.x+t*dx-pt.x,a.y+t*dy-pt.y)+(f.properties.k==='l'?2:0);if(d<bd){bd=d;best=f}}}return best}
 map.on('click',e=>{if(RT.pick||(typeof lpOpened!=='undefined'&&Date.now()-lpOpened<700))return;
+ if(S.tm&&tmClick(e))return;
  if(map.queryRenderedFeatures(e.point,{layers:['cols','dots','glow'].filter(l=>map.getLayer(l))}).length)return;
  {const h=hutAt(e.point);if(h!=null){hutPopup(h);return}}
  {const tol=8,sa=map.getLayer('skiareas')&&map.queryRenderedFeatures([[e.point.x-tol,e.point.y-tol],[e.point.x+tol,e.point.y+tol]],{layers:['skiareas']});if(sa&&sa.length){const f=SA.feat.get(+sa[0].properties.id);if(f){saOpen(f);return}}}
- const f=pisteAt(e.point);if(f){pisteClick(f,e.lngLat);return}
+ if(S.tm)return;const f=pisteAt(e.point);if(f){pisteClick(f,e.lngLat);return}
  if(map.getZoom()<10.5&&$('pistesT')&&$('pistesT').checked&&map.getZoom()>=9.5)msg('🎿 Zum Anklicken der Pisten etwas näher heranzoomen.',2500)});
 {let hv=null,raf=0;map.on('mousemove',e=>{if(raf||map.isMoving())return;raf=requestAnimationFrame(()=>{raf=0;const f=pisteAt(e.point);const id=f&&f.properties.id!=null?+f.properties.id:-1;
   if(id!==hv){hv=id;map.setFilter('pistes-hover',['==',['get','id'],id])}const onRes=map.queryRenderedFeatures(e.point,{layers:['cols','dots','glow'].filter(l=>map.getLayer(l))}).length||hutAt(e.point)!=null;map.getCanvas().style.cursor=f||onRes?'pointer':''})});
