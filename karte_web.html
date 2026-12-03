@@ -4222,7 +4222,7 @@ function tmClick(e){if(!map.getLayer('tm-case'))return false;const t=12,p=e.poin
  let best=null,bd=1e9;for(const f of F){const g=TM.G.get(f.properties.rid);if(!g)continue;for(const s of g.segs)for(const c of s){const q=map.project(c),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=g.rid}}}
  if(best==null)return false;const ll=e.lngLat;setTimeout(()=>tmSelect(best,false,ll),0);return true}
 // ---- Auswahl & Details ----
-function tmSelect(rid,fly,ll){const g=TM.G.get(rid);if(!g)return;TM.sel=rid;tmSegDraw();
+function tmSelect(rid,fly,ll){const g=TM.G.get(rid);if(!g)return;TM.sel=rid;tmSegDraw();if(PHONE()&&typeof sheet==='function')try{sheet(false)}catch(e){}
  if(!TM.rate.has(rid)){TM.q.unshift(rid);tmRun(TM.gen)}
  const t=TM.ter.get(rid);const at=ll?[ll.lng,ll.lat]:t?[t.P[t.imax].lon,t.P[t.imax].lat]:g.segs[0][0];
  try{TM.pop&&TM.pop.remove()}catch(e){}TM.pop=new maplibregl.Popup({maxWidth:'320px',className:'tmPop'}).setLngLat(at).addTo(map);TM.pop.on('close',()=>{if(TM.sel===rid){TM.sel=null;tmSegDraw()}});
