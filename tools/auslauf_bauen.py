@@ -35,7 +35,7 @@ G = 9.81
 
 # Auslauf-Klassen nach Pauschalgefälle bis hierher (Flow-Py „fpTravelAngleMax“): je steiler die Linie vom Anriss bis zu einer Stelle,
 # desto öfter erreichen Lawinen sie (Lied & Bakkehøi 1980). Schwellen aus kartierten Lawinen geeicht (tools/auslauf_eichen.py).
-TA_HI, TA_MID = 33.0, 29.0     # ≥ 33°: oft erreicht · 29–33°: mittel · α–29°: nur große Lawinen
+TA_HI, TA_MID = 34.0, 30.0     # ≥ 34°: oft erreicht · 30–34°: mittel · 25–30°: nur lange Lawinen (Median beob. α = 30°)
 MIN_CNT = 25     # mind. 25 Anrisszellen à 20 m (1 ha) speisen eine Stelle
 PAL = {1: (120, 170, 255, 120), 2: (60, 110, 245, 165), 3: (30, 50, 190, 195)}
 

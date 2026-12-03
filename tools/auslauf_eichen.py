@@ -46,8 +46,12 @@ def load_outlines(tmp='/tmp/envidat'):
                 print('zip?', zf, e)
     for f in sorted(glob.glob(tmp + '/**/*', recursive=True))[:80]:
         print('  ', f[len(tmp):])
+    seen = set()
     for shp in glob.glob(tmp + '/**/*.shp', recursive=True) + glob.glob(tmp + '/**/*.gpkg', recursive=True):
         name = os.path.basename(shp)
+        if name in seen:
+            continue
+        seen.add(name)
         try:
             g = gpd.read_file(shp)
         except Exception as e:
