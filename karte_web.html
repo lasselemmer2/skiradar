@@ -4201,7 +4201,7 @@ function tmChip(){let c=$('tmChip');if(!TM.on){if(c)c.remove();return}
  if(!c){c=document.createElement('div');c.id='tmChip';document.body.appendChild(c)}
  const z=map.getZoom(),n=TM.vis.length,rated=TM.vis.filter(g=>TM.rate.has(g.rid)).length,lw=tmRegion();
  const lv=lw&&lw.max?'<span class="tmLv" style="background:'+TM_LVC[lw.max]+'">'+lw.max+'</span>':'';
- const txt=z<9?'reinzoomen für Touren':!n?'keine Skitouren hier':z<11?n+' Touren · näher ran zum Bewerten':(()=>{const ok=TM.vis.filter(g=>tmPass(g,TM.rate.get(g.rid))).length;return (ok<n?ok+' von ':'')+n+' Touren'})()+(rated<Math.min(n,40)&&TM.busy?' · bewerte …':'');
+ const txt=z<9?'reinzoomen für Touren':!n?'keine Skitouren hier':z<11?n+' Touren · näher ran zum Bewerten':(()=>{const ok=TM.vis.filter(g=>tmPass(g,TM.rate.get(g.rid))).length;return (ok<n?ok+'/':'')+n+' Touren'})()+(rated<Math.min(n,40)&&TM.busy?' · bewerte …':'');
  c.innerHTML='<span>🎒 <b>Touren</b> '+lv+' · <span class="m">'+txt+'</span></span><button class="btn" id="tmRtB" title="Route von A nach B berechnen">🧭</button><button class="btn" id="tmList" title="Liste &amp; Empfehlungen">☰</button><button class="btn" id="tmX" title="Tourengänger-Modus beenden">✕</button>';
  $('tmList').onclick=()=>tmBox(!TM.boxOn);$('tmRtB').onclick=()=>tmRtBox(!TMR.open);$('tmX').onclick=()=>setTour(false)}
 // ---- Filter & Fokus (Menü und Liste teilen sich die Einstellungen; gefilterte Touren verschwinden auch auf der Karte) ----
@@ -4320,7 +4320,7 @@ const TM_ACK='<h3>⚠️ Wichtig – bitte lesen</h3>'
  +'<p><b>Verlass dich nicht auf diese Angaben, Bewertungen oder Routen.</b> Triff deine Entscheidungen selbst: offiziellen Lawinenlagebericht lesen, Tour sorgfältig planen, Verhältnisse vor Ort beurteilen und nur mit Ausbildung, Erfahrung und Notfallausrüstung (LVS-Gerät, Sonde, Schaufel) gehen – im Zweifel mit Bergführer.</p>'
  +'<p>Die Nutzung erfolgt auf eigenes Risiko. Eine Haftung für Schäden aus der Nutzung ist ausgeschlossen, soweit gesetzlich zulässig.</p>';
 const TM_WARN='<div class="tmWarn">⚠️ Automatisch berechneter Vorschlag – von niemandem geprüft, keine Empfehlung. Nur als Hilfe für die eigene Planung; Lagebericht lesen und im Gelände selbst entscheiden.</div>';
-function tmAck(ok,no){const d=document.createElement('div');d.className='ackBg';
+function tmAck(ok,no){if(document.querySelector('.tmAckBg'))return;const d=document.createElement('div');d.className='ackBg tmAckBg';
  d.innerHTML='<div class="panel ack" role="dialog" aria-modal="true" style="max-height:86dvh;overflow:auto">'+TM_ACK+'<label class="chk" style="margin:10px 0"><input type="checkbox" id="tmAckC"> Ich habe das gelesen und verstanden.</label><div class="row"><button class="btn" data-i="0">Abbrechen</button><button class="btn on" data-i="1" id="tmAckOk" disabled style="opacity:.45">Weiter zum Tourengänger-Modus</button></div></div>';
  document.body.appendChild(d);const c=d.querySelector('#tmAckC'),b=d.querySelector('#tmAckOk');c.onchange=()=>{b.disabled=!c.checked;b.style.opacity=c.checked?1:.45};
  d.querySelectorAll('button[data-i]').forEach(x=>x.onclick=()=>{if(x.disabled)return;d.remove();(x.dataset.i==='1'?ok:no)()})}
