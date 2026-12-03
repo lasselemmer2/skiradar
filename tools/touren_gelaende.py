@@ -107,7 +107,7 @@ def ro_at(lon, lat):
 def main():
     pis, aus, fdir, out = sys.argv[1:5]
     B = json.load(gzip.open(pis))
-    W = {}
+    W = {}; RAW = {}
     for k, els in B['blocks'].items():
         if isinstance(els, str): els = json.loads(els)
         for e in els:
@@ -119,7 +119,7 @@ def main():
             if not kind or wid in W or len(d) < 4: continue
             x = y = 0; g = []
             for i in range(0, len(d), 2): x += d[i]; y += d[i + 1]; g.append((x / 1e5, y / 1e5))
-            W[wid] = g
+            W[wid] = g; RAW[wid] = (d, (t.get('piste:name') or t.get('name') or t.get('ref') or '').strip(), kind)
     print('Wege', len(W), flush=True)
     S = {wid: samples(g) for wid, g in W.items()}
     print('Punkte', sum(len(p) for p in S.values()), flush=True)
@@ -174,8 +174,9 @@ def main():
                 if f[0] < lo0 - .001 or f[0] > lo1 + .001 or f[1] < la0 - .001 or f[1] > la1 + .001: continue
                 if min(hv((f[0], f[1]), p) for p in P) <= 40: tr.append([round(f[0], 5), round(f[1], 5), f[2]])
         nt += len(tr)
-        res[str(wid)] = [len(P), base64.b64encode(bytes(buf)).decode()] + ([tr] if tr else [])
-    o = {'v': 1, 't': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'pisten': B.get('date'), 'w': res}
+        d, nm, kind = RAW[wid]
+        res[str(wid)] = [len(P), base64.b64encode(bytes(buf)).decode(), tr or 0, d, nm, kind]   # d = Geometrie wie in der Pistendatei (×1e5, Differenzen)
+    o = {'v': 2, 't': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'pisten': B.get('date'), 'w': res}
     with gzip.open(out, 'wt', encoding='utf-8') as f: json.dump(o, f, separators=(',', ':'))
     print('fertig', len(res), 'Wege,', nt, 'Fallen,', os.path.getsize(out) // 1024, 'kB', flush=True)
 
