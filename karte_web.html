@@ -3740,7 +3740,9 @@ function pxCardInit(pp,ll){const el=pp.getElement();if(!el||el.classList.contain
   el.dataset.sz=t;if(t==='min')C().scrollTop=0};
  el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)}
 // Handy hochkant: jedes Info-Fenster (Pisten, Hütten, Wetter …) als untere Karte mit Zieh-Griff – klein, halb, ganz; kleine Hinweise (tinyPop) bleiben oben
-try{const pxAuto=pp=>{try{const el=pp.getElement();if(pp._map&&el&&MOB.matches&&!LAND.matches&&!el.classList.contains('pxCard')&&!el.classList.contains('lpPop')&&!el.classList.contains('tinyPop')){el.classList.add('sidePop');pxCardInit(pp,pp.getLngLat().toArray())}}catch(e){}};
+try{const pxAuto=pp=>{try{const el=pp.getElement();if(pp._map&&el&&MOB.matches&&!LAND.matches&&!el.classList.contains('pxCard')&&!el.classList.contains('lpPop')&&!el.classList.contains('tinyPop')){el.classList.add('sidePop');pxCardInit(pp,pp.getLngLat().toArray())}
+  // immer oben anfangen (MapLibre setzt sonst den Fokus auf den ersten Knopf und scrollt dorthin)
+  if(pp._map&&el&&el.classList.contains('pxCard')&&el.dataset.sz==='min')requestAnimationFrame(()=>{const c=el.querySelector('.maplibregl-popup-content');if(c)c.scrollTop=0;const a=document.activeElement;if(a&&el.contains(a)&&a.blur)a.blur()})}catch(e){}};
  const P0=maplibregl.Popup.prototype,_add=P0.addTo,_dom=P0.setDOMContent;P0.addTo=function(m){const r=_add.call(this,m);pxAuto(this);return r};P0.setDOMContent=function(n){const r=_dom.call(this,n);pxAuto(this);return r}}catch(e){}
 let selPin=null;
 function openPopup(r){if(popup)popup.remove();popup=sidePopup([r.lon,r.lat]);popup.r=r;fillPopup(r);popup.addTo(map);mdlBar(r);costAfter(r);
