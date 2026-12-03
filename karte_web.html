@@ -5808,7 +5808,7 @@ function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
  flyResort(r,20)}
 // Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
-function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1).finally(()=>openPopup(r));return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
+function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1).finally(()=>{openPopup(r);if(PLAN.on&&r.n&&PLAN.cam&&!PLAN.cam.none&&!pisteArea([r.lon,r.lat]))0});return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
  const w=480-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
@@ -6551,15 +6551,19 @@ function planChip(){let c=$('planChip');if(!PLAN.on){if(c)c.remove();return}
 function planLock(on){try{const f=on?'disable':'enable';map.dragRotate[f]();map.touchPitch[f]();map.keyboard[f]();if(on)map.touchZoomRotate.disableRotation();else map.touchZoomRotate.enableRotation()}catch(e){}}
 function planEx(x){try{const t=map.getTerrain();if(t&&t.exaggeration!==x)map.setTerrain({...t,exaggeration:x})}catch(e){}}
 function planFly(c,dur){if(!c)return;ME.flyUntil=Date.now()+(dur||1800)+200;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:dur||1800,essential:true});
- if(!c.fixed&&c.pts){let n=0;const adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
+ // Flug unterbrochen (z. B. Tastatur geht zu → Karte ändert die Größe)? Dann Blickrichtung/Neigung/Ort nachholen
+ let r=0;const ok=()=>Math.abs(((map.getBearing()-c.bearing)%360+540)%360-180)<2&&Math.abs(map.getPitch()-c.pitch)<2&&(c.fixed?rtHv([map.getCenter().lng,map.getCenter().lat],c.center)<1500:true);
+ const chk=()=>{if(!PLAN.on||PLAN.cam!==c)return;if(map.isMoving()){map.once('moveend',chk);return}if(!ok()&&r<3){r++;ME.flyUntil=Date.now()+1100;map.flyTo({center:c.center,zoom:c.zoom,bearing:c.bearing,pitch:c.pitch,duration:900,essential:true});map.once('moveend',chk);return}if(adj)adj()};
+ let adj=null;
+ if(!c.fixed&&c.pts){let n=0;adj=()=>{if(!PLAN.on||PLAN.cam!==c)return;setTimeout(()=>{if(!PLAN.on||PLAN.cam!==c)return;
    const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,sd=$('side').getBoundingClientRect(),ch=$('planChip'),top=(ch?ch.getBoundingClientRect().bottom:60)+12,bot=(PHONE()&&sd.top>0?H-sd.top:30)+80,left=16,right=64;
    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of c.pts){const q=map.project(p);if(!isFinite(q.x))continue;if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
    const tw=W-left-right,th=H-top-bot,scW=tw/Math.max(1,x1-x0),sc=Math.min(th/Math.max(1,y1-y0),scW),tx=left+tw/2,ty=top+th/2,by=(y0+y1)/2;
    // Hochformat: Gebiet füllt die Höhe, breite Gebiete dürfen seitlich überstehen (wischen) – Ausschnitt dann um den eigenen Standort
    let bx=(x0+x1)/2;if(sc>scW*1.02&&c.seed){const q=map.project(c.seed),h=tw/2/sc;if(isFinite(q.x))bx=Math.max(x0+h,Math.min(x1-h,q.x))}
    if(Math.abs(Math.log2(sc))<.06&&Math.abs(bx-tx)<12&&Math.abs(by-ty)<12||n>=3){c.center=[map.getCenter().lng,map.getCenter().lat];c.zoom=map.getZoom();c.fixed=1;try{if(PLAN.key)localStorage.setItem(PLAN.key,JSON.stringify(c))}catch(e){}return}
-   n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)};
-  map.once('moveend',adj)}}
+   n++;const nc=map.unproject([W/2+(bx-tx),H/2+(by-ty)]);ME.flyUntil=Date.now()+900;map.easeTo({center:nc,zoom:Math.max(8,Math.min(16,map.getZoom()+Math.log2(sc)*.9)),duration:700,essential:true});map.once('moveend',adj)},350)}}
+ map.once('moveend',chk)}
 const PLAN_HIDE=['snowmap','pistes-hike','pistes-sled','pistes-nord','tours','tours-case','tours-lbl'],PLAN_CLIP=['pistes-case','pistes','pistes-fr','lifts-case','lifts'];PLAN.f0={};
 // konvexer Umriss des Pistennetzes – Skirouten/Freeride nur innerhalb (sonst überall Tourenrouten im Bild)
 function planHull(P){P=P.map(p=>[p[0],p[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const L=[],U=[];
