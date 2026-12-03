@@ -5808,7 +5808,7 @@ function qDone(){try{$('q').blur()}catch(e){}if(typeof PHONE==='function'&&PHONE
 function pickResort(r){if(!r)return;$('sugg').style.display='none';$('q').value=r.n;qX();spinning=false;$('spin').checked=false;qDone();
  flyResort(r,20)}
 // Zum Skigebiet fliegen: erst wenn das Menü unten zu ist (sonst stimmt der Platz über der Karte nicht und die Karte springt danach noch einmal)
-function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1).finally(()=>{openPopup(r);if(PLAN.on&&r.n&&PLAN.cam&&!PLAN.cam.none&&!pisteArea([r.lon,r.lat]))0});return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
+function flyResort(r,db){const go=()=>{if(PLAN.on){PLAN.userAt=0;planSwitch([r.lon,r.lat],true,1).finally(()=>openPopup(r));return}map.flyTo({center:[r.lon,r.lat],zoom:10.2,pitch:58,bearing:map.getBearing()+db,duration:2200,essential:true,...(MOB.matches&&!LAND.matches?{offset:[0,Math.round(pxCardY()-innerHeight/2)]}:{})},{pk:r.i});const h=e=>{if(e.pk!==r.i){map.once('moveend',h);return}openPopup(r)};map.once('moveend',h)};
  const w=480-(Date.now()-(S.sheetT||0));if(PHONE()&&w>0)setTimeout(go,w);else go()}
 $('q').oninput=()=>{qX();showSugg()};$('q').onfocus=showSugg;
 // ✕ in der Suche: alles löschen, Liste zu, Tastatur bleibt zum Weitertippen offen
