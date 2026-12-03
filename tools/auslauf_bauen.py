@@ -182,6 +182,7 @@ def run_flowpy(work, dem20, rel20, for20, tr20, crs, alpha, exp, fluxth, maxz):
     g = cfg['GENERAL']
     g['alpha'] = str(alpha); g['exp'] = str(exp); g['flux_threshold'] = str(fluxth); g['max_z'] = str(maxz)
     g['engine'] = 'numba'; g['tileSize'] = '200000'; g['tileOverlap'] = '1000'
+    g['maxChunks'] = '8'; g['chunkSize'] = '1000000'   # wenige große Pakete: sonst sammeln sich Hunderte Ergebnis-Raster im Speicher
     g['forest'] = 'True'; g['forestModule'] = 'forestFriction'
     p = cfg['PATHS']
     p['useCustomPaths'] = 'True'; p['workDir'] = work + '/w'; p['demPath'] = work + '/dem.tif'
