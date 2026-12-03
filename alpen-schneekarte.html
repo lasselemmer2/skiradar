@@ -2220,8 +2220,8 @@ function auslVis(){if(!map.getLayer('ausl'))auslLayer();const on=$('auslOn').che
 //  • Lawinen-Auslauf & Geländefallen (eigenes Modell): Abschnitte im Auslauf zählen bei Stufe ≥ 3 mit
 //  • Schwierigkeit nach SAC-Skitourenskala aus der Steilheit an der Spur (steilste 60 m)
 //  • Schnee aus dem höhenabhängigen Schneefeld (Schneehöhe oben/unten, Neuschnee 3 Tage)
-const TM={fail:new Map(),on:false,want:{},G:new Map(),ter:new Map(),rate:new Map(),q:[],busy:false,gen:0,sel:null,f:{d:-1,safe:false,sort:'rec'},bv:{key:'',d:null,n:null,t:null},tkey:'',fsz:-1,pop:null,prev:null,vis:[]};
-window.__TM=TM;const TM_HIDE=['dots','cols','glow','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
+const TM={yc:0,fail:new Map(),on:false,want:{},G:new Map(),ter:new Map(),rate:new Map(),q:[],busy:false,gen:0,sel:null,f:{d:-1,safe:false,sort:'rec'},bv:{key:'',d:null,n:null,t:null},tkey:'',fsz:-1,pop:null,prev:null,vis:[]};
+window.__TM=TM;window.__TG=()=>TG;const TM_HIDE=['dots','cols','glow','pistes-case','pistes','pistes-nord','pistes-hike','pistes-sled','pistes-fr','lifts-case','lifts','snowmap','pistes-hover','skiareas','pistesun','pisteHL-glow','pisteHL-case','pisteHL'];
 const TM_COL=['#2ecc71','#ffd400','#ff8a00','#e8212b'],TM_RISK=['gering','mäßig','erhöht','hoch'];
 const TM_DN={de:['Anfänger','Mittel','Schwierig'],en:['Beginner','Intermediate','Difficult'],fr:['Débutant','Intermédiaire','Difficile'],it:['Principiante','Intermedio','Difficile']}[window.LANG||'de']||['Anfänger','Mittel','Schwierig'];
 const TM_DIFF=[[TM_DN[0],'#2ecc71'],[TM_DN[1],'#2f7bff'],[TM_DN[2],'#d0d6de']];
@@ -2243,7 +2243,7 @@ function tmApply(){const on=TM.on;
   $('neigOn').checked=true;$('neigChk').checked=true;$('auslOn').checked=true;neigVis();auslVis();
   if(S.sel){const f=S.sel.filter(k=>FIELD_MODES[k]);S.sel=f.length?f:['depth']}buildModes();modesUI();
   tmHideAll();tmLayer();for(const id of ['tm-case','tm-line','tm-line-r','tm-lbl','tm-sel-glow','tm-seg-case','tm-seg','tm-sel-ants'])try{TM.slp(id,'visibility','visible')}catch(e){}
-  if(typeof loadPistes==='function')loadPistes();tmScanSoon(50);tmChip();tmFiltUI()}
+  if(typeof loadPistes==='function')loadPistes();tgLoad();tmScanSoon(50);tmChip();tmFiltUI()}
  else{if(TM.prev){for(const [id,v] of Object.entries(TM.prev))$(id).checked=v;TM.prev=null;neigVis();auslVis()}
   for(const id of TM_HIDE)if(map.getLayer(id)&&TM.want[id]!=null)TM.slp(id,'visibility',TM.want[id]);
   for(const id of ['tm-case','tm-line','tm-line-r','tm-lbl','tm-sel-glow','tm-seg-case','tm-seg','tm-sel-ants'])try{TM.slp(id,'visibility','none')}catch(e){}
@@ -2276,6 +2276,27 @@ function tmGroup(){const F=[];for(const f of PI.feat.values()){const p=f.propert
  const G2=new Map();for(const f of F){const r=fd(f.id);let g=G2.get(r);if(!g)G2.set(r,g={rid:r,t:f.t,n:nm.get(r)||'',segs:[],ids:[],bb:[180,90,-180,-90],len:0});g.segs.push(f.c);g.ids.push(f.id);
   for(const p of f.c){if(p[0]<g.bb[0])g.bb[0]=p[0];if(p[1]<g.bb[1])g.bb[1]=p[1];if(p[0]>g.bb[2])g.bb[2]=p[0];if(p[1]>g.bb[3])g.bb[3]=p[1]}for(let i=1;i<f.c.length;i++)g.len+=rtHv(f.c[i-1],f.c[i])}
  TM.G=new Map([...G2].filter(([,g])=>g.len>=250));for(const g of TM.G.values())g.sig=g.ids.length+':'+Math.round(g.len)}
+// ---- Vorberechnetes Gelände aller Skitouren (GitHub-Job „Touren-Gelände vorberechnen“, Zweig touren-daten) ----
+// Je OSM-Weg und Punkt (gleiche ~20-m-Punkte wie hier): Höhe, Steilheit an der Spur, steilste Stelle im Umfeld, Hangrichtung, Auslaufklasse; dazu Fallen.
+// Damit ist jede Tour sofort bewertbar – ohne Höhen-/Auslauf-Downloads auf dem Handy. Passt ein Weg nicht (neuere OSM-Geometrie), rechnet die App ihn selbst.
+const TG={d:null,busy:null,dec:new Map(),URL:'https://raw.githubusercontent.com/lasselemmer2/skiradar/touren-daten/gelaende.json.gz'};
+function tgLoad(force){if(TG.d&&!force)return Promise.resolve(TG.d);if(TG.busy)return TG.busy;
+ return TG.busy=(async()=>{let c=null;try{c=await idb.get('tmtg')}catch(e){}
+  if(c&&c.d&&!force){TG.d=c.d;tmTGReady();if(Date.now()-c.ts<3*864e5){TG.busy=null;return TG.d}}
+  try{const r=await fetch(TG.URL,{cache:'no-cache'});if(r.ok&&typeof DecompressionStream!=='undefined'){const d=JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text());
+   if(d&&d.w){const fresh=!TG.d||TG.d.t!==d.t;TG.d=d;TG.dec.clear();try{idb.set('tmtg',{ts:Date.now(),d})}catch(e){}if(fresh)tmTGReady()}}}catch(e){console.warn('Touren-Gelände',e)}
+  TG.busy=null;return TG.d})()}
+function tmTGReady(){if(!TM.on)return;for(const [rid,t] of TM.ter)if(!t.pre)TM.ter.delete(rid);tmScanSoon(50)}
+function tgWay(id){let v=TG.dec.get(id);if(v!==undefined)return v;const r=TG.d&&TG.d.w[id];if(!r){TG.dec.set(id,null);return null}
+ const s=atob(r[1]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);v={n:r[0],b,tr:r[2]||[]};TG.dec.set(id,v);return v}
+// füllt P aus den vorberechneten Daten; gibt die Fallen zurück oder null (dann rechnet tmTerrain selbst)
+function tmTGFill(g,P){if(!TG.d||!g.ids||g.ids.length!==g.segs.length)return null;const ws=[];
+ for(let s=0;s<g.segs.length;s++){const w=tgWay(g.ids[s]);if(!w)return null;ws.push(w)}
+ const cnt=new Array(g.segs.length).fill(0);for(const p of P)cnt[p.s]++;for(let s=0;s<ws.length;s++)if(ws[s].n!==cnt[s])return null;
+ const off=new Array(g.segs.length).fill(0);const dv=ws.map(w=>new DataView(w.b.buffer));
+ for(const p of P){const s=p.s,i=off[s]++,o=i*5,d=dv[s],z=d.getInt16(o,true);p.z=z===-32768?NaN:z;p.a0=d.getUint8(o+2)/2;p.aN=d.getUint8(o+3)/2;const kr=d.getUint8(o+4);p.k=kr&7;p.ro=kr>>3;p.asp=p.k*45}
+ const traps=[];for(const w of ws)for(const f of w.tr){let dm=1e9,bi=-1;for(let i=0;i<P.length;i+=2){const d=rtHv([f[0],f[1]],[P[i].lon,P[i].lat]);if(d<dm){dm=d;bi=i}}if(dm<=40)traps.push({lon:f[0],lat:f[1],t:f[2],i:bi})}
+ return traps}
 // ---- Gelände entlang der Route (einmal je Route, unabhängig von Tag/Lagebericht) ----
 const tmXY=(lon,lat,z)=>{const n=2**z;return [(lon+180)/360*n,(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n]};
 async function tmPool(keys,fn,par){const out=new Map(),L=[...keys];let i=0;await Promise.all(Array.from({length:Math.min(par,L.length)},async()=>{while(i<L.length){const k=L[i++];try{out.set(k,await Promise.race([fn(k),new Promise(r=>setTimeout(()=>r(null),15000))]))}catch(e){out.set(k,null)}}}));return out}
@@ -2283,6 +2304,7 @@ async function tmTerrain(g){const c0=TM.ter.get(g.rid);if(c0&&c0.sig===g.sig)ret
  const P=[];g.segs.forEach((c,s)=>{for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],d=rtHv(a,b),n=Math.max(1,Math.round(d/20));
   for(let k=i===1?0:1;k<=n;k++){const t=k/n;P.push({lon:a[0]+(b[0]-a[0])*t,lat:a[1]+(b[1]-a[1])*t,s,ds:k===0?0:d/n})}}});
  if(P.length>3000)return null;
+ let traps=tmTGFill(g,P),dem=true;const pre=!!traps;if(!traps){
  // Höhenmodell Zoom 13 (Mapterhorn, sonst Mapzen)
  const need=new Set();for(const p of P){const [x,y]=tmXY(p.lon,p.lat,13);for(const dx of [-.012,.012])for(const dy of [-.012,.012])need.add(Math.floor(x+dx)+'/'+Math.floor(y+dy))}
  const T=await tmPool(need,async k=>{const [x,y]=k.split('/').map(Number);let t=await mthTile(13,x,y);if(!t){const a=await terTile(13,x,y);if(a)t={e:a,N:256}}return t},4);
@@ -2307,12 +2329,13 @@ async function tmTerrain(g){const c0=TM.ter.get(g.rid);if(c0&&c0.sig===g.sig)ret
  for(const p of P)p.ro=roAt(p.lon,p.lat);
  const nf=new Set();for(const p of P){const [x,y]=tmXY(p.lon,p.lat,10);nf.add(Math.floor(x)+'_'+Math.floor(y))}
  await tmPool([...nf].filter(k=>!AUSL.fx.has(k)),async k=>{const r=await fetch(AUSL_F+k+'.json');AUSL.fx.set(k,r.ok?(await r.json()).f||[]:[])},3);
- const traps=[];for(const k of nf)for(const f of (AUSL.fx.get(k)||[])){if(f[0]<g.bb[0]-.001||f[0]>g.bb[2]+.001||f[1]<g.bb[1]-.001||f[1]>g.bb[3]+.001)continue;
+ dem=[...T.values()].some(Boolean);traps=[];for(const k of nf)for(const f of (AUSL.fx.get(k)||[])){if(f[0]<g.bb[0]-.001||f[0]>g.bb[2]+.001||f[1]<g.bb[1]-.001||f[1]>g.bb[3]+.001)continue;
   let dm=1e9,bi=-1;for(let i=0;i<P.length;i+=2){const d=rtHv([f[0],f[1]],[P[i].lon,P[i].lat]);if(d<dm){dm=d;bi=i}}if(dm<=40)traps.push({lon:f[0],lat:f[1],t:f[2],i:bi})}
+ }
  let zmin=1e9,zmax=-1e9,imin=0,imax=0;P.forEach((p,i)=>{if(!isFinite(p.z))return;if(p.z<zmin){zmin=p.z;imin=i}if(p.z>zmax){zmax=p.z;imax=i}});
  // Schwierigkeit: steilste ~100 m an der Spur (Mittel über 5 Punkte im selben Abschnitt); über 55° ist Fels/Fußpassage (Skidepot) und zählt nicht
  let smax=0,ismax=0,foot=0;for(const p of P)if(p.a0>55)foot+=p.ds;for(let i=4;i<P.length;i++)if(P[i].s===P[i-4].s){let m=0,ok=true;for(let k=0;k<5;k++){if(P[i-k].a0>55){ok=false;break}m+=P[i-k].a0}if(!ok)continue;m/=5;if(m>smax){smax=m;ismax=i-2}}
- const o={sig:g.sig,P,traps,zmin,zmax,imin,imax,smax,ismax,foot,len:g.len,dem:[...T.values()].some(Boolean)};TM.ter.set(g.rid,o);return o}
+ const o={sig:g.sig,P,traps,zmin,zmax,imin,imax,smax,ismax,foot,len:g.len,dem,pre};TM.ter.set(g.rid,o);return o}
 // ---- Bewertung zum gewählten Zeitpunkt ----
 const tmF=[0,1,4,16,64,256],tmGa=a=>a<27?0:Math.exp((a-38)/3.5);
 function tmRate(g,ter){const ms=tmTime(),P=ter.P,memo=new Map();let reg=-1,off=0,mod=0,clat=(g.bb[1]+g.bb[3])/2,clon=(g.bb[0]+g.bb[2])/2;
@@ -2346,15 +2369,15 @@ function tmScanSoon(ms){clearTimeout(TM.st);TM.st=setTimeout(tmScan,ms||300)}
 function tmScan(){if(!TM.on||!map.getSource('tmr'))return;if(PI.feat.size!==TM.fsz){TM.fsz=PI.feat.size;tmGroup()}
  const b=map.getBounds(),z=map.getZoom(),c=map.getCenter(),pad=.15,W=b.getWest()-pad,E=b.getEast()+pad,Sd=b.getSouth()-pad,N=b.getNorth()+pad;
  TM.vis=[...TM.G.values()].filter(g=>g.bb[2]>W&&g.bb[0]<E&&g.bb[3]>Sd&&g.bb[1]<N);
- if(z>=11){const inV=TM.vis.filter(g=>g.bb[2]>b.getWest()&&g.bb[0]<b.getEast()&&g.bb[3]>b.getSouth()&&g.bb[1]<b.getNorth());
+ if(z>=(TG.d?9.5:11)){const inV=TG.d?TM.vis.slice():TM.vis.filter(g=>g.bb[2]>b.getWest()&&g.bb[0]<b.getEast()&&g.bb[3]>b.getSouth()&&g.bb[1]<b.getNorth());
   inV.sort((a,d)=>Math.hypot((a.bb[0]+a.bb[2])/2-c.lng,(a.bb[1]+a.bb[3])/2-c.lat)-Math.hypot((d.bb[0]+d.bb[2])/2-c.lng,(d.bb[1]+d.bb[3])/2-c.lat));
-  const my=++TM.gen;TM.q=inV.slice(0,40).map(g=>g.rid);if(TM.sel!=null&&TM.sel>=0&&!TM.rate.has(TM.sel))TM.q.unshift(TM.sel);tmRun(my)}
+  const my=++TM.gen;TM.q=inV.slice(0,TG.d?600:40).map(g=>g.rid);if(TM.sel!=null&&TM.sel>=0&&!TM.rate.has(TM.sel))TM.q.unshift(TM.sel);tmRun(my)}
  tmDraw();tmChip();if(TM.boxOn)tmBox(true)}
 async function tmRun(my){if(TM.busy)return;TM.busy=true;try{const k=tmKey();
  while(TM.q.length&&my===TM.gen&&TM.on){const rid=TM.q.shift(),g=TM.G.get(rid);if(!g)continue;const r=TM.rate.get(rid);const t=TM.ter.get(rid);if(r&&t&&t.sig===g.sig&&r.key===k)continue;
-  let ter=null;try{ter=await tmTerrain(g)}catch(e){console.warn('Tour Gelände',e)}if(ter){tmRate(g,ter);TM.fail.delete(rid)}else TM.fail.set(rid,1);
+  let ter=null;try{ter=await tmTerrain(g)}catch(e){console.warn('Tour Gelände',e)}if(ter){tmRate(g,ter);TM.fail.delete(rid)}else{const n=(TM.fail.get(rid)||0)+1;TM.fail.set(rid,n);if(n<4)setTimeout(()=>{if(TM.on&&!TM.rate.has(rid)){TM.q.unshift(rid);tmRun(TM.gen)}},3000*n)}
   if(rid===TM.sel){tmSegDraw();tmPopFill()}
-  const now=Date.now();if(!TM.dt||now-TM.dt>400){TM.dt=now;tmDraw();tmChip();if(TM.boxOn)tmBox(true)}await new Promise(r=>setTimeout(r,0))}}
+  const now=Date.now();if(!TM.dt||now-TM.dt>400){TM.dt=now;tmDraw();tmChip();if(TM.boxOn)tmBox(true)}if(!(ter&&ter.pre)||++TM.yc%12===0)await new Promise(r=>setTimeout(r,0))}}
  finally{TM.busy=false}tmDraw();tmChip();if(TM.boxOn)tmBox(true);if(my!==TM.gen&&TM.q.length)tmRun(TM.gen)}
 function tmLabel(g,r){const n=g.n||(g.t==='t'?'Skitour':'Skiroute');return r&&r.sac?n+' · '+r.sac[1]:n}
 function tmDraw(){if(!map.getSource('tmr'))return;const F=[];
@@ -2379,7 +2402,7 @@ function tmChip(){let c=$('tmChip');if(!TM.on){if(c)c.remove();return}
  if(!c){c=document.createElement('div');c.id='tmChip';document.body.appendChild(c)}
  const z=map.getZoom(),n=TM.vis.length,rated=TM.vis.filter(g=>TM.rate.has(g.rid)).length,lw=tmRegion();
  const lv=lw&&lw.max?'<span class="tmLv" style="background:'+TM_LVC[lw.max]+'">'+lw.max+'</span>':'';
- const txt=z<9?'reinzoomen für Touren':!n?'keine Skitouren hier':z<11?n+' Touren · näher ran zum Bewerten':(()=>{const ok=TM.vis.filter(g=>tmPass(g,TM.rate.get(g.rid))).length;return (ok<n?ok+'/':'')+n+' Touren'})()+(rated<Math.min(n,40)&&TM.busy?' · bewerte …':'');
+ const txt=z<9?'reinzoomen für Touren':!n?'keine Skitouren hier':z<(TG.d?9.5:11)?n+' Touren · näher ran zum Bewerten':(()=>{const ok=TM.vis.filter(g=>tmPass(g,TM.rate.get(g.rid))).length;return (ok<n?ok+'/':'')+n+' Touren'})()+(rated<Math.min(n,40)&&TM.busy?' · bewerte …':'');
  c.innerHTML='<span>🎒 <b>Touren</b> '+lv+' · <span class="m">'+txt+'</span></span><button class="btn" id="tmRtB" title="Route von A nach B berechnen">🧭</button><button class="btn" id="tmList" title="Liste &amp; Empfehlungen">☰</button><button class="btn" id="tmX" title="Tourengänger-Modus beenden">✕</button>';
  $('tmList').onclick=()=>tmBox(!TM.boxOn);$('tmRtB').onclick=()=>tmRtBox(!TMR.open);$('tmX').onclick=()=>setTour(false)}
 // ---- Filter & Fokus (Menü und Liste teilen sich die Einstellungen; gefilterte Touren verschwinden auch auf der Karte) ----
@@ -2455,7 +2478,7 @@ function tmProfile(t,r){const P=t.P;if(P.length<3)return '';let d=0;const X=[];f
  return '<svg viewBox="0 0 '+W+' '+Hh+'" width="100%" style="display:block;margin:6px 0 2px;background:rgba(255,255,255,.04);border-radius:6px">'+s+'<text x="3" y="11" fill="#9fb3c8" font-size="10">'+Math.round(t.zmax).toLocaleString(LOC)+' m</text><text x="3" y="'+(Hh-6)+'" fill="#9fb3c8" font-size="10">'+Math.round(t.zmin).toLocaleString(LOC)+' m</text><text x="'+(W-3)+'" y="'+(Hh-6)+'" fill="#9fb3c8" font-size="10" text-anchor="end">'+(d/1000).toFixed(1).replace('.',DEC)+' km</text></svg>'}
 function tmPopFill(){const rid=TM.sel,g=tmG(rid);if(!g||!TM.pop)return;const t=TM.ter.get(rid),r=TM.rate.get(rid);
  const nm='<h3 class="notr" style="margin:0 0 2px">'+esc(g.n||(g.t==='t'?'Skitour ohne Namen':'Skiroute ohne Namen'))+'</h3><div class="m" style="font-size:12px">'+(g.t==='c'?'Automatisch berechnet · '+(g.opt?'bis '+g.opt.s+'° · '+(g.opt.av==='strict'?'Lawinen so gering wie möglich':'abgewogen')+(g.opt.snow?' · Schnee ≥ '+g.opt.snow+' cm':''):''):(g.t==='t'?'Skitour':'Skiroute (ungesichert, Freeride)')+' · OpenStreetMap')+'</div>'+(g.t==='c'?TM_WARN:'');
- if(!t||!r){const fl=TM.fail.has(rid);TM.popEl.innerHTML=('<div class="pp">'+nm+(fl?'<div class="m" style="margin:8px 0">Die Bewertung hat nicht geklappt (Gelände- oder Auslaufdaten nicht erreichbar, oder die Tour ist sehr lang).</div><button class="btn" id="tmRetry" style="width:100%">↻ Nochmal versuchen</button>':'<div class="m" style="margin:8px 0">Gelände, Lagebericht und Auslauf werden ausgewertet …</div>')+'</div>');
+ if(!t||!r){const fl=(TM.fail.get(rid)||0)>=4;TM.popEl.innerHTML=('<div class="pp">'+nm+(fl?'<div class="m" style="margin:8px 0">Für diese Tour kommen die Geländedaten gerade nicht an (keine Verbindung?).</div><button class="btn" id="tmRetry" style="width:100%">↻ Neu laden</button>':'<div class="m" style="margin:8px 0">Gelände, Lagebericht und Auslauf werden ausgewertet …</div>')+'</div>');
   const rb=$('tmRetry');if(rb)rb.onclick=()=>{TM.fail.delete(rid);TM.ter.delete(rid);TM.q=TM.q.filter(x=>x!==rid);TM.q.unshift(rid);tmPopFill();tmRun(TM.gen)};return}
  const col=r.R>=0?TM_COL[r.R]:'#9fb3c8',w=r.worst,D=TM_DIFF[r.diff];
  let why='';if(w&&r.R>=0){const th=NEIG_CHK[w.L]||NEIG_CHK[3],act=w.a>=th[2]?'Verzicht':w.a>=th[1]?'besondere Vorsicht':w.a>=th[0]?'Vorsicht':'unkritisch';
