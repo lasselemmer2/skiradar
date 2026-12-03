@@ -197,3 +197,5 @@ Kletterstelle / Fels ¦ Climbing / rock ¦ Escalade / rocher ¦ Arrampicata / ro
 Gletscher ¦ Glacier ¦ Glacier ¦ Ghiacciaio
 Leiste einklappen (Tippen öffnet sie wieder) ¦ Collapse bar (tap to reopen) ¦ Réduire la barre (toucher pour rouvrir) ¦ Comprimi la barra (tocca per riaprire)
 Touren-Leiste aufklappen ¦ Expand tour bar ¦ Ouvrir la barre des randonnées ¦ Apri la barra delle gite
+⛄ Schneehöhe unten mindestens ¦ ⛄ Min. snow depth at the bottom ¦ ⛄ Neige en bas min. ¦ ⛄ Neve in basso min.
+unten ≥ ¦ bottom ≥ ¦ en bas ≥ ¦ in basso ≥
