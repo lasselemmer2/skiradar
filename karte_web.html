@@ -6649,7 +6649,7 @@ function planPreLoad(){if(PLAN_PRE_P)return PLAN_PRE_P;return PLAN_PRE_P=(async(
 // Treffer: Umriss enthält den Punkt (bei mehreren der kleinste), sonst nächster Umriss bis 1,5 km
 function planPreSeed(seed){if(!PLAN_PRE.length)return null;const kx=111320*Math.cos(seed[1]*Math.PI/180),ky=110540;let best=null,ba=1e18,near=null,nd=1500;
  for(const e of PLAN_PRE){if(seed[0]<e[3]-.03||seed[0]>e[5]+.03||seed[1]<e[4]-.02||seed[1]>e[6]+.02)continue;const H=[];for(let i=7;i<e.length;i+=2)H.push([e[i],e[i+1]]);if(H.length<3)continue;
-  const area=(e[5]-e[3])*(e[6]-e[4]);if(inPoly(seed[0],seed[1],H)){if(-area<ba){ba=-area;best=e}continue}
+  const area=(e[5]-e[3])*(e[6]-e[4]);if(inPoly(seed[0],seed[1],H)){const k=area<.0004?area+1:area;if(k<ba){ba=k;best=e}continue}   // kleinstes passendes Gebiet (große Umrisse reichen oft über Nachbargebiete), winzige Übungsgebiete nur notfalls
   for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],ax=(a[0]-seed[0])*kx,ay=(a[1]-seed[1])*ky,bx=(b[0]-seed[0])*kx,by=(b[1]-seed[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
    let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<nd){nd=d;near=e}}}
  return planPreCam(best||near)}
