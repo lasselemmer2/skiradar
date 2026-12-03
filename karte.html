@@ -4415,7 +4415,8 @@ function tmGearDraw(){tmGearClear();if(!TM.on||TM.sel==null)return;const g=tmG(T
   el.innerHTML=[...cl.it].sort((a,b)=>b[0]-a[0]).map(([c,o])=>'<span style="color:'+TM_GEAR[c].c+'">'+(c>=2&&c<=4?TM_GEAR[2].e+(c>2?TM_GEAR[c].e:''):TM_GEAR[c].e)+'</span>'+(c===1?'~'+o.nk:c===5?'':Math.max(10,Math.round(o.len/10)*10)+' m')).join(' ');
   TM.gearMk.push(new maplibregl.Marker({element:el,anchor:'left',offset:[10,0]}).setLngLat(cl.ll).addTo(map))}
  for(const q of G.kt)F.push({type:'Feature',properties:{k:'kt'},geometry:{type:'Point',coordinates:[q.lon,q.lat]}});
- map.getSource('tmgear').setData({type:'FeatureCollection',features:F})}
+ map.getSource('tmgear').setData({type:'FeatureCollection',features:F});
+ try{if(map.getLayer('tmrt-case'))map.moveLayer('tmg-sec','tmrt-case');for(const id of ['tmg-zz-case','tmg-zz','tmg-kt'])map.moveLayer(id)}catch(e){}}
 // Gletscher erst prüfen, wenn die Karte an der Tour fertig geladen ist
 function tmGlacierSoon(n=0){const rid=TM.sel;setTimeout(()=>{if(!TM.on||TM.sel!==rid){TM.glW=null;return}const g=tmG(rid),t=g&&TM.ter.get(rid);if(!t){TM.glW=null;return}   // (die laufenden Streifen lassen die Karte nie „idle“ werden → nachsehen statt warten)
  if(!map.isMoving()&&tmGlacier(g,t)){TM.glW=null;tmPopFill();tmGearDraw()}else if(n<25)tmGlacierSoon(n+1);else TM.glW=null},n?1500:2500)}
