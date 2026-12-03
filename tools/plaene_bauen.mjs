@@ -9,7 +9,9 @@ import path from 'node:path';
 
 const [, , page_, out, alt] = process.argv;   // alt: vorhandene plaene.json → nur fehlende Gebiete rechnen und ergänzen
 const OLD = alt && fs.existsSync(alt) ? JSON.parse(fs.readFileSync(alt, 'utf8')) : null;
-const OLDP = OLD && OLD.v === 2 ? OLD.plans : [];
+const OLDALL = OLD && OLD.v === 2 ? OLD.plans : [];
+const ERG = process.env.ERGAENZEN === '1';
+const OLDP = ERG ? OLDALL : [];
 console.log('vorhandene Pläne:', OLDP.length);
 const html = fs.readFileSync(page_);
 const srv = http.createServer((q, r) => { if (q.url.split('?')[0] === '/') { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(html) } else { r.writeHead(404); r.end() } }).listen(8765);
@@ -58,6 +60,15 @@ for (;;) {
   last = s.i;
 }
 const res = OLDP.concat(await pg.evaluate(() => window.__PP.out.map(e => [e.b, e.p, e.ex, e.bb[0][0], e.bb[0][1], e.bb[1][0], e.bb[1][1], ...e.h.flat()])));
+// voller Lauf: frühere Pläne behalten, deren Gebiet diesmal nicht vorkommt (z. B. per Hand nachgerechnete große Gebiete)
+if (!ERG && OLDALL.length) {
+  const inP = (x, y, H) => { let c = false; for (let i = 0, j = H.length - 1; i < H.length; j = i++) { const [xi, yi] = H[i], [xj, yj] = H[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
+  const hullOf = e => { const H = []; for (let i = 7; i < e.length; i += 2) H.push([e[i], e[i + 1]]); return H };
+  const fresh = res.slice();
+  for (const o of OLDALL) { const H = hullOf(o), cx = H.reduce((a, p) => a + p[0], 0) / H.length, cy = H.reduce((a, p) => a + p[1], 0) / H.length;
+    if (!fresh.some(e => cx > e[3] && cx < e[5] && cy > e[4] && cy < e[6] && inP(cx, cy, hullOf(e)))) res.push(o) }
+  console.log('aus altem Stand übernommen:', res.length - fresh.length);
+}
 const frs = await pg.evaluate(() => window.__PP.out.map(e => e.fr).sort((a, b) => a - b));
 console.log('Sichtbarkeit: Median', frs[frs.length >> 1], '10 %-Quantil', frs[Math.floor(frs.length * .1)]);
 if (res.length < 200) { console.error('Zu wenige Pläne (' + res.length + ') – nichts geschrieben'); process.exit(1) }

@@ -30,9 +30,9 @@ jobs:
         run: git fetch -q origin vorschau && git show FETCH_HEAD:karte_web.html > /tmp/karte_web.html && ls -la /tmp/karte_web.html
       - name: Pläne rechnen
         run: |
-          ALT=""
-          if [ "${{ inputs.ergaenzen }}" = "true" ]; then git fetch -q origin plaene-daten && git show FETCH_HEAD:plaene.json > /tmp/alt.json && ALT=/tmp/alt.json; fi
-          node tools/plaene_bauen.mjs /tmp/karte_web.html ausgabe/plaene.json $ALT
+          git fetch -q origin plaene-daten && git show FETCH_HEAD:plaene.json > /tmp/alt.json || true
+          [ "${{ inputs.ergaenzen }}" = "true" ] && export ERGAENZEN=1
+          node tools/plaene_bauen.mjs /tmp/karte_web.html ausgabe/plaene.json /tmp/alt.json
       - name: Als Datei-Zweig ablegen
         env:
           GH_TOKEN: ${{ github.token }}
