@@ -4200,9 +4200,10 @@ function setExpert(on,quiet){S.xp=!!on;S.pxOpen=undefined;
  if(!S.xp){if(S.model!=='mean'&&typeof setModel==='function'&&S.loaded)setModel('mean');if(S.sel.some(k=>!EZK.has(k))){S.sel=S.sel.filter(k=>EZK.has(k));if(!S.sel.length)S.sel=['fokus'];if(!quiet)modesUI()}}
  buildModes();
  if(map.getLayer&&map.getLayer('stx'))stxVis();if(!quiet&&popup&&popup.r)fillPopup(popup.r)}
-{let v=null;try{v=localStorage.getItem('asr_expert')}catch(e){}setExpert(v==='1',true)}
+// Beim Start immer im Einfach-Modus landen (Experte/Touren wählt man jedes Mal neu im Menü)
+setExpert(false,true);
 $('xpSeg').onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;const x=b.dataset.x;if(x==='2'){setExpert(true);setTour(true)}else{setTour(false);setExpert(x==='1')}};
-{let v=null;try{v=localStorage.getItem('asr_tm')}catch(e){}if(v==='1'){setExpert(true,true);setTour(true,true)}}
+
 // einmal fragen, wie viel man sehen möchte (danach oben im Menü umstellbar)
 function askMode(){try{if(localStorage.getItem('asr_expert')!=null||localStorage.getItem('asr_xpAsk'))return;localStorage.setItem('asr_xpAsk','1')}catch(e){return}
  modal('<h3>Wie viel möchtest du sehen?</h3><p><b>Einfach</b> – das Wichtigste auf einen Blick: Neuschnee, Schneehöhe, Wetter und eine Empfehlung aus allen Wettermodellen.</p><p><b>🔬 Experte</b> – zusätzlich 17 Wettermodelle einzeln, Messstationen auf der Karte, Nullgradgrenze, Böen, Wolkenbasis und alle Details aufgeklappt.</p><p><b>🎒 Touren</b> – für Skitourengeher: keine Skigebiete, nur Skitouren mit Lawinenrisiko, Steilheit, Auslauf, Schwierigkeit und Schnee.</p><p class="m" style="font-size:12.5px">Lässt sich jederzeit oben im Menü umstellen.</p>',
