@@ -1,0 +1,47 @@
+# Taktgeber: GitHub lässt Zeitpläne (cron) oft ausfallen. Dieser kleine Job wird alle 10 Minuten geweckt,
+# prüft je Daten-Job, wann er zuletzt gelaufen ist, und startet ihn nach, wenn er überfällig ist.
+# Fällt ein Weckruf aus, holt der nächste das nach. Die eigenen Zeitpläne der Jobs bleiben zusätzlich bestehen.
+name: Taktgeber (überfällige Jobs nachstarten)
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch: {}
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: taktgeber
+  cancel-in-progress: false
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Überfällige Jobs starten
+        run: |
+          H=$(date -u +%H); H=$((10#$H)); NOW=$(date -u +%s)
+          # Datei  höchstes Alter in Minuten (tagsüber 05–19 UTC / nachts)
+          while read -r WF DAY NIGHT; do
+            [ -z "$WF" ] && continue
+            MAX=$DAY; if [ $H -lt 5 ] || [ $H -gt 19 ]; then MAX=$NIGHT; fi
+            J=$(gh api "repos/$REPO/actions/workflows/$WF/runs?per_page=5" --jq '[.workflow_runs[] | {s:.status, t:.created_at}]' 2>/dev/null || echo '[]')
+            BUSY=$(echo "$J" | jq '[.[] | select(.s=="queued" or .s=="in_progress" or .s=="waiting" or .s=="pending")] | length')
+            LAST=$(echo "$J" | jq -r '.[0].t // empty')
+            AGE=99999; [ -n "$LAST" ] && AGE=$(( (NOW - $(date -u -d "$LAST" +%s)) / 60 ))
+            if [ "$BUSY" -gt 0 ]; then echo "$WF läuft gerade"; continue; fi
+            if [ $AGE -ge $MAX ]; then echo "$WF: $AGE min alt (max $MAX) → starte"; gh workflow run "$WF" -R "$REPO" || echo "  konnte $WF nicht starten"
+            else echo "$WF: $AGE min alt – ok"; fi
+          done <<'LIST'
+          lawinen.yml 35 240
+          stationen.yml 40 90
+          schneefeld.yml 75 120
+          lawinen-training.yml 75 120
+          schnee-test.yml 150 240
+          wetter.yml 420 420
+          ensemble.yml 780 780
+          pisten.yml 10500 10500
+          huetten.yml 10500 10500
+          LIST
