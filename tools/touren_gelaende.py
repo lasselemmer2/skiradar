@@ -7,7 +7,10 @@ erzeugt (alle ~20 m entlang der Geometrie aus der Pistendatei), und je Punkt ges
 Dazu Geländefallen (≤ 40 m vom Weg). Gleiche Formeln wie in der App (tmTerrain), nur eben einmal für alle Touren.
 Die App rechnet dann nur noch den täglich wechselnden Teil (Lagebericht, Schnee) – sofort, ohne Downloads.
 
-Aufruf: touren_gelaende.py PISTEN.json.gz AUSLAUF.pmtiles FALLEN_DIR AUSGABE.json.gz
+Gletscher: optional OSM natural=glacier (Overpass-JSON mit Geometrie) → je Punkt ein Bit „auf Gletscher“ (Bit 5 im letzten Byte),
+damit die App Skihochtouren (Seil, Gurt, Spaltenbergung) erkennt – unabhängig von der Steilheit.
+
+Aufruf: touren_gelaende.py PISTEN.json.gz AUSLAUF.pmtiles FALLEN_DIR AUSGABE.json.gz [GLETSCHER.json]
 """
 import base64, concurrent.futures as cf, gzip, io, json, math, os, struct, sys, threading, time, urllib.error, urllib.request
 import numpy as np
@@ -103,9 +106,51 @@ def ro_at(lon, lat):
             if c > m: m = c
     return m
 
+# ---------------------------------------------------------------- Gletscher (OSM natural=glacier)
+def load_glaciers(path):
+    try:
+        import shapely
+        from shapely.geometry import Polygon, LineString
+        from shapely.ops import polygonize, unary_union
+        js = json.load(open(path))
+    except Exception as e:
+        print('Gletscher: nicht geladen', e, flush=True); return None
+    polys = []
+    for el_ in js.get('elements', []):
+        try:
+            if el_['type'] == 'way' and el_.get('geometry'):
+                c = [(p['lon'], p['lat']) for p in el_['geometry']]
+                if len(c) >= 4 and c[0] == c[-1]: polys.append(Polygon(c).buffer(0))
+            elif el_['type'] == 'relation':
+                outer, inner = [], []
+                for m in el_.get('members', []):
+                    if m.get('type') != 'way' or not m.get('geometry'): continue
+                    ln = LineString([(p['lon'], p['lat']) for p in m['geometry']])
+                    (inner if m.get('role') == 'inner' else outer).append(ln)
+                if not outer: continue
+                g = unary_union(list(polygonize(outer)))
+                if inner: g = g.difference(unary_union(list(polygonize(inner))))
+                if not g.is_empty: polys.append(g.buffer(0))
+        except Exception as e:
+            print('Gletscher: Form übersprungen', el_.get('id'), e, flush=True)
+    polys = [g for g in polys if g is not None and not g.is_empty]
+    print('Gletscherflächen', len(polys), flush=True)
+    if not polys: return None
+    return shapely.STRtree(polys), polys
+
+def on_glacier(G, P):
+    import shapely
+    tree, polys = G
+    pts = shapely.points([(lon, lat) for lon, lat in P])
+    hit = np.zeros(len(P), dtype=bool)
+    idx = tree.query(pts, predicate='intersects')
+    if idx.size: hit[idx[0]] = True
+    return hit
+
 # ---------------------------------------------------------------- Ablauf
 def main():
     pis, aus, fdir, out = sys.argv[1:5]
+    GL = load_glaciers(sys.argv[5]) if len(sys.argv) > 5 else None
     B = json.load(gzip.open(pis))
     W = {}; RAW = {}
     for k, els in B['blocks'].items():
@@ -157,8 +202,9 @@ def main():
         return FA[k]
     res = {}; nt = 0
     for wid, P in S.items():
+        gl = on_glacier(GL, P) if GL else None
         buf = bytearray(); lo0 = min(p[0] for p in P); lo1 = max(p[0] for p in P); la0 = min(p[1] for p in P); la1 = max(p[1] for p in P)
-        for lon, lat in P:
+        for pi_, (lon, lat) in enumerate(P):
             z = el(lon, lat); s0 = slope(lon, lat); a0 = s0[0] if s0 else 0; best = s0 or (0, 0)
             dl = 1 / (111320 * math.cos(lat * math.pi / 180)); dp = 1 / 110540
             for ex_, ny in RING:
@@ -166,7 +212,7 @@ def main():
                 if s and s[0] > best[0]: best = s
             k8 = jround(best[1] / 45) % 8
             zi = int(round(z)) if math.isfinite(z) else -32768
-            buf += struct.pack('<hBBB', max(-32768, min(32767, zi)), min(255, int(round(a0 * 2))), min(255, int(round(best[0] * 2))), k8 | (ro_at(lon, lat) << 3))
+            buf += struct.pack('<hBBB', max(-32768, min(32767, zi)), min(255, int(round(a0 * 2))), min(255, int(round(best[0] * 2))), k8 | (ro_at(lon, lat) << 3) | (32 if gl is not None and gl[pi_] else 0))
         tr = []
         ks = {tuple(math.floor(v) for v in xy(lon, lat, 10)) for lon, lat in P}
         for (x10, y10) in ks:
@@ -176,7 +222,7 @@ def main():
         nt += len(tr)
         d, nm, kind = RAW[wid]
         res[str(wid)] = [len(P), base64.b64encode(bytes(buf)).decode(), tr or 0, d, nm, kind]   # d = Geometrie wie in der Pistendatei (×1e5, Differenzen)
-    o = {'v': 2, 't': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'pisten': B.get('date'), 'w': res}
+    o = {'v': 3, 'gl': 1 if GL else 0, 't': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'pisten': B.get('date'), 'w': res}
     with gzip.open(out, 'wt', encoding='utf-8') as f: json.dump(o, f, separators=(',', ':'))
     print('fertig', len(res), 'Wege,', nt, 'Fallen,', os.path.getsize(out) // 1024, 'kB', flush=True)
 

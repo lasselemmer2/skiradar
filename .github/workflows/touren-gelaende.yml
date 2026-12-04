@@ -20,16 +20,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge
-        run: pip install -q numpy pillow pmtiles
+        run: pip install -q numpy pillow pmtiles shapely
       - name: Daten holen
         run: |
           mkdir -p /tmp/d && cd /tmp/d
           curl -fsSL -o pisten.json.gz https://github.com/${{ github.repository }}/releases/latest/download/alpen-pisten.json.gz
           gh release download auslauf -R ${{ github.repository }} -p alpen.pmtiles -O alpen.pmtiles
           git clone -q --depth 1 -b auslauf-daten https://github.com/${{ github.repository }}.git fallen-zweig
+          # Gletscherflächen der Alpen (OSM natural=glacier) – zwei Overpass-Server, sonst ohne Gletscher weiter
+          Q='[out:json][timeout:900];(way["natural"="glacier"](43.6,4.9,48.5,17.2);relation["natural"="glacier"](43.6,4.9,48.5,17.2););out geom;'
+          for U in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+            curl -fsS --max-time 1200 -A 'MetaSnow-Touren/1.0' --data-urlencode "data=$Q" "$U" -o gletscher.json && python3 -c "import json;print('Gletscher-Elemente',len(json.load(open('gletscher.json'))['elements']))" && break
+            rm -f gletscher.json; sleep 30
+          done
           ls -la; ls fallen-zweig/fallen | wc -l
       - name: Rechnen
-        run: python3 tools/touren_gelaende.py /tmp/d/pisten.json.gz /tmp/d/alpen.pmtiles /tmp/d/fallen-zweig/fallen /tmp/gelaende.json.gz
+        run: python3 tools/touren_gelaende.py /tmp/d/pisten.json.gz /tmp/d/alpen.pmtiles /tmp/d/fallen-zweig/fallen /tmp/gelaende.json.gz /tmp/d/gletscher.json
       - name: Auf Zweig touren-daten
         run: |
           mkdir -p /tmp/o && cd /tmp/o && cp /tmp/gelaende.json.gz .
