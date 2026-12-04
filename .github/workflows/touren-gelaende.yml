@@ -37,10 +37,10 @@ jobs:
           [ -s gletscher.json ] && python3 -c "import json;print('Gletscher-Elemente',len(json.load(open('gletscher.json'))['elements']))" || echo 'ohne Gletscher'
           ls -la; ls fallen-zweig/fallen | wc -l
       - name: Rechnen
-        run: python3 tools/touren_gelaende.py /tmp/d/pisten.json.gz /tmp/d/alpen.pmtiles /tmp/d/fallen-zweig/fallen /tmp/gelaende.json.gz /tmp/d/gletscher.json
+        run: python3 tools/touren_gelaende.py /tmp/d/pisten.json.gz /tmp/d/alpen.pmtiles /tmp/d/fallen-zweig/fallen /tmp/gelaende.json.gz /tmp/d/gletscher.json /tmp/gletscher-app.json.gz
       - name: Auf Zweig touren-daten
         run: |
-          mkdir -p /tmp/o && cd /tmp/o && cp /tmp/gelaende.json.gz .
+          mkdir -p /tmp/o && cd /tmp/o && cp /tmp/gelaende.json.gz . && (cp /tmp/gletscher-app.json.gz . || true)
           git init -q -b touren-daten && git add -A
           git -c user.name="MetaSnow-Bot" -c user.email="actions@users.noreply.github.com" commit -qm "Touren-Gelände $(date -u +%F)"
           git push -f -q https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git touren-daten

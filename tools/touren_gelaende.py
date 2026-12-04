@@ -138,6 +138,24 @@ def load_glaciers(path):
     if not polys: return None
     return shapely.STRtree(polys), polys
 
+def save_glaciers(G, path):
+    """Kompakte Gletscherflächen für die App: vereinfacht (~15 m), Ringe als Differenzen in 1e-4°."""
+    tree, polys = G
+    out = []
+    def enc(ring):
+        c = list(ring.coords); r = []; px = py = 0
+        for x, y in c:
+            xi, yi = int(round(x * 1e4)), int(round(y * 1e4)); r += [xi - px, yi - py]; px, py = xi, yi
+        return r
+    for g in polys:
+        try: g = g.simplify(0.00015, preserve_topology=True)
+        except Exception: pass
+        for pg in (list(g.geoms) if hasattr(g, 'geoms') else [g]):
+            if pg.is_empty or pg.geom_type != 'Polygon' or pg.area < 2e-7: continue
+            out.append([enc(pg.exterior)] + [enc(h) for h in pg.interiors])
+    with gzip.open(path, 'wt', encoding='utf-8') as f: json.dump({'v': 1, 'g': out}, f, separators=(',', ':'))
+    print('Gletscher für die App:', len(out), 'Flächen,', os.path.getsize(path) // 1024, 'kB', flush=True)
+
 def on_glacier(G, P):
     import shapely
     tree, polys = G
@@ -151,6 +169,7 @@ def on_glacier(G, P):
 def main():
     pis, aus, fdir, out = sys.argv[1:5]
     GL = load_glaciers(sys.argv[5]) if len(sys.argv) > 5 else None
+    if GL and len(sys.argv) > 6: save_glaciers(GL, sys.argv[6])
     B = json.load(gzip.open(pis))
     W = {}; RAW = {}
     for k, els in B['blocks'].items():
