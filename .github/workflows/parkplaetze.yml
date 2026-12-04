@@ -1,0 +1,37 @@
+# Alle Parkplätze der Alpen aus OpenStreetMap (Geofabrik-Auszug, osmium) als Kacheln auf den Zweig parkplatz-daten.
+# Die App lädt nur die Kacheln im Kartenausschnitt (gratis / kostenpflichtig / Preis, wenn eingetragen).
+name: Parkplätze bauen
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 3 * * 1'
+
+permissions:
+  contents: write
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Daten holen und filtern
+        run: |
+          mkdir -p /tmp/d && cd /tmp/d
+          curl -fsSL -A 'MetaSnow-Parkplaetze/1.0' -o alps.pbf https://download.geofabrik.de/europe/alps-latest.osm.pbf
+          osmium tags-filter alps.pbf nwr/amenity=parking -o park.pbf --overwrite
+          rm -f alps.pbf
+          osmium export park.pbf -f geojsonseq -o park.geojsonseq --overwrite --geometry-types=point,polygon
+          ls -la
+      - name: Kacheln bauen
+        run: python3 tools/parkplaetze_bauen.py /tmp/d/park.geojsonseq /tmp/o/p
+      - name: Auf Zweig parkplatz-daten
+        run: |
+          cd /tmp/o
+          git init -q -b parkplatz-daten && git add -A
+          git -c user.name="MetaSnow-Bot" -c user.email="actions@users.noreply.github.com" commit -qm "Parkplätze $(date -u +%F)"
+          git push -f -q https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git parkplatz-daten
