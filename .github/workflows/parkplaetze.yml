@@ -24,11 +24,13 @@ jobs:
           mkdir -p /tmp/d && cd /tmp/d
           curl -fsSL -A 'MetaSnow-Parkplaetze/1.0' -o alps.pbf https://download.geofabrik.de/europe/alps-latest.osm.pbf
           osmium tags-filter alps.pbf nwr/amenity=parking -o park.pbf --overwrite
+          osmium tags-filter alps.pbf w/motor_vehicle:conditional w/access:conditional w/vehicle:conditional w/motorcar:conditional w/winter_service w/snowplowing w/seasonal -o winter.pbf --overwrite
           rm -f alps.pbf
           osmium export park.pbf -f geojsonseq -o park.geojsonseq --overwrite --geometry-types=point,polygon
+          osmium export winter.pbf -f geojsonseq -o winter.geojsonseq --overwrite --geometry-types=linestring
           ls -la
       - name: Kacheln bauen
-        run: python3 tools/parkplaetze_bauen.py /tmp/d/park.geojsonseq /tmp/o/p
+        run: python3 tools/parkplaetze_bauen.py /tmp/d/park.geojsonseq /tmp/o/p /tmp/d/winter.geojsonseq
       - name: Auf Zweig parkplatz-daten
         run: |
           cd /tmp/o
