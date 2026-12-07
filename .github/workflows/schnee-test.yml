@@ -22,23 +22,29 @@ jobs:
       - uses: actions/checkout@v4
       - name: Datenzweig holen
         run: |
-          git fetch origin schnee-test && git worktree add daten origin/schnee-test || (mkdir -p daten && cd daten && git init -q -b schnee-test)
+          # Eigener Ordnername: „daten/“ gibt es im Hauptzweig. Leeres Repo nur, wenn der Zweig wirklich fehlt –
+          # sonst würde der Push am Ende abgelehnt und der Cache ginge bei jedem Lauf verloren.
+          if git fetch origin schnee-test; then
+            git worktree add testdaten origin/schnee-test
+          else
+            mkdir -p testdaten && cd testdaten && git init -q -b schnee-test
+          fi
       - name: Fertig?
         id: f
         run: |
-          if [ -f daten/stand.json ] && python3 -c "import json,sys;sys.exit(0 if json.load(open('daten/stand.json'))['berichte_offen']==0 else 1)" && [ "${{ github.event_name }}" = "schedule" ]; then echo "fertig=1" >> $GITHUB_OUTPUT; fi
+          if [ -f testdaten/stand.json ] && python3 -c "import json,sys;sys.exit(0 if json.load(open('testdaten/stand.json'))['berichte_offen']==0 else 1)" && [ "${{ github.event_name }}" = "schedule" ]; then echo "fertig=1" >> $GITHUB_OUTPUT; fi
       - name: Bibliotheken
         if: steps.f.outputs.fertig != '1'
         run: pip install -q pmtiles mapbox-vector-tile
       - name: Testen
         if: steps.f.outputs.fertig != '1'
-        run: python3 tools/schnee_test/test.py daten "${{ inputs.tage || '140' }}"
+        run: python3 tools/schnee_test/test.py testdaten "${{ inputs.tage || '140' }}"
       - name: Speichern
         if: steps.f.outputs.fertig != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd daten
+          cd testdaten
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Schnee-Test $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
