@@ -1,13 +1,13 @@
 # Rückblick-Test Schneequalität
 
-Stand 2026-12-08 · 138688 Modellwerte, davon 83056 mit Lagebericht
+Stand 2026-12-08 · 138688 Modellwerte, davon 89456 mit Lagebericht
 
 | Vergleich | Fälle | Bericht ja | Trefferquote | Fehlalarme | Modell ja wenn Bericht ja | … wenn Bericht nein | HSS |
 |---|---|---|---|---|---|---|---|
-| nass_mittags | 41528 | 6414 | 0.70 | 0.64 | 0.70 | 0.23 | 0.34 |
-| nass_mittags_S | 10382 | 1802 | 0.77 | 0.65 | 0.77 | 0.30 | 0.32 |
-| neuschnee_morgens | 41528 | 2495 | 0.89 | 0.82 | 0.89 | 0.26 | 0.22 |
-| trieb_morgens | 41528 | 11774 | 0.03 | 0.43 | 0.03 | 0.01 | 0.03 |
+| nass_mittags | 44728 | 7130 | 0.72 | 0.64 | 0.72 | 0.24 | 0.34 |
+| nass_mittags_S | 11182 | 1990 | 0.79 | 0.65 | 0.79 | 0.32 | 0.31 |
+| neuschnee_morgens | 44728 | 2503 | 0.89 | 0.82 | 0.89 | 0.24 | 0.23 |
+| trieb_morgens | 44728 | 11988 | 0.03 | 0.43 | 0.03 | 0.01 | 0.03 |
 
 ## Häufigste Zustände je Monat
 
