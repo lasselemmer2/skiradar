@@ -114,12 +114,11 @@ def main(src, ziel, alt=None):
         for oi, (o, x) in enumerate(zip(ch, lst)):
             h = x.get('hourly') or {}
             t = h.get('time') or []
-            # Sonnenstunden je Tag (Median der Modelle) – für „Sonne & guter Schnee“ im Widget
-            sh = [None] * len(tage)
+            # Sonnenstunden je Tag – für „Sonne & guter Schnee“ im Widget (Mehrheitsregel unten, wie App/Karte)
+            sun_m = {}
             if oi < len(slst):
                 hs_ = slst[oi].get('hourly') or {}
                 ts_ = hs_.get('time') or []
-                per = {d: [] for d in tage}
                 for m in MODELS:
                     a = hs_.get('sunshine_duration_' + m)
                     if not a or all(v is None for v in a):
@@ -133,9 +132,9 @@ def main(src, ziel, alt=None):
                             nn[d] += 1
                     for d in tage:
                         if nn[d] >= 18:
-                            per[d].append(sm[d])
-                sh = [round(med(per[d]), 1) if per[d] else None for d in tage]
+                            sun_m.setdefault(m, {})[d] = sm[d]
             days = {d: [] for d in tage}
+            snow_m = {}
             for m in MODELS:
                 pr, tp = h.get('precipitation_' + m), h.get('temperature_2m_' + m)
                 if not pr or not tp or all(p is None for p in pr):
@@ -151,6 +150,16 @@ def main(src, ziel, alt=None):
                 for d in tage:
                     if n[d] >= 18 or (d == tage[0] and n[d] > 0):
                         days[d].append(s[d])
+                        snow_m.setdefault(m, {})[d] = s[d]
+            # Mehrheitsentscheid: schneit es laut mind. der Hälfte der Modelle (>= 1 cm), zählen nur deren Sonnenstunden
+            # (ein trockenes Modell macht den Schneetag nicht sonnig), sonst Median aller Modelle
+            sh = []
+            for d in tage:
+                al = [sun_m[m][d] for m in sun_m if d in sun_m[m]]
+                both = [m for m in sun_m if d in sun_m[m] and d in snow_m.get(m, {})]
+                wet = [sun_m[m][d] for m in both if snow_m[m][d] >= 1]
+                v = med(wet) if len(al) >= 3 and len(both) >= 2 and 2 * len(wet) >= len(both) and wet else med(al)
+                sh.append(round(v, 1) if v is not None else None)
             hs = []
             nowi = min(range(len(t)), key=lambda k: abs(t[k] - dt.datetime.now().timestamp())) if t else None
             for m in ('icon_seamless', 'meteofrance_seamless'):
