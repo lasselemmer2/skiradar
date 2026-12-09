@@ -1,47 +1,47 @@
 {
  "nass_mittags": {
-  "n": 48776,
-  "bericht_ja": 7154,
-  "modell_ja": 14646,
-  "treffer": 5123,
-  "POD": 0.7161028795079676,
-  "FAR": 0.6502116618872047,
-  "P_modell_ja_wenn_bericht_ja": 0.7161028795079676,
-  "P_modell_ja_wenn_bericht_nein": 0.2287972706741627,
-  "HSS": 0.33991204235515654
+  "n": 53880,
+  "bericht_ja": 7802,
+  "modell_ja": 16405,
+  "treffer": 5648,
+  "POD": 0.7239169443732376,
+  "FAR": 0.6557147211216092,
+  "P_modell_ja_wenn_bericht_ja": 0.7239169443732376,
+  "P_modell_ja_wenn_bericht_nein": 0.2334519727418725,
+  "HSS": 0.3364002468249374
  },
  "nass_mittags_S": {
-  "n": 12194,
-  "bericht_ja": 1996,
-  "modell_ja": 4697,
-  "treffer": 1569,
-  "POD": 0.7860721442885772,
-  "FAR": 0.6659569938258463,
-  "P_modell_ja_wenn_bericht_ja": 0.7860721442885772,
-  "P_modell_ja_wenn_bericht_nein": 0.3067268091782703,
-  "HSS": 0.31042158329745956
+  "n": 13470,
+  "bericht_ja": 2212,
+  "modell_ja": 5265,
+  "treffer": 1759,
+  "POD": 0.7952079566003617,
+  "FAR": 0.6659069325735992,
+  "P_modell_ja_wenn_bericht_ja": 0.7952079566003617,
+  "P_modell_ja_wenn_bericht_nein": 0.31142298809735297,
+  "HSS": 0.3112144053633793
  },
  "neuschnee_morgens": {
-  "n": 48776,
-  "bericht_ja": 2552,
-  "modell_ja": 13341,
-  "treffer": 2283,
-  "POD": 0.8945924764890282,
-  "FAR": 0.8288733977962671,
-  "P_modell_ja_wenn_bericht_ja": 0.8945924764890282,
-  "P_modell_ja_wenn_bericht_nein": 0.2392263759086189,
-  "HSS": 0.21866464026935398
+  "n": 53880,
+  "bericht_ja": 3204,
+  "modell_ja": 14841,
+  "treffer": 2869,
+  "POD": 0.8954431960049938,
+  "FAR": 0.8066841857017721,
+  "P_modell_ja_wenn_bericht_ja": 0.8954431960049938,
+  "P_modell_ja_wenn_bericht_nein": 0.23624595469255663,
+  "HSS": 0.24403924562877824
  },
  "trieb_morgens": {
-  "n": 48776,
-  "bericht_ja": 12769,
-  "modell_ja": 692,
-  "treffer": 384,
-  "POD": 0.030072832641553762,
-  "FAR": 0.44508670520231214,
-  "P_modell_ja_wenn_bericht_ja": 0.030072832641553762,
-  "P_modell_ja_wenn_bericht_nein": 0.008553892298719694,
-  "HSS": 0.030971399907941906
+  "n": 53880,
+  "bericht_ja": 13612,
+  "modell_ja": 756,
+  "treffer": 406,
+  "POD": 0.029826623567440494,
+  "FAR": 0.46296296296296297,
+  "P_modell_ja_wenn_bericht_ja": 0.029826623567440494,
+  "P_modell_ja_wenn_bericht_nein": 0.00869176517333863,
+  "HSS": 0.03074608030344288
  },
  "labels_je_monat": {
   "01 9h": {
@@ -247,5 +247,5 @@
   "12 13h W": 66
  },
  "zeilen": 138688,
- "mit_bericht": 97552
+ "mit_bericht": 107760
 }
