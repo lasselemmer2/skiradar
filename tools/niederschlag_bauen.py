@@ -86,8 +86,8 @@ class Gitter:
             if not os.path.exists(lok):
                 subprocess.check_call(['curl', '-sf', '--retry', '3', '-o', lok, HTTP + 'data/' + dom + '/static/coordinates.om'])
             r = omfiles.OmFileReader(lok)
-            lat = r.get_child_by_name('lat')[...].astype(np.float64)
-            lon = r.get_child_by_name('lon')[...].astype(np.float64)
+            lat = np.ravel(r.get_child_by_name('lat')[...]).astype(np.float64)
+            lon = np.ravel(r.get_child_by_name('lon')[...]).astype(np.float64)
             sel = np.where((lat > LAT0 - .5) & (lat < LAT1 + .5) & (lon > LON0 - .5) & (lon < LON1 + .5))[0]
             gx, gy = np.meshgrid(GLON, GLAT)
             cl = math.cos(math.radians(46))
