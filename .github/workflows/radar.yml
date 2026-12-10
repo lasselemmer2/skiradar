@@ -1,0 +1,33 @@
+# Niederschlagsradar (EUMETNET OPERA, CC BY 4.0): die letzten 2 Stunden alle 10 Minuten für die Alpen.
+# Ergebnis im Zweig „radar-daten“ (radar.json + r.png), die App lädt nur diese beiden Dateien.
+name: Radar
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: radar
+  cancel-in-progress: true
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow rasterio
+      - run: python3 -u tools/radar_bauen.py ausgabe
+      - name: Als Datei-Zweig ablegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ausgabe
+          git init -q -b radar-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Radar $(date -u +'%Y-%m-%d %H:%M UTC')"
+          for i in 1 2 3; do git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" radar-daten && break; sleep 5; done
