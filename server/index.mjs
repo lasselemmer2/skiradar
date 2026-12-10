@@ -569,6 +569,52 @@ route('GET', '/v1/live', async (req, u) => {
   return out;
 });
 
+// ---------- Treffen in der Mitte: „Lasse will sich mit dir treffen – an der Gampen-Hütte“ ----------
+// Vorschlag an einen Freund (Punkt + Name + geschätzte Minuten beider), Push an ihn; er nimmt an oder lehnt ab → Push zurück.
+// Offene Treffen gelten 3 h. Beide sehen sich nur, wenn sie ihren Standort teilen (wie sonst auch).
+db.exec(`CREATE TABLE IF NOT EXISTS meets(id TEXT PRIMARY KEY, a TEXT REFERENCES users(id) ON DELETE CASCADE, b TEXT REFERENCES users(id) ON DELETE CASCADE,
+  t INTEGER, lat REAL, lon REAL, name TEXT, ta INTEGER, tb INTEGER, st TEXT DEFAULT 'ask', rt INTEGER)`);
+Object.assign(PT, {
+  meet: { de: '🤝 {n} will sich mit dir treffen: {d} – für dich ca. {m} min. Antippen zum Ansehen', en: '🤝 {n} wants to meet you: {d} – about {m} min for you. Tap to view', fr: '🤝 {n} veut te retrouver : {d} – env. {m} min pour toi. Touche pour voir', it: '🤝 {n} vuole incontrarti: {d} – circa {m} min per te. Tocca per vedere' },
+  meetOk: { de: '✅ {n} kommt zum Treffpunkt {d}', en: '✅ {n} is on the way to {d}', fr: '✅ {n} arrive au point de rendez-vous {d}', it: '✅ {n} sta arrivando a {d}' },
+  meetNo: { de: '{n} schafft es gerade nicht zum Treffpunkt {d}', en: '{n} can’t make it to {d} right now', fr: '{n} ne peut pas venir à {d} pour l’instant', it: '{n} non riesce ad arrivare a {d} ora' },
+});
+async function pushMeet(uid, kind, vars, link) {
+  if (!pushOn()) return;
+  for (const d of q('SELECT * FROM devices WHERE user_id=?').all(uid)) {
+    const body = (PT[kind][d.lang] || PT[kind].de).replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
+    apnsSend(d, { aps: { alert: { body }, sound: 'default', 'thread-id': 'meet' }, link }).catch(() => {});
+  }
+}
+const meetOut = (x, uid) => { const other = q('SELECT * FROM users WHERE id=?').get(x.a === uid ? x.b : x.a);
+  return { id: x.id, mine: x.a === uid, other: other ? { id: other.id, name: other.name, emoji: other.emoji, avatar: av(other) } : null, t: x.t, lat: x.lat, lon: x.lon, name: x.name, ta: x.ta, tb: x.tb, st: x.st, rt: x.rt }; };
+route('POST', '/v1/meet', async (req, u) => {
+  const b = await body(req, 20e3), to = clean(b.to, 40);
+  if (!isFriend(u.id, to)) throw Object.assign(new Error('kein Freund'), { code: 403 });
+  const lat = num(b.lat, -90, 90), lon = num(b.lon, -180, 180); if (lat == null || lon == null) throw Object.assign(new Error('Treffpunkt'), { code: 400 });
+  if (q('SELECT COUNT(*) n FROM meets WHERE a=? AND t>?').get(u.id, now() - 3600e3).n > 20) throw Object.assign(new Error('zu viele Treffen'), { code: 429 });
+  q("UPDATE meets SET st='off' WHERE a=? AND b=? AND st IN ('ask','ok')").run(u.id, to);   // altes Treffen mit derselben Person ersetzen
+  const id = rid(9), name = clean(b.name, 60), ta = Math.round(num(b.ta, 0, 6 * 3600) || 0), tb = Math.round(num(b.tb, 0, 6 * 3600) || 0);
+  q('INSERT INTO meets(id,a,b,t,lat,lon,name,ta,tb,st) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id, u.id, to, now(), lat, lon, name, ta, tb, 'ask');
+  pushMeet(to, 'meet', { n: u.name, d: name || '📍', m: Math.max(1, Math.round(tb / 60)) }, 'meet:' + id).catch(() => {});
+  return meetOut(q('SELECT * FROM meets WHERE id=?').get(id), u.id);
+});
+route('GET', '/v1/meet', async (req, u) => q("SELECT * FROM meets WHERE (a=? OR b=?) AND t>? AND st!='off' ORDER BY t DESC LIMIT 10").all(u.id, u.id, now() - 3 * 3600e3).map(x => meetOut(x, u.id)));
+route('GET', '/v1/meet/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  const x = q('SELECT * FROM meets WHERE id=? AND (a=? OR b=?)').get(m[1], u.id, u.id);
+  if (!x) throw Object.assign(new Error('Treffen nicht gefunden'), { code: 404 });
+  return meetOut(x, u.id);
+});
+route('POST', '/v1/meet/([A-Za-z0-9_-]+)', async (req, u, m) => {
+  const x = q('SELECT * FROM meets WHERE id=? AND (a=? OR b=?)').get(m[1], u.id, u.id);
+  if (!x) throw Object.assign(new Error('Treffen nicht gefunden'), { code: 404 });
+  const b = await body(req, 5e3), st = b.st === 'ok' ? 'ok' : b.st === 'no' ? 'no' : 'off';
+  if (x.b !== u.id && st !== 'off') throw Object.assign(new Error('nur der Eingeladene'), { code: 403 });
+  q('UPDATE meets SET st=?, rt=? WHERE id=?').run(st, now(), x.id);
+  if (st === 'ok' || st === 'no') pushMeet(x.a, st === 'ok' ? 'meetOk' : 'meetNo', { n: u.name, d: x.name || '📍' }, 'meet:' + x.id).catch(() => {});
+  return meetOut(q('SELECT * FROM meets WHERE id=?').get(x.id), u.id);
+});
+
 // Skitage: Statistik + Spur; „shared“ = für Freunde sichtbar (bei „after“ erst nach Tagesende hochgeladen)
 route('PUT', '/v1/days/(\\d{4}-\\d{2}-\\d{2})', async (req, u, m) => {
   const b = await body(req, 900e3);
@@ -752,6 +798,7 @@ srv.listen(PORT, '0.0.0.0', () => console.log('MetaSnow-Freunde läuft auf Port'
 setInterval(() => {
   q('DELETE FROM live WHERE t<?').run(now() - 24 * 3600e3);
   q('DELETE FROM dests WHERE t<?').run(now() - 12 * 3600e3);
+  q('DELETE FROM meets WHERE t<?').run(now() - 24 * 3600e3);
   q('DELETE FROM invites WHERE expires<?').run(now());
   q('DELETE FROM sessions WHERE seen<?').run(now() - 180 * 864e5);
   q("UPDATE users SET share_mode='off' WHERE share_mode='today' AND share_until<?").run(now());

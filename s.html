@@ -35,6 +35,8 @@ else{const u='metasnow://share?d='+d;$('open').href=u;
  (async()=>{try{let s=d.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
   const u8=d[0]==='z'?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):b;const o=JSON.parse(new TextDecoder().decode(u8));
   const day=o.t?new Date(o.t).toLocaleDateString(navigator.language||'de',{weekday:'short',day:'numeric',month:'numeric'}):'';
+  if(o.k==='pt'){const P={de:['📍','Öffne den Ort in MetaSnow – mit Route dorthin über Pisten und Lifte, Navigation und Wetter.'],en:['📍','Open the place in MetaSnow – with a route via slopes and lifts, navigation and weather.'],fr:['📍','Ouvre le lieu dans MetaSnow – avec itinéraire par pistes et remontées, navigation et météo.'],it:['📍','Apri il luogo in MetaSnow – con percorso su piste e impianti, navigazione e meteo.']}[L]||['📍','Öffne den Ort in MetaSnow – mit Route dorthin über Pisten und Lifte, Navigation und Wetter.'];
+   document.querySelector('.av').textContent=P[0];$('s').textContent=P[1];$('n').style.display='none';document.title='MetaSnow – '+(o.n||'📍')}
   if(o.n)$('t').textContent=o.n;$('m').textContent=[day,o.by?X[6]+' '+o.by:''].filter(Boolean).join(' · ')}catch(e){}})()}
 fetch('config.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.appStore)$('store').href=j.appStore}).catch(()=>{});
 </script></body></html>
