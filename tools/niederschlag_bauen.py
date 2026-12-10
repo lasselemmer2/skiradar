@@ -60,7 +60,15 @@ MODELLE = {
 }
 MED = ['icon_seamless', 'ecmwf_ifs025', 'gfs_seamless', 'meteofrance_seamless']
 
-FS = fsspec.filesystem('s3', anon=True)
+_FS = {}
+
+
+def fs():
+    """eigene S3-Verbindung je Prozess (gelesen wird in vielen Prozessen gleichzeitig)"""
+    pid = os.getpid()
+    if pid not in _FS:
+        _FS[pid] = fsspec.filesystem('s3', anon=True, skip_instance_cache=True)
+    return _FS[pid]
 
 
 def curl_json(url):
@@ -182,7 +190,7 @@ def lies_datei(dom, p, t, wkt):
     pfad = 'openmeteo/' + p + t.strftime('%Y-%m-%dT%H%M') + '.om'
     for versuch in range(3):
         try:
-            r = omfiles.OmFileReader.from_fsspec(FS, pfad)
+            r = omfiles.OmFileReader.from_fsspec(fs(), pfad)
             pv = r.get_child_by_name('precipitation')
             g = gitter(dom, wkt, pv.shape)
             pr = g.lies(pv)
@@ -250,7 +258,7 @@ def main():
     # 2) Gitter vorab (einmal je Gebiet, nicht parallel)
     for dom, (pl, wkt) in plaene.items():
         p, t, _ = next(iter(pl.values()))
-        r = omfiles.OmFileReader.from_fsspec(FS, 'openmeteo/' + p + t.strftime('%Y-%m-%dT%H%M') + '.om')
+        r = omfiles.OmFileReader.from_fsspec(fs(), 'openmeteo/' + p + t.strftime('%Y-%m-%dT%H%M') + '.om')
         gitter(dom, wkt, r.get_child_by_name('precipitation').shape)
 
     # 3) alle Dateien parallel lesen
@@ -261,11 +269,18 @@ def main():
     print(len(jobs), 'Dateien', flush=True)
     F = {dom: [None] * N for dom in plaene}
     t1 = time.time()
-    with cf.ThreadPoolExecutor(32) as ex:
-        fut = {ex.submit(lies_datei, dom, p, t, wkt): (dom, lst) for (dom, p, t), (wkt, lst) in jobs.items()}
-        for k, f in enumerate(cf.as_completed(fut)):
+    # viele Prozesse (nicht Threads: die Leseroutine gibt den Python-Lock kaum frei); höchstens 18 Minuten, danach mit dem Vorhandenen weiter
+    import multiprocessing as mp
+    ex = cf.ProcessPoolExecutor(int(os.environ.get('NS_PROZESSE', 24)), mp_context=mp.get_context('fork'))
+    fut = {ex.submit(lies_datei, dom, p, t, wkt): (dom, lst) for (dom, p, t), (wkt, lst) in jobs.items()}
+    try:
+        for k, f in enumerate(cf.as_completed(fut, timeout=18 * 60)):
             dom, lst = fut[f]
-            r = f.result()
+            try:
+                r = f.result()
+            except Exception as e:
+                print('::warning::' + dom + ': ' + str(e)[:200], flush=True)
+                r = None
             if r is None:
                 continue
             pr, fr, th = r
@@ -273,6 +288,9 @@ def main():
                 F[dom][i] = (pr / step, fr, th)
             if k % 100 == 0:
                 print(k, 'gelesen', round(time.time() - t1), 's', flush=True)
+    except cf.TimeoutError:
+        print('::warning::Zeit um – rechne mit den bisher gelesenen Dateien weiter', flush=True)
+    ex.shutdown(wait=False, cancel_futures=True)
     print('gelesen in', round(time.time() - t1), 's', flush=True)
 
     # 4) Modelle zusammensetzen (feinstes Gebiet zuerst, Lücken aus dem nächsten)
