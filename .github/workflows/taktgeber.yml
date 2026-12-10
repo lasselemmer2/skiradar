@@ -36,6 +36,8 @@ jobs:
             else echo "$WF: $AGE min alt – ok"; fi
           done <<'LIST'
           lawinen.yml 35 240
+          radar.yml 3 3
+          niederschlag.yml 150 150
           stationen.yml 40 90
           schneefeld.yml 75 120
           lawinen-training.yml 75 120

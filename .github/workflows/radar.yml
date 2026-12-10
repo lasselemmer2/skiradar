@@ -1,34 +1,43 @@
 # Niederschlagsradar (EUMETNET OPERA, CC BY 4.0): die letzten 2 Stunden alle 10 Minuten für die Alpen.
 # Ergebnis im Zweig „radar-daten“ (radar.json + r.png), die App lädt nur diese beiden Dateien.
+# GitHub führt 5-Minuten-Zeitpläne kaum aus → ein Lauf bleibt ~55 min wach und baut alle 5 Minuten neu;
+# der Taktgeber startet den nächsten, sobald keiner mehr läuft.
 name: Radar
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '1 * * * *'
   workflow_dispatch: {}
 permissions:
   contents: write
 concurrency:
   group: radar
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   radar:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 62
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy pillow rasterio
-      - run: python3 -u tools/radar_bauen.py ausgabe
-      - name: Als Datei-Zweig ablegen
+      - name: Alle 5 Minuten bauen und ablegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -f ausgabe/radar.json ]; then echo "keine neuen Daten – alte bleiben"; exit 0; fi
-          cd ausgabe
-          git init -q -b radar-daten
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -qm "Radar $(date -u +'%Y-%m-%d %H:%M UTC')"
-          for i in 1 2 3; do git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" radar-daten && break; sleep 5; done
+          ENDE=$(( $(date +%s) + 55*60 ))
+          while [ $(date +%s) -lt $ENDE ]; do
+            START=$(date +%s)
+            rm -rf ausgabe
+            timeout 240 python3 -u tools/radar_bauen.py ausgabe || echo "::warning::Radar-Bau fehlgeschlagen – nächster Versuch in 5 min"
+            if [ -f ausgabe/radar.json ]; then
+              ( cd ausgabe
+                git init -q -b radar-daten
+                git config user.name "github-actions[bot]"
+                git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                git add . && git commit -qm "Radar $(date -u +'%Y-%m-%d %H:%M UTC')"
+                for i in 1 2 3; do git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" radar-daten && break; sleep 5; done ) || true
+            fi
+            SCHLAF=$(( 300 - ($(date +%s) - START) )); [ $SCHLAF -gt 0 ] && sleep $SCHLAF
+          done
