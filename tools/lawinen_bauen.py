@@ -177,7 +177,11 @@ def day_data(day, want):
             continue
         if not any(r.startswith(svc + '-') for r in need if r not in reg):
             continue
-        raw = get(f'{BASE}/eaws_bulletins/{day}/{day}-{svc}.json')
+        try:
+            raw = get(f'{BASE}/eaws_bulletins/{day}/{day}-{svc}.json')
+        except Exception as e:       # ein einzelner Warndienst nicht erreichbar → nur diesen auslassen, nicht den ganzen Tag
+            log(day, svc, 'nicht ladbar, übersprungen:', e)
+            continue
         if not raw:
             continue
         js = json.loads(raw)
@@ -275,7 +279,9 @@ def main(outdir):
             bl, reg = got
             days[day] = {'b': bl, 'r': {str(iid[r]): i for r, i in reg.items()}}
     if not days:
-        raise SystemExit('keine Berichte')
+        # Server ganz weg: alte Daten im Zweig stehen lassen (kein Fehler, kein Push) – der nächste Lauf holt es nach
+        print('::warning::keine Lawinenberichte erreichbar – alte Daten bleiben', flush=True)
+        return
     out = {'v': 1, 'gen': now.isoformat(timespec='minutes'), 'src': 'EAWS / avalanche.report (CC BY 4.0), Warndienste der Alpenländer',
            'grid': {'s': COV[0], 'w': COV[1], 'st': STEP, 'rows': rows}, 'ids': ids, 'res': res, 'days': days}
     p = os.path.join(outdir, 'lawinen.json')

@@ -24,6 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ ! -f ausgabe/lawinen.json ]; then echo "keine neuen Daten – alte bleiben"; exit 0; fi
           mkdir -p /tmp/ld && cp ausgabe/lawinen.json /tmp/ld/
           cd /tmp/ld
           git init -q -b lawinen-daten

@@ -48,4 +48,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Schnee-Test $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
-          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:schnee-test
+          # bei Gleichzeitigkeit (anderer Lauf hat inzwischen gespeichert): neu aufsetzen und nochmal
+          for i in 1 2 3; do
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:schnee-test && exit 0
+            sleep $((i*10)); git fetch -q origin schnee-test && git rebase -q -X ours origin/schnee-test || true
+          done
+          echo "::warning::Speichern nicht möglich – nächster Lauf holt es nach"

@@ -12,7 +12,7 @@ Ausgabe (<ziel>/):
   meta.json            {v, t, t0, n, ch, nx, ny, lon0, lat1, d, m:{key:{n, runs}}, med:[…]}
   <key>/<k>.png        6 Stunden untereinander (je nx × ny Pixel, Zeile 0 = Norden), RGB:
                        R = Stärke: 0 = trocken, sonst round(40·√(mm/h)) (1…255)
-                       G = Schneeanteil 0…250, 255 = keine Daten
+                       G = Schneeanteil 0…250 (trocken: aus der Temperatur), 255 = keine Daten
                        B = Bit 7: Gewitter · Bit 0–6: Anteil der Modelle mit Niederschlag in % (Einzelmodell: 100)
 """
 import concurrent.futures as cf
@@ -204,10 +204,17 @@ def lies_datei(dom, p, t, wkt):
                     th = (cp >= 800) & (pr >= 1)
                 except Exception:
                     th = None
+            # Schneeanteil: wo es niederschlägt, aus dem Modell; sonst aus der Temperatur (wie die Karte: ≤ 0 °C Schnee, ≥ 2 °C Regen) –
+            # damit kann die App auch das Radar richtig als Regen oder Schnee färben
+            try:
+                t2 = g.lies(r.get_child_by_name('temperature_2m'))
+                ph = np.clip(1 - t2 / 2, 0, 1)
+            except Exception:
+                ph = np.full(pr.shape, np.nan, np.float32)
             if sn is None:
-                fr = np.full(pr.shape, np.nan, np.float32)
+                fr = ph.astype(np.float32)
             else:
-                fr = np.where(pr > .05, np.clip(sn / np.maximum(pr, 1e-6), 0, 1), np.nan).astype(np.float32)
+                fr = np.where(pr > .05, np.clip(sn / np.maximum(pr, 1e-6), 0, 1), ph).astype(np.float32)
             if th is None:
                 th = np.zeros(pr.shape, bool)
             return pr, fr, th
@@ -305,7 +312,7 @@ def main():
         Pw = np.where(wet, np.nan_to_num(P, nan=0), np.nan)
         with np.errstate(all='ignore'):
             inten = np.nanmedian(Pw, axis=0)
-            snow = np.nanmean(np.where(wet, Sn, np.nan), axis=0)
+            snow = np.where(ok, np.nanmean(np.where(wet, Sn, np.nan), axis=0), np.nanmean(Sn, axis=0))
         inten = np.where(ok, np.maximum(np.nan_to_num(inten, nan=0), .1), 0)
         pr = np.where(na > 0, inten, np.nan).astype(np.float32)
         thunder = ok & (thn.sum(0) * 2 >= np.maximum(na, 1))
@@ -351,8 +358,13 @@ def main():
         if last >= 0:
             meta['m'][key] = {'n': last + 1, 'f': files, 'runs': {d: runs.get(d) for d in MODELLE.get(key, MED) if runs.get(d)}}
         print(key, 'bis Stunde', last, 'Dateien', len(files), flush=True)
+    if 'med' not in meta['m'] or meta['m']['med']['n'] < min(48, N - 4):
+        # zu wenig Modelle erreichbar: nichts ablegen, die alten Bilder bleiben (kein Fehler)
+        print('::warning::zu wenig Modelldaten – alte Niederschlag-Karte bleibt', flush=True)
+        import shutil
+        shutil.rmtree(ziel, ignore_errors=True)
+        return
     json.dump(meta, open(os.path.join(ziel, 'meta.json'), 'w'), separators=(',', ':'))
-    assert 'med' in meta['m'] and meta['m']['med']['n'] >= min(48, N - 4), 'zu wenig Daten'
 
 
 if __name__ == '__main__':

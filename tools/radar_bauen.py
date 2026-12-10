@@ -34,13 +34,21 @@ DBZ_MIN = 8.0         # schwächere Echos weglassen (meist Störechos / Nieseln)
 
 
 def liste(tag):
-    out = subprocess.check_output(['curl', '-sf', '--retry', '3', S3 + '?list-type=2&max-keys=1000&prefix=' + tag.strftime('%Y/%m/%d') + '/OPERA/COMP/']).decode()
+    try:
+        out = subprocess.check_output(['curl', '-sf', '--retry', '3', S3 + '?list-type=2&max-keys=1000&prefix=' + tag.strftime('%Y/%m/%d') + '/OPERA/COMP/']).decode()
+    except Exception:
+        return []
     return re.findall(r'<Key>([^<]*@0@DBZH\.tiff)</Key>', out)
 
 
 def zeit(key):
     m = re.search(r'OPERA@(\d{8}T\d{4})@', key)
     return dt.datetime.strptime(m.group(1), '%Y%m%dT%H%M').replace(tzinfo=dt.timezone.utc)
+
+
+def weich(grund):
+    """Quelle gerade nicht da: nichts ablegen, alte Bilder bleiben – kein Fehler (sonst kommt alle 5 Minuten eine Fehler-Mail)"""
+    print('::warning::' + grund + ' – altes Radar bleibt', flush=True)
 
 
 def main():
@@ -50,10 +58,10 @@ def main():
     keys = liste(jetzt) + (liste(jetzt - dt.timedelta(days=1)) if jetzt.hour < 3 else [])
     alle = sorted({zeit(k): k for k in keys}.items())
     if not alle:
-        sys.exit('keine Radarbilder')
+        return weich('keine Radarbilder')
     neu = alle[-1][0]
     if (jetzt - neu).total_seconds() > 3 * 3600:
-        sys.exit('Radar veraltet: ' + str(neu))
+        return weich('Radar veraltet: ' + str(neu))
     # alle 10 Minuten (zur vollen 10-Minuten-Marke) + das neueste Bild
     wahl = [(t, k) for t, k in alle if t >= neu - dt.timedelta(minutes=DAUER) and (t.minute % SCHRITT == 0 or t == neu)]
     dst_tr = from_origin(LON0, LAT1, D, D)
@@ -88,7 +96,7 @@ def main():
         ts.append(int(t.timestamp()))
         print(t.strftime('%H:%M'), 'Echo-Anteil %.3f' % (R > 0).mean(), 'ohne Daten %.3f' % nd.mean(), flush=True)
     if len(bilder) < 3:
-        sys.exit('zu wenige Radarbilder')
+        return weich('zu wenige Radarbilder')
     Image.fromarray(np.concatenate(bilder), 'RGB').save(os.path.join(ziel, 'r.png'), optimize=True)
     json.dump({'v': 1, 't': int(time.time()), 'ts': ts, 'nx': NX, 'ny': NY, 'lon0': LON0, 'lat1': LAT1, 'd': D,
                'src': 'EUMETNET OPERA (CC BY 4.0)'}, open(os.path.join(ziel, 'radar.json'), 'w'), separators=(',', ':'))

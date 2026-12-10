@@ -25,6 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ ! -f ausgabe/radar.json ]; then echo "keine neuen Daten – alte bleiben"; exit 0; fi
           cd ausgabe
           git init -q -b radar-daten
           git config user.name "github-actions[bot]"
