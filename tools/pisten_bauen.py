@@ -165,20 +165,47 @@ def build_areas():
     return out
 
 
+def features(url):
+    """Alle Features einer GeoJSON-Datei – egal ob ein Feature pro Zeile (früheres OpenSkiData-Format)
+    oder eine einzige FeatureCollection bzw. andere Zeilenumbrüche/Schlüsselreihenfolge."""
+    import tempfile
+    fd, tmp = tempfile.mkstemp(suffix='.geojson'); os.close(fd)
+    try:
+        with open(tmp, 'wb') as out:
+            for ln in lines(url):
+                out.write(ln)
+        size = os.path.getsize(tmp)
+        n = 0
+        with open(tmp, 'rb') as f:
+            for ln in f:
+                ln = ln.strip().rstrip(b',')
+                if not ln.startswith(b'{') or b'"Feature"' not in ln[:4000] or b'FeatureCollection' in ln[:200]:
+                    continue
+                try:
+                    o = json.loads(ln)
+                except Exception:
+                    continue
+                if isinstance(o, dict) and o.get('type') == 'Feature':
+                    n += 1
+                    yield o
+        if n == 0:                          # ganze Datei als eine FeatureCollection
+            with open(tmp, 'rb') as f:
+                head = f.read(300)
+            log(url.rsplit('/', 1)[-1], round(size / 1e6, 1), 'MB, kein Feature pro Zeile – lese als Ganzes. Anfang:', head.decode('utf-8', 'replace'))
+            with open(tmp, 'rb') as f:
+                d = json.load(f)
+            for o in (d.get('features') or []) if isinstance(d, dict) else d if isinstance(d, list) else []:
+                if isinstance(o, dict) and o.get('type') == 'Feature':
+                    yield o
+    finally:
+        os.remove(tmp)
+
+
 def build(dst, date):
     ways, used, fake = [], set(), [9 * 10 ** 12]
     for kind in ('lifts', 'runs'):
         n = 0
-        for ln in lines(f'{BASE}/geojson/{kind}.geojson'):
-            ln = ln.strip()
-            if ln.endswith(b','):
-                ln = ln[:-1]
-            if not ln.startswith(b'{"type":"Feature"'):
-                continue
-            try:
-                f = json.loads(ln)
-            except Exception:
-                continue
+        for f in features(f'{BASE}/geojson/{kind}.geojson'):
             g = f.get('geometry') or {}
             parts = [g['coordinates']] if g.get('type') == 'LineString' else g['coordinates'] if g.get('type') == 'MultiLineString' else []
             if not parts or not any(in_cov(cs) for cs in parts):
@@ -197,6 +224,8 @@ def build(dst, date):
                 ways.append((k, t, [(round(c[0] * 1e5), round(c[1] * 1e5)) for c in cs]))
             n += 1
         log(kind, n, 'in den Alpen')
+        if n == 0:
+            raise RuntimeError(f'OpenSkiData: keine {kind} in den Alpen erkannt – Format geändert?')
     blocks = {}
     for wid, t, cs in ways:
         keys = set()

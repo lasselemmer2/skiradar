@@ -15,19 +15,24 @@ Aufruf: python3 tools/stationen_bauen.py <ausgabeordner>
 Ergebnis: <ausgabeordner>/stationen.json
   {"ts": Unixzeit, "q": {quelle: anzahl}, "s": [[lon, lat, höhe_m, name, schneehöhe_cm, änderung_24h_cm|null, neuschnee_24h_cm|null, messzeit_unix, quelle], …]}
 """
-import csv, gzip, io, json, os, re, sys, time, urllib.parse, urllib.request
+import csv, gzip, io, json, os, re, sys, threading, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 UA = {'User-Agent': 'MetaSnow/1.0 (+https://github.com/lasselemmer2/skiradar)'}
 BBOX = (4.3, 42.8, 17.8, 49.8)          # lon_min, lat_min, lon_max, lat_max
 MAX_ALT_H = 36                           # ältere Messungen werden weggelassen (Stunden)
+BUDGET_S = int(os.environ.get('STATIONEN_BUDGET_S', 12 * 60))   # Zeitbudget je Lauf: hängt eine Quelle, fehlt nur sie (Job-Limit 25 min)
+_ENDE = [time.time() + BUDGET_S]
 
 
 def get(url, timeout=90, tries=3):
     last = None
     for a in range(tries):
+        rest = _ENDE[0] - time.time()
+        if rest < 5:
+            raise TimeoutError('Zeitbudget aufgebraucht')
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=min(timeout, rest)) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001
             last = e
@@ -274,23 +279,39 @@ def snowgrid():
 
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
-    alle, q = [], {}
     now = int(time.time())
-    for name, fn in (('slf', slf), ('euregio', euregio), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd), ('snowgrid', snowgrid)):
+    _ENDE[0] = time.time() + BUDGET_S
+    quellen = (('slf', slf), ('euregio', euregio), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd), ('snowgrid', snowgrid))
+    erg = {}
+
+    def lauf(name, fn):
         try:
-            rows = fn()
-            rows = [r for r in rows if r[4] is not None and 0 <= r[4] < 1500 and now - r[7] < MAX_ALT_H * 3600 * (2.5 if name == 'snowgrid' else 2 if name == 'meteofrance' else 1)
-                    and inbox(r[0], r[1])]
-            for r in rows:
-                r[0], r[1] = round(r[0], 4), round(r[1], 4)
-                r[2] = None if r[2] is None else int(round(r[2]))
-                r[4] = round(r[4])
-            alle += rows
-            q[name] = len(rows)
-            print(name, len(rows), 'Stationen', flush=True)
+            erg[name] = fn()
         except Exception as e:  # noqa: BLE001
+            erg[name] = e
+
+    # Alle Quellen parallel; eine langsame Quelle kann die anderen nicht mehr ausbremsen
+    th = [threading.Thread(target=lauf, args=q, daemon=True) for q in quellen]
+    for t in th:
+        t.start()
+    for t in th:
+        t.join(max(0, _ENDE[0] + 30 - time.time()))
+    alle, q = [], {}
+    for name, _ in quellen:
+        rows = erg.get(name)
+        if rows is None or isinstance(rows, Exception):
             q[name] = 0
-            print(name, 'FEHLER', repr(e)[:300], flush=True)
+            print(name, 'FEHLER', repr(rows if rows is not None else TimeoutError('Zeitbudget überschritten'))[:300], flush=True)
+            continue
+        rows = [r for r in rows if r[4] is not None and 0 <= r[4] < 1500 and now - r[7] < MAX_ALT_H * 3600 * (2.5 if name == 'snowgrid' else 2 if name == 'meteofrance' else 1)
+                and inbox(r[0], r[1])]
+        for r in rows:
+            r[0], r[1] = round(r[0], 4), round(r[1], 4)
+            r[2] = None if r[2] is None else int(round(r[2]))
+            r[4] = round(r[4])
+        alle += rows
+        q[name] = len(rows)
+        print(name, len(rows), 'Stationen', flush=True)
     alt = os.path.join(outdir, 'stationen.json')
     if not alle:
         print('Keine Station erreichbar – alte Datei bleibt.')
@@ -302,4 +323,6 @@ def main(outdir):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else 'stationen'))
+    rc = main(sys.argv[1] if len(sys.argv) > 1 else 'stationen')
+    sys.stdout.flush()
+    os._exit(rc)                         # hängende Quellen-Threads nicht abwarten
