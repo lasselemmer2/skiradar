@@ -10,11 +10,11 @@ Was nicht klappt, kommt nach hinten und wird beim nächsten Versuch in kleinere 
   einsetzen <pisten.gz> <stand.gz>    Hütten aus dem Stand in die Pistendatei schreiben (Sekunden, keine Abfrage)
        --behalten                     Hütten auch behalten, wenn in der Datei dort gerade eine Piste fehlt
 
-Quellen: fertige Auszüge je Region/Land (OpenStreetMap Frankreich, GWDG, Geofabrik); nur ein paar Randkacheln über Overpass. Restaurants in Ortschaften zählen nicht.
+Quellen: fertige Auszüge je Region/Land (OpenStreetMap Frankreich, GWDG, Geofabrik); nur ein paar Randkacheln über Overpass. Restaurants in Ortschaften zählen nicht (außer Skihütten an der Talstation, siehe skihuette).
 Ergebnis: Schlüssel "huts" – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None], höchstens ~250 m von Piste/Lift
   Art: r Restaurant/Hütte · c Café · b Bar/Après-Ski · s Imbiss · h Alpenhütte (bewirtschaftet)
 """
-import bisect, datetime, gzip, json, math, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import bisect, datetime, gzip, json, math, os, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 SERVERS = ['https://overpass-api.de/api/interpreter',
            'https://overpass.private.coffee/api/interpreter',
@@ -39,6 +39,9 @@ ENDE_REG = START + 60 * float(os.environ.get('HUTS_REGION_MIN') or 25)
 OV_MIN = float(os.environ.get('HUTS_OVERPASS_MIN') or 12)
 HEUTE = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 KIND = {'restaurant': 'r', 'cafe': 'c', 'bar': 'b', 'pub': 'b', 'biergarten': 'b', 'fast_food': 's'}
+
+
+SKINAME = re.compile(r"hütt|\w*alm\b|\balpe?\b|schirm|\bski|\bschi\b|schi-|apr[eè]s|stadl|rifugio|baita|malga|refuge|buvette|\bkoč", re.I)
 
 
 def log(*a):
@@ -153,9 +156,11 @@ def read_land(path, cells):
         if not ln:
             continue
         try:
-            g = json.loads(ln).get('geometry') or {}
+            o = json.loads(ln)
+            g = o.get('geometry') or {}
         except Exception:
             continue
+        art = 'r' if (o.get('properties') or {}).get('landuse') == 'residential' else 'c'
         polys = [g['coordinates']] if g.get('type') == 'Polygon' else g.get('coordinates') or [] if g.get('type') == 'MultiPolygon' else []
         for pl in polys:
             if not pl or len(pl[0]) < 4:
@@ -168,16 +173,20 @@ def read_land(path, cells):
             n += 1
             for gy in range(math.floor(y0 * 100), math.floor(y1 * 100) + 1):
                 for gx in range(math.floor(x0 * 100), math.floor(x1 * 100) + 1):
-                    idx.setdefault((gy, gx), []).append((x0, y0, x1, y1, r))
+                    idx.setdefault((gy, gx), []).append((x0, y0, x1, y1, r, art))
     log(n, 'Ortsflächen an Pisten')
     return idx
 
 
 def in_town(idx, lo, la):
-    for x0, y0, x1, y1, r in idx.get((math.floor(la * 100), math.floor(lo * 100)), ()):
+    """'r' = im Wohngebiet, 'c' = nur in einer Gewerbe-/Ladenfläche (oft auch die Talstation), '' = frei gelegen."""
+    da = ''
+    for x0, y0, x1, y1, r, art in idx.get((math.floor(la * 100), math.floor(lo * 100)), ()):
         if x0 <= lo <= x1 and y0 <= la <= y1 and in_ring(lo, la, r):
-            return True
-    return False
+            if art == 'r':
+                return 'r'
+            da = 'c'
+    return da
 
 
 def fill_ele(out, merk):
@@ -219,6 +228,14 @@ def fill_ele(out, merk):
     log('Höhen aus dem Geländemodell:', done, 'Hütten,', len(groups), 'Kacheln')
 
 
+def skihuette(h):
+    """Lokale im Ort zählen nicht – außer Skihütten und Après-Ski an der Talstation: ab 700 m Höhe in einer Gewerbe-/Ladenfläche
+    (z. B. Feldberg: Schirmbar, Seebuck-Hütte) oder mit eindeutigem Namen im Wohngebiet."""
+    if len(h) < 7:
+        return True
+    return (h[4] or 0) >= 700 and (h[6] == 'c' or bool(SKINAME.search(h[0])))
+
+
 def netz(d):
     """Nähe-Zellen und Abfragekacheln aller Alpinpisten und Lifte."""
     near, cells = set(), set()
@@ -251,10 +268,10 @@ def eintrag(e):
 
 
 # ---- Stand ----------------------------------------------------------------------------------------------------------
-# reg[Region] = {t: geladen am, k: ["r,c" Kacheln, für die gefiltert wurde], h: [Einträge]}   poly[Region] = Umriss
+# reg[Region] = {t: geladen am, k: ["r,c" Kacheln, für die gefiltert wurde], h: [Einträge, im Ort mit 7. Feld 'r'/'c']}   poly[Region] = Umriss
 # ov["r,c"]   = {t: geladen am, f: letzter Fehlschlag, n: Fehlschläge in Folge, h: [Einträge]}
 def neuer_stand():
-    return {'v': 1, 'seit': HEUTE, 'reg': {}, 'poly': {}, 'ov': {}, 'ele': {}}
+    return {'v': 2, 'seit': HEUTE, 'reg': {}, 'poly': {}, 'ov': {}, 'ele': {}}
 
 
 def aufteilen(st, cells):
@@ -311,8 +328,9 @@ def lade_region(st, r, cells):
             if cell(e['lon'], e['lat']) not in cells:
                 continue
             h = eintrag(e)
-            if h and (h[3] == 'h' or not in_town(town, h[1], h[2])):
-                out.append(h)
+            if h:
+                o = '' if h[3] == 'h' else in_town(town, h[1], h[2])
+                out.append(h + [o] if o else h)
         alt = st['reg'].get(r)
         if alt and len(out) < .8 * len(alt['h']):
             raise RuntimeError(f"nur {len(out)} statt {len(alt['h'])} Einträge – Auszug unvollständig?")
@@ -435,6 +453,10 @@ def holen(path, stand):
     d = lade(path)
     st = lade(stand) if os.path.exists(stand) else neuer_stand()
     sichern = lambda: speichere(stand, st)
+    if st.get('v', 1) < 2:                     # Stand ohne Ortsangabe: alle Regionen neu laden (bis dahin gilt der alte)
+        for r in st['reg'].values():
+            r['t'] = ''
+        st['v'] = 2
     cells = alle_kacheln(d, st)
     for r in REGIONEN:
         if r not in st['poly']:
@@ -500,10 +522,14 @@ def einsetzen(path, stand, behalten=False):
         seen.setdefault((h[0], x, y), []).append((h[1], h[2]))
         return True
     kand = [h for r in st['reg'].values() for h in r['h']] + [h for o in st['ov'].values() for h in o['h']]
-    fern = [h for h in kand if not nah(h)]
-    for h in kand:
-        if nah(h) and neu(h):
-            out.append(list(h))
+    an = [h for h in kand if nah(h)]
+    fill_ele([h for h in an if len(h) > 6], st['ele'])
+    dabei = [h for h in an if skihuette(h)]
+    log(f'im Ort: {sum(len(h) > 6 for h in an)}, davon Skihütten an der Talstation: {sum(len(h) > 6 for h in dabei)}')
+    fern = [h for h in kand if not nah(h) and len(h) < 7]
+    for h in dabei:
+        if neu(h):
+            out.append(h[:6])
     frisch = len(out)
     for h in alt:                              # Gegend noch nie geladen: bisherige Hütten behalten
         if cell(h[1], h[2]) in unbekannt and (nah(h) or behalten) and neu(h):
