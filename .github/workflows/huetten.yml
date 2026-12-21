@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '37 5 * * 1'     # montags 05:37 UTC
   workflow_dispatch:
+    inputs:
+      nur_pruefen:
+        description: 'Probelauf: bauen und prüfen, aber nichts veröffentlichen'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -30,4 +35,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/vorher.json.gz" --nur-vergleich
+          if [ "${{ inputs.nur_pruefen }}" = "true" ]; then echo "Probelauf – nichts veröffentlicht"; exit 0; fi
           gh release upload "$tag" daten/alpen-pisten.json.gz --clobber

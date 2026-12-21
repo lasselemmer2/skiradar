@@ -138,6 +138,8 @@ def kontrolle(b, D):
 def vergleich(b, D, A):
     zu = [f'{t}: {v:.0f} → {D.km.get(t, 0):.0f} km' for t, v in A.km.items() if v > 300 and D.km.get(t, 0) < .95 * v]
     b.sag(not zu, 'Gegenüber dem letzten Stand (%s): ' % A.d.get('date') + (', '.join(zu) if zu else f"Pisten {A.km['downhill']:.0f} → {D.km['downhill']:.0f} km, Wege {len(A.wege)} → {len(D.wege)}"))
+    ha, hn = len(A.d.get('huts') or []), len(D.d.get('huts') or [])
+    b.sag(hn >= .85 * ha, f'Hütten: {ha} → {hn}')
     n, weg = 0, []
     for name, lo, la, _, k in A.d.get('areas') or []:
         t = 'downhill' if k == 'a' else 'nordic'

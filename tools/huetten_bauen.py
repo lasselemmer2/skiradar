@@ -11,7 +11,7 @@ Restaurants & Bars in Ortschaften (landuse=residential/commercial/retail) zähle
 Ergebnis: Schlüssel "huts" in derselben Datei – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None]
   Art: r Restaurant/Hütte · c Café · b Bar/Après-Ski · s Imbiss · h Alpenhütte (bewirtschaftet)
 """
-import gzip, json, math, os, sys, time, urllib.parse, urllib.request
+import glob, gzip, json, math, os, sys, time, urllib.parse, urllib.request
 
 SERVERS = ['https://overpass-api.de/api/interpreter',
            'https://overpass.private.coffee/api/interpreter',
@@ -19,6 +19,7 @@ SERVERS = ['https://overpass-api.de/api/interpreter',
 UA = 'MetaSnow-Datenbau (GitHub Action, woechentlich; https://github.com/lasselemmer2/skiradar)'
 Q = 0.05          # Abfragekacheln
 G = 0.0015        # Nähe-Raster (≈ 170 × 115 m), Nachbarn zählen mit
+ENDE = time.time() + 60 * float(os.environ.get('HUTS_OVERPASS_MIN') or 12)      # so lange darf Overpass insgesamt dauern
 KIND = {'restaurant': 'r', 'cafe': 'c', 'bar': 'b', 'pub': 'b', 'biergarten': 'b', 'fast_food': 's'}
 
 
@@ -145,13 +146,15 @@ def in_town(idx, lo, la):
 
 def overpass(q):
     body = urllib.parse.urlencode({'data': q}).encode()
-    last = None
+    last = 'Zeit für Overpass aufgebraucht'
     for rnd in range(2):
         for s in SERVERS:
+            if time.time() > ENDE:                 # Server überlastet: lieber die alten Hütten dieser Gegend behalten als stundenlang warten
+                raise RuntimeError(last)
             try:
                 t0 = time.time()
                 req = urllib.request.Request(s, data=body, headers={'User-Agent': UA})
-                with urllib.request.urlopen(req, timeout=400) as r:
+                with urllib.request.urlopen(req, timeout=min(400, max(20, ENDE - time.time()))) as r:
                     res = json.loads(r.read())
                 log('  ', s.split('/')[2], round(time.time() - t0), 's')
                 if res.get('remark'):
@@ -163,7 +166,8 @@ def overpass(q):
                 last = e
                 log('Server', s, 'Fehler:', e)
                 time.sleep(15)
-        time.sleep(60)
+        if time.time() + 60 < ENDE:
+            time.sleep(60)
     raise RuntimeError(last)
 
 
@@ -222,10 +226,10 @@ def main(path, seq=None, poly=None, land=None):
     if seq:
         for e in read_seq(seq):
             found[('x', e['id'], e['lon'], e['lat'])] = e
-        log(len(found), 'Objekte aus dem Geofabrik-Auszug')
-        rings = read_poly(poly)
+        log(len(found), 'Objekte aus den OSM-Auszügen')
+        polys = [read_poly(p) for p in sorted(glob.glob(os.path.join(poly, '*.poly')))] if os.path.isdir(poly) else [read_poly(poly)]
         town = read_land(land, cells) if land else {}
-        cells = {c for c in cells if not in_poly((c[1] + .5) * Q, (c[0] + .5) * Q, rings)}
+        cells = {c for c in cells if not any(in_poly((c[1] + .5) * Q, (c[0] + .5) * Q, r) for r in polys)}
         log(len(cells), 'Pistenkacheln liegen außerhalb des Auszugs – Overpass')
     rects = []
     rows = {}
