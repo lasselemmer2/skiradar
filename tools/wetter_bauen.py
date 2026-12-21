@@ -85,12 +85,22 @@ class Limit(Exception):
     pass
 
 
+def schlafe(s, frist):
+    """Warten, aber nie über die Frist hinaus – sonst bricht GitHub den Job hart ab und nichts wird veröffentlicht."""
+    if time.time() + s > frist:
+        raise Limit('Zeitbudget des Laufs aufgebraucht (Wartezeit %d s passt nicht mehr hinein)' % s)
+    time.sleep(s)
+
+
 def hole(u, frist):
     stunde_gewartet = False
     for versuch in range(8):
+        rest = frist - time.time()
+        if rest < 30:
+            raise Limit('Zeitbudget des Laufs aufgebraucht')
         try:
             req = urllib.request.Request(u, headers={'User-Agent': 'SkiRadar-Wetterpaket (github.com/lasselemmer2/skiradar)', 'Accept-Encoding': 'gzip'})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=min(120, rest)) as r:
                 raw = r.read()
                 if r.headers.get('Content-Encoding') == 'gzip':
                     raw = gzip.decompress(raw)
@@ -112,19 +122,19 @@ def hole(u, frist):
                         raise Limit('Stundenlimit von Open-Meteo erreicht (%s) – zu wenig Zeit zum Warten' % (grund or e.code))
                     stunde_gewartet = True
                     print('  Stundenlimit (%s) – warte %d min bis zur nächsten vollen Stunde' % (grund or e.code, warte // 60), flush=True)
-                    time.sleep(warte)
+                    schlafe(warte, frist)
                     continue
                 warte = 65 * (versuch + 1)
                 print('  Limit (%s) – warte %d s' % (grund or e.code, warte), flush=True)
-                time.sleep(warte)
+                schlafe(warte, frist)
                 continue
             if 500 <= e.code < 600:
-                time.sleep(20)
+                schlafe(20, frist)
                 continue
             sys.exit('HTTP %d: %s' % (e.code, grund))
         except Exception as e:  # Netzfehler
             print('  Fehler %s – neuer Versuch' % e, flush=True)
-            time.sleep(15)
+            schlafe(15, frist)
     raise Limit('Abruf mehrfach fehlgeschlagen: ' + u[:120])
 
 
@@ -158,7 +168,8 @@ def baue(berg, tal, ziel, frist):
             d = hole(u, frist)
             pruefe(u, d)
             r[u] = d
-            time.sleep(4)   # sanft zum kostenlosen Dienst (Limit pro Minute)
+            if time.time() + 4 < frist:
+                time.sleep(4)   # sanft zum kostenlosen Dienst (Limit pro Minute)
         paket = {'v': 1, 'ts': int(time.time()), 'quelle': 'Open-Meteo.com (CC BY 4.0)', 'r': r}
         pfad = os.path.join(ziel, 'wetter-%s.json.gz' % name)
         with gzip.open(pfad, 'wt', encoding='utf-8', compresslevel=9) as f:
