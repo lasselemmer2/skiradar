@@ -10,8 +10,7 @@ Was nicht klappt, kommt nach hinten und wird beim nächsten Versuch in kleinere 
   einsetzen <pisten.gz> <stand.gz>    Hütten aus dem Stand in die Pistendatei schreiben (Sekunden, keine Abfrage)
        --behalten                     Hütten auch behalten, wenn in der Datei dort gerade eine Piste fehlt
 
-Quellen: Auszüge von OpenStreetMap Frankreich (Österreich, Schweiz, franz. und ital. Regionen), der Rest
-(Bayern, Slowenien, Schwarzwald … und Randkacheln) über Overpass. Restaurants in Ortschaften zählen nicht.
+Quellen: fertige Auszüge je Region/Land (OpenStreetMap Frankreich, GWDG, Geofabrik); nur ein paar Randkacheln über Overpass. Restaurants in Ortschaften zählen nicht.
 Ergebnis: Schlüssel "huts" – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None], höchstens ~250 m von Piste/Lift
   Art: r Restaurant/Hütte · c Café · b Bar/Après-Ski · s Imbiss · h Alpenhütte (bewirtschaftet)
 """
@@ -24,7 +23,12 @@ UA = 'MetaSnow-Datenbau (GitHub Action; https://github.com/lasselemmer2/skiradar
 OSMFR = 'https://download.openstreetmap.fr'
 REGIONEN = ['austria', 'switzerland', 'france/rhone_alpes', 'france/provence_alpes_cote_d_azur', 'france/franche_comte',
             'italy/valle_aosta', 'italy/piemonte', 'italy/lombardia', 'italy/trentino_alto_adige', 'italy/veneto',
-            'italy/friuli_venezia_giulia', 'italy/liguria', 'italy/emilia_romagna', 'italy/toscana']
+            'italy/friuli_venezia_giulia', 'italy/liguria', 'italy/emilia_romagna', 'italy/toscana', 'italy/marche', 'italy/umbria',
+            'france/alsace', 'france/lorraine', 'czech_republic', 'germany', 'slovenia', 'croatia', 'hungary']
+# Was es dort nicht gibt. Geofabrik bremst GitHub stark (1–3 MB/s) oder lehnt ab – nur für kleine Länder; Deutschland vom Spiegel der GWDG Göttingen.
+# Umrisse dazu liegen in tools/umrisse.
+WOANDERS = {'germany': 'https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf',
+            **{r: f'https://download.geofabrik.de/europe/{r}-latest.osm.pbf' for r in ('slovenia', 'croatia', 'hungary')}}
 TAGE = 14         # so lange gilt eine Gegend als frisch
 ALARM = 35        # älter darf keine Gegend werden, sonst wird der Job rot
 STUECK = 48       # Kacheln je Overpass-Abfrage (höchstens); passt sich an: nicht geschafft → halb so viele, geschafft → wieder mehr
@@ -293,9 +297,13 @@ def lade_region(st, r, cells):
     osm = lambda *a: subprocess.run(['osmium', *a], check=True, timeout=600, stdout=subprocess.DEVNULL)
     try:
         t0 = time.time()
-        curl(f'{OSMFR}/extracts/europe/{r}-latest.osm.pbf', f('x.osm.pbf'))
-        osm('tags-filter', f('x.osm.pbf'), 'nwr/amenity=restaurant,cafe,bar,pub,biergarten,fast_food', 'nwr/tourism=alpine_hut', '-o', f('a.osm.pbf'))
-        osm('tags-filter', f('x.osm.pbf'), 'a/landuse=residential,commercial,retail', '-o', f('b.osm.pbf'))
+        curl(WOANDERS.get(r) or f'{OSMFR}/extracts/europe/{r}-latest.osm.pbf', f('x.osm.pbf'))
+        t1 = time.time()
+        poi, ort = ('nwr/amenity=restaurant,cafe,bar,pub,biergarten,fast_food', 'nwr/tourism=alpine_hut'), 'a/landuse=residential,commercial,retail'
+        osm('tags-filter', f('x.osm.pbf'), *poi, ort, '-o', f('k.osm.pbf'))        # große Datei nur einmal lesen
+        os.remove(f('x.osm.pbf'))
+        osm('tags-filter', f('k.osm.pbf'), *poi, '-o', f('a.osm.pbf'))
+        osm('tags-filter', f('k.osm.pbf'), ort, '-o', f('b.osm.pbf'))
         osm('export', f('a.osm.pbf'), '-f', 'geojsonseq', '--add-unique-id=type_id', '-o', f('a.seq'))
         osm('export', f('b.osm.pbf'), '-f', 'geojsonseq', '--geometry-types=polygon', '-o', f('b.seq'))
         town, out = read_land(f('b.seq'), cells), []
@@ -309,7 +317,7 @@ def lade_region(st, r, cells):
         if alt and len(out) < .8 * len(alt['h']):
             raise RuntimeError(f"nur {len(out)} statt {len(alt['h'])} Einträge – Auszug unvollständig?")
         st['reg'][r] = {'t': HEUTE, 'k': sorted(map(key, cells)), 'h': out}
-        log(f'{r}: {len(out)} Einträge, {round(time.time() - t0)} s')
+        log(f'{r}: {len(out)} Einträge, {round(time.time() - t0)} s (Download {round(t1 - t0)} s)')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -387,7 +395,7 @@ def lade_overpass(st, cells, sichern, frage=frage, warte=time.sleep, uhr=time.ti
         try:
             els = frage(srv, abfrage(sub), ende - uhr())
         except Exception as e:
-            schwer = isinstance(e, ZuSchwer)
+            schwer = isinstance(e, ZuSchwer) and uhr() - t0 > 25      # sofort abgewiesen = Server voll, sagt nichts über die Gegend
             stoer[srv] += 1
             pause[srv] = uhr() + 60 * 2 ** min(3, stoer[srv] - 1)
             log(f'{host}: {len(sub)} Kacheln nicht geladen ({e})')
@@ -430,9 +438,13 @@ def holen(path, stand):
     cells = alle_kacheln(d, st)
     for r in REGIONEN:
         if r not in st['poly']:
-            curl(f'{OSMFR}/polygons/europe/{r}.poly', stand + '.poly')
-            st['poly'][r] = open(stand + '.poly', encoding='utf-8').read()
-            os.remove(stand + '.poly')
+            hier = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'umrisse', r + '.poly')
+            if r not in WOANDERS:
+                hier = stand + '.poly'
+                curl(f'{OSMFR}/polygons/europe/{r}.poly', hier)
+            st['poly'][r] = open(hier, encoding='utf-8').read()
+            if r not in WOANDERS:
+                os.remove(hier)
     je, ov = aufteilen(st, cells)
     fehlt = lambda r: bool({key(c) for c in je[r]} - set((st['reg'].get(r) or {}).get('k') or []))
     faellig = sorted((r for r in REGIONEN if je[r] and (alter((st['reg'].get(r) or {}).get('t')) >= TAGE or fehlt(r))),
@@ -452,11 +464,15 @@ def holen(path, stand):
     gesamt, offen = lade_overpass(st, ov, sichern)
     sichern()
     t = [(st['reg'].get(r) or {}).get('t') or '' for r in REGIONEN if je[r]] + [(st['ov'].get(key(c)) or {}).get('t') or '' for c in ov]
-    alt = max((alter(x) if x else alter(st['seit']) for x in t), default=0)
+    nr = sum(1 for r in REGIONEN if je[r])
+    altes = lambda L: max((alter(x) if x else alter(st['seit']) for x in L), default=0)
+    alt = altes(t[:nr])
+    if altes(t[nr:]) > ALARM:
+        print(f'::warning::Hütten: einzelne Randkacheln (Overpass) seit {altes(t[nr:])} Tagen nicht geladen – dort gelten die bisherigen Hütten', flush=True)
     log(f'Overpass: {gesamt - offen} von {gesamt} fälligen Kacheln geladen · {sum(1 for x in t if alter(x) < TAGE)} von {len(t)} Gegenden frisch, '
         f'{sum(1 for x in t if not x)} noch nie geladen (dort gelten die bisherigen Hütten)')
     if alt > ALARM:
-        print(f'::error title=Hütten veraltet::Mindestens eine Gegend ist seit {alt} Tagen nicht mehr geladen worden', flush=True)
+        print(f'::error title=Hütten veraltet::Mindestens eine Region ist seit {alt} Tagen nicht mehr geladen worden', flush=True)
         return 3
     return 0
 
