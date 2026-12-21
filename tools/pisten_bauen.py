@@ -137,7 +137,7 @@ def build_areas():
     if not feats:                          # sonst: ein Feature pro Zeile (wie bei Pisten und Liften)
         for ln in raw.splitlines():
             ln = ln.strip().rstrip(b',')
-            if b'"Feature"' in ln[:40]:
+            if ln.startswith(b'{'):
                 try:
                     feats.append(json.loads(ln))
                 except Exception:
@@ -169,7 +169,7 @@ def features(url):
     """Alle Features einer GeoJSON-Datei – egal ob ein Feature pro Zeile (früheres OpenSkiData-Format)
     oder eine einzige FeatureCollection bzw. andere Zeilenumbrüche/Schlüsselreihenfolge."""
     import tempfile
-    fd, tmp = tempfile.mkstemp(suffix='.geojson'); os.close(fd)
+    fd, tmp = tempfile.mkstemp(suffix='.geojson', dir=os.environ.get('RUNNER_TEMP') or None); os.close(fd)
     try:
         with open(tmp, 'wb') as out:
             for ln in lines(url):
@@ -200,7 +200,11 @@ def features(url):
                 if isinstance(o, dict) and o.get('type') == 'Feature':
                     yield o
     finally:
-        os.remove(tmp)
+        roh = os.environ.get('PISTEN_ROH')          # Rohdatei für die Gegenprobe in pisten_pruefen.py aufheben
+        if roh:
+            os.makedirs(roh, exist_ok=True); os.replace(tmp, os.path.join(roh, url.rsplit('/', 1)[-1]))
+        else:
+            os.remove(tmp)
 
 
 def _m(a, b):

@@ -1,6 +1,6 @@
 # Baut jede Woche die Pistendatei der Alpen aus OpenSkiData neu und veröffentlicht sie als GitHub-Release.
 # Die App lädt sie von: https://github.com/<benutzer>/skiradar/releases/latest/download/alpen-pisten.json.gz
-# Vor dem Veröffentlichen prüft tools/pisten_pruefen.py die neue Datei (Mindest-km, bekannte Skigebiete, letzter Stand, OpenStreetMap).
+# Vor dem Veröffentlichen prüft tools/pisten_pruefen.py die neue Datei (Mindest-km, bekannte Skigebiete, letzter Stand, Rohdaten).
 # Stimmt etwas nicht, schlägt der Job fehl (GitHub schickt eine Mail) und der letzte gute Stand bleibt online.
 # OpenSkiData erlaubt automatische Downloads höchstens 1× pro Tag – hier 1× pro Woche.
 name: Pistendaten aktualisieren
@@ -42,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -c "import sys; sys.path.insert(0,'tools'); import pisten_bauen as p; p.CHECK_DAYS=0; p.main('cache','daten')"
+          PISTEN_ROH="$RUNNER_TEMP/roh" python3 -c "import sys; sys.path.insert(0,'tools'); import pisten_bauen as p; p.CHECK_DAYS=0; p.main('cache','daten')"
           ls -la daten
           python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());n=len(d['blocks']);print('Bereiche',n,'Stand',d['date']);assert n>300;print('Skigebiete',len(d.get('areas',[])))"
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz || echo 'Höhen konnten nicht berechnet werden – Pistendatei bleibt ohne'
@@ -66,25 +66,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.nur_pruefen }}
         run: mkdir -p daten && gh release download "$TAG" -p alpen-pisten.json.gz -D daten
-      - name: Pisten aus OpenStreetMap holen (für die Gegenprobe)
-        if: steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != ''
-        continue-on-error: true
-        run: timeout 25m tools/osm_pisten.sh "$RUNNER_TEMP/osm-pisten.geojsonseq"
       # Schlägt das fehl, wird nichts veröffentlicht
       - name: Neue Datei prüfen
         if: steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != ''
         run: |
           alt=(); [ -s "$RUNNER_TEMP/vorher.json.gz" ] && alt=(--alt "$RUNNER_TEMP/vorher.json.gz")
-          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz "${alt[@]}" --osm "$RUNNER_TEMP/osm-pisten.geojsonseq"
-      - name: OSM-Pisten aufheben (zum Nachsehen)
-        if: always() && (steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != '')
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: osm-pisten
-          path: ${{ runner.temp }}/osm-pisten.geojsonseq
-          retention-days: 7
-          if-no-files-found: ignore
+          roh=(); [ "${{ steps.stand.outputs.bauen }}" = "ja" ] && roh=(--roh "$RUNNER_TEMP/roh")
+          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz "${alt[@]}" "${roh[@]}"
+          rm -rf "$RUNNER_TEMP/roh"
       - name: Als Release veröffentlichen
         if: steps.stand.outputs.bauen == 'ja'
         env:

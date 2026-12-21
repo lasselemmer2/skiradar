@@ -2,14 +2,14 @@
 """Prüft die Pistendatei, bevor (und nachdem) sie veröffentlicht wird. Endet mit Fehler, wenn etwas nicht stimmt –
 dann bleibt der letzte gute Stand online und GitHub meldet den fehlgeschlagenen Job per Mail.
 
-  pisten_pruefen.py NEU.json.gz [--alt VORHER.json.gz] [--osm OSM.geojsonseq] [--nur-vergleich]
+  pisten_pruefen.py NEU.json.gz [--alt VORHER.json.gz] [--roh ORDNER] [--nur-vergleich]
   pisten_pruefen.py --online [--gleich LOKAL.json.gz]     lädt die Datei genau dort, wo die App sie holt
 
 1. Datei:         lässt sich lesen, Aufbau so, wie ihn die App erwartet
 2. Mindestwerte:  km je Art (Pisten, Loipen, Lifte …) – feste Untergrenzen, damit auch schleichender Schwund auffällt
 3. Kontrollorte:  bekannte Skigebiete und einzelne lange Pisten müssen da sein
 4. Letzter Stand: weder insgesamt noch in einzelnen Skigebieten darf plötzlich viel fehlen
-5. OpenStreetMap: sind alle Pisten und Lifte, die JETZT in OSM stehen, auch in der Datei? (ganzer Alpen-Auszug)
+5. Rohdaten:      jede Piste und jeder Lift aus OpenSkiData (= OpenStreetMap) muss auch in der Datei angekommen sein
 Anlass: 16.–21.12.2026 fehlte ein Viertel der Pisten (ganz Kitzbühel, Alta Badia …), ohne dass es jemand gemerkt hat.
 """
 import gzip, json, math, os, subprocess, sys, time
@@ -29,8 +29,7 @@ ORTE = [
     ('Engelberg', 8.396, 46.791, 38, 20), ('Chamonix', 6.866, 45.95, 37, 13), ('Obertauern', 13.557, 47.254, 76, 15)]
 # Lange Pisten, die beim Ausfall im Dezember fehlten: Name, Länge, Breite, mindestens km
 PISTEN = [('Schifer - Serneus', 9.83, 46.87, 4.0), ('Kreuzweg - Gauder - Schifer', 9.83, 46.86, 4.2), ('Schwarzseealp - Klosters', 9.87, 46.85, 2.2)]
-TOT = ('abandoned', 'disused', 'razed', 'demolished', 'removed', 'proposed', 'construction')
-OSM_MIN = .93
+ROH_MIN = .97                  # so viel der Rohdaten-km muss in der Datei stehen (je Art)
 
 
 def m(a, b):
@@ -154,54 +153,71 @@ def vergleich(b, D, A):
     b.sag(True if not weg else False if len(weg) > max(5, .01 * n) else None, txt)
 
 
-def osm(b, D, pfad):
-    """Unabhängige Gegenprobe: ALLE Pisten und Lifte aus dem Alpen-Auszug von OpenStreetMap (tools/osm_pisten.sh)."""
-    kx, ky = 2500, 3700                      # Zellen von ~30 m, die unsere Pisten/Lifte berühren
-    Z = {}
-    for t, _, c in D.wege:
-        for a, e in zip(c, c[1:]):
-            n = max(1, int(m(a, e) / 15))
-            for k in range(n + 1):
-                Z.setdefault(int((a[0] + (e[0] - a[0]) * k / n) * kx), set()).add(int((a[1] + (e[1] - a[1]) * k / n) * ky))
-    leer = set()
-    ges = da = 0; ort = {}; fehlt = []; wege = 0
-    for ln in open(pfad, encoding='utf-8'):
-        ln = ln.strip('\x1e \n')
-        if not ln:
-            continue
-        o = json.loads(ln); t = o['properties']; g = o['geometry']['coordinates']
-        if o['geometry']['type'] != 'LineString' or g[0] == g[-1] or t.get('area') == 'yes' or any(k.split(':')[0] in TOT for k in t):
-            continue
-        wege += 1; x = y = 0
-        for a, c in zip(g, g[1:]):
-            n = max(1, int(m(a, c) / 25)); L = m(a, c) / n
-            for k in range(n):
-                i, j = int((a[0] + (c[0] - a[0]) * k / n) * kx), int((a[1] + (c[1] - a[1]) * k / n) * ky)
-                x += L
-                if any(j + q in Z.get(i + r, leer) for r in (0, -1, 1) for q in (0, -1, 1)):
-                    y += L
-        ges += x; da += y
-        z = ort.setdefault((int(g[0][0] / .1), int(g[0][1] / .07)), [0, 0]); z[0] += x; z[1] += y
-        if y < .5 * x:
-            fehlt.append((x, f"{t.get('name') or t.get('aerialway') or 'Piste ohne Namen'} {x / 1000:.1f} km ({g[0][1]:.3f}, {g[0][0]:.3f})"))
-    if wege < 15000:
-        b.sag(None, f'OSM-Abgleich: Auszug unvollständig ({wege} Wege), diesmal ausgelassen')
+def rohdaten(b, D, ordner):
+    """Gegenprobe mit den Rohdaten (OpenSkiData): Jede Piste und jeder Lift, der dort steht, muss in unserer Datei sein.
+    Liest bewusst anders als pisten_bauen.py (JSON-Leser über die ganze Datei statt Zeile für Zeile), damit ein Lesefehler auffällt."""
+    ids = {}
+    for v in D.d['blocks'].values():
+        for w in json.loads(v):
+            ids[w[0]] = 1
+    dec, ges, da, n, fehlt = json.JSONDecoder(), {}, {}, 0, []
+    for f in ('runs.geojson', 'lifts.geojson'):
+        p = os.path.join(ordner, f)
+        if not os.path.exists(p):
+            b.sag(False, f'Rohdaten: {f} fehlt')
+            return
+        for o in objekte(p, dec):
+            g, t = o.get('geometry') or {}, o.get('properties') or {}
+            if g.get('type') != 'LineString':
+                continue
+            c = g['coordinates']
+            if not (43 <= c[0][1] < 49 and 5 <= c[0][0] < 17) or t.get('status') not in (None, 'operating'):
+                continue
+            u = [x for x in ('downhill', 'nordic', 'skitour', 'sled', 'hike') if x in (t.get('uses') or [])] if f[0] == 'r' else ['lift']
+            w = [int(s['id'][4:]) for s in t.get('sources') or [] if str(s.get('id', '')).startswith('way/')]
+            if not u or not w:
+                continue
+            n += 1
+            L = sum(m(x, y) for x, y in zip(c, c[1:])) / 1000
+            ges[u[0]] = ges.get(u[0], 0) + L
+            if any(x in ids for x in w):
+                da[u[0]] = da.get(u[0], 0) + L
+            else:
+                fehlt.append((L, f"{t.get('name') or u[0]} {L:.1f} km"))
+    if n < 60000:
+        b.sag(False, f'Rohdaten: nur {n} Pisten/Lifte in den Alpen gefunden – Quelle unvollständig oder anderes Format')
         return
-    gb = D.d.get('areas') or []
-    def name(z):
-        lo, la = (z[0] + .5) * .1, (z[1] + .5) * .07
-        q = min(gb, key=lambda a: m((lo, la), (a[1], a[2])))
-        return q[0]
-    gross = {z: v for z, v in ort.items() if v[0] >= 8000}
-    luecke = sorted((v[1] / v[0], z) for z, v in gross.items() if v[1] < .7 * v[0])
     fehlt.sort(reverse=True)
-    q = da / ges
-    txt = f'OSM-Abgleich: {100 * q:.1f} % von {ges / 1000:.0f} km Pisten und Liften ({wege} Wege) sind in der Datei; {len(gross) - len(luecke)} von {len(gross)} Gegenden vollständig'
-    if luecke:
-        txt += '; lückenhaft: ' + ', '.join(f'{name(z)} {100 * s:.0f} %' for s, z in luecke[:10])
-    if fehlt:
-        txt += '; längste fehlende: ' + ', '.join(x for _, x in fehlt[:5])
-    b.sag(False if q < OSM_MIN or len(luecke) > max(5, .03 * len(gross)) else True, txt)
+    q = {k: da.get(k, 0) / v for k, v in ges.items() if v > 300}
+    b.sag(min(q.values()) >= ROH_MIN, f'Rohdaten: {n} Pisten/Lifte der Quelle, davon übernommen ' + ', '.join(f'{k} {100 * v:.1f} %' for k, v in q.items())
+          + ('; längste fehlende: ' + ', '.join(x for _, x in fehlt[:5]) if fehlt else ''))
+
+
+def objekte(pfad, dec):
+    """Alle Feature-Objekte einer GeoJSON-Datei, egal wie sie umgebrochen ist (Stück für Stück, ohne sie ganz zu laden)."""
+    buf, start = '', True
+    with open(pfad, encoding='utf-8') as f:
+        while True:
+            teil = f.read(1 << 22)
+            buf += teil
+            i = 0
+            if start:                                 # Kopf {"type":"FeatureCollection","features":[ überspringen
+                k = buf.find('"features"')
+                i = buf.index('[', k) + 1 if 0 <= k < 2000 and 'FeatureCollection' in buf[:2000] else 0
+                start = False
+            while True:
+                while i < len(buf) and buf[i] in ' \r\n\t,\x1e':
+                    i += 1
+                if i >= len(buf) or buf[i] != '{':
+                    break
+                try:
+                    o, i = dec.raw_decode(buf, i)
+                except ValueError:
+                    break
+                yield o
+            buf = buf[i:]
+            if not teil:
+                return
 
 
 def main(a):
@@ -245,11 +261,8 @@ def main(a):
             A = None; b.sag(None, f'Letzter Stand nicht lesbar, Vergleich ausgelassen: {e}')
         if A:
             vergleich(b, D, A)
-    if '--osm' in a:
-        if os.path.exists(wert('--osm') or '') and os.path.getsize(wert('--osm')) > 1e6:
-            osm(b, D, wert('--osm'))
-        else:
-            b.sag(None, 'OSM-Abgleich: Alpen-Auszug nicht ladbar, diesmal ausgelassen')
+    if '--roh' in a:
+        rohdaten(b, D, wert('--roh'))
     b.ende('Neue Pistendatei')
 
 
