@@ -29,6 +29,8 @@ jobs:
           mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten
           cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/vorher.json.gz"
       - name: Hütten ergänzen
+        env:
+          HUTS_BEHALTEN: '1'
         run: tools/huetten_osm.sh daten/alpen-pisten.json.gz
       - name: Datei ersetzen
         env:

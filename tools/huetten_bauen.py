@@ -328,6 +328,13 @@ def main(path, seq=None, poly=None, land=None):
                 if dk not in seen:
                     seen.add(dk); out.append(list(h)); add += 1
         log(len(failed), 'Rechtecke ohne neue Daten –', add, 'Hütten vom letzten Stand übernommen')
+    if os.environ.get('HUTS_BEHALTEN'):         # nur Hütten-Job: fehlen in der Datei gerade Pisten, bleiben die Hütten dort trotzdem (der Pisten-Job räumt auf)
+        add = 0
+        for h in d.get('huts') or []:
+            gy, gx, dk = math.floor(h[2] / G), math.floor(h[1] / G), (h[0], round(h[1], 3), round(h[2], 3))
+            if dk not in seen and not any((gy + i, gx + j) in near for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                seen.add(dk); out.append(list(h)); add += 1
+        log(add, 'Hütten ohne Piste in dieser Datei behalten')
     fill_ele(out)
     out.sort(key=lambda h: (h[2], h[1]))
     log(len(out), 'Hütten/Restaurants an Pisten,', intown, 'im Ort,', skip, 'weiter weg/ohne Namen')
