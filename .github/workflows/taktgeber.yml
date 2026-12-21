@@ -45,6 +45,6 @@ jobs:
           wetter.yml 420 420
           ensemble.yml 780 780
           pisten.yml 10500 10500
-          huetten.yml 10500 10500
+          huetten.yml 1500 1500
           parkplaetze.yml 10500 10500
           LIST

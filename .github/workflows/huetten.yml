@@ -1,13 +1,14 @@
-# Ergänzt die veröffentlichte Pistendatei um Hütten und Bergrestaurants (OpenStreetMap über Overpass).
-# Läuft montags nach dem Pisten-Job (der ruft dasselbe Werkzeug auch direkt auf) und lässt sich von Hand starten.
+# Hält die Hütten und Bergrestaurants in der veröffentlichten Pistendatei aktuell (OpenStreetMap).
+# Läuft täglich, lädt aber nur Gegenden, die älter als 14 Tage sind (älteste zuerst) – meist ist nach Sekunden Schluss.
+# Bricht ein Lauf ab, macht der nächste dort weiter: Der Stand je Gegend liegt im Release „huetten“ (huetten-stand.json.gz).
 name: Hütten aktualisieren
 on:
   schedule:
-    - cron: '37 5 * * 1'     # montags 05:37 UTC
+    - cron: '37 5 * * *'     # täglich 05:37 UTC
   workflow_dispatch:
     inputs:
       nur_pruefen:
-        description: 'Probelauf: bauen und prüfen, aber nichts veröffentlichen'
+        description: 'Probelauf: laden, Stand merken und prüfen, aber die Pistendatei der App nicht anfassen'
         type: boolean
         default: false
 permissions:
@@ -17,25 +18,37 @@ concurrency:
 jobs:
   bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Aktuelle Pistendatei holen
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Pistendatei und gemerkten Stand holen
         run: |
-          tag=$(gh release list --limit 50 --json tagName,isLatest -q '.[] | select(.tagName|startswith("pisten-")) | .tagName' | sort -r | head -1)
+          tag=$(gh release list --limit 50 --json tagName -q '.[] | select(.tagName|startswith("pisten-")) | .tagName' | sort -r | head -1)
           echo "tag=$tag" >> "$GITHUB_ENV"
           mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten
           cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/vorher.json.gz"
-      - name: Hütten ergänzen
-        env:
-          HUTS_BEHALTEN: '1'
-        run: tools/huetten_osm.sh daten/alpen-pisten.json.gz
-      - name: Datei ersetzen
-        env:
-          GH_TOKEN: ${{ github.token }}
+          if gh release view huetten >/dev/null 2>&1; then gh release download huetten -p huetten-stand.json.gz -D daten; else echo 'Noch kein Stand – fange neu an'; fi
+          cp daten/huetten-stand.json.gz "$RUNNER_TEMP/stand-vorher.json.gz" 2>/dev/null || true
+          command -v osmium >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool; }
+      - name: Fällige Gegenden laden
+        id: holen
+        run: python3 tools/huetten_bauen.py holen daten/alpen-pisten.json.gz daten/huetten-stand.json.gz
+      - name: Hütten einsetzen
+        if: always() && steps.holen.outcome != 'skipped'
+        run: python3 tools/huetten_bauen.py einsetzen daten/alpen-pisten.json.gz daten/huetten-stand.json.gz --behalten
+      # Auch wenn oben etwas schiefging: was geladen ist, bleibt gemerkt
+      - name: Stand merken
+        if: always() && hashFiles('daten/huetten-stand.json.gz') != ''
         run: |
+          cmp -s daten/huetten-stand.json.gz "$RUNNER_TEMP/stand-vorher.json.gz" && { echo 'Stand unverändert'; exit 0; }
+          gh release view huetten >/dev/null 2>&1 || gh release create huetten --prerelease --latest=false --title 'Hütten-Stand (Zwischenspeicher)' \
+            --notes 'Zwischenspeicher des Hütten-Jobs, wird von der App nicht geladen. © OpenStreetMap-Mitwirkende, ODbL 1.0 – https://opendatacommons.org/licenses/odbl/1-0/'
+          gh release upload huetten daten/huetten-stand.json.gz --clobber
+      - name: Datei ersetzen
+        run: |
+          cmp -s daten/alpen-pisten.json.gz "$RUNNER_TEMP/vorher.json.gz" && { echo 'Hütten unverändert – nichts zu veröffentlichen'; exit 0; }
           python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/vorher.json.gz" --nur-vergleich
           if [ "${{ inputs.nur_pruefen }}" = "true" ]; then echo "Probelauf – nichts veröffentlicht"; exit 0; fi
           gh release upload "$tag" daten/alpen-pisten.json.gz --clobber

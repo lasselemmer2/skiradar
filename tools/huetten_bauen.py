@@ -1,30 +1,62 @@
 #!/usr/bin/env python3
-"""Ergänzt die Pistendatei um alle Hütten und Bergrestaurants in den Skigebieten der Alpen.
+"""Hütten und Bergrestaurants an den Pisten der Alpen – mit Gedächtnis je Gegend.
 
-Quelle: OpenStreetMap. Hauptquelle ist der Alpen-Auszug von Geofabrik (vorher mit osmium gefiltert,
-siehe huetten.yml); für Pistenkacheln außerhalb des Auszugs (Schwarzwald, Vogesen, Apennin …)
-eine kleine Overpass-Abfrage. Danach bleibt nur, was höchstens ~250 m von einer Alpinpiste
-oder einem Lift entfernt liegt.
+Hütten ändern sich selten, die öffentlichen Server sind oft überlastet. Deshalb wird nicht jedes Mal alles neu gefragt:
+Eine Stand-Datei (Release „huetten“) merkt sich je Gegend, wann sie zuletzt vollständig geladen wurde und was dort steht.
+Jeder Lauf nimmt sich nur vor, was älter als 14 Tage ist – das Älteste zuerst. Bricht er ab, macht der nächste dort weiter.
+Was nicht klappt, kommt nach hinten und wird beim nächsten Versuch in kleinere Stücke geteilt; so blockiert keine Gegend die anderen.
 
-Aufruf: huetten_bauen.py <alpen-pisten.json.gz> [<poi.geojsonseq> <alps.poly> <ort.geojsonseq>]
-Restaurants & Bars in Ortschaften (landuse=residential/commercial/retail) zählen nicht – nur Hütten am Berg.
-Ergebnis: Schlüssel "huts" in derselben Datei – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None]
+  holen <pisten.gz> <stand.gz>        fällige Gegenden laden, Stand speichern (nach jedem Stück)
+  einsetzen <pisten.gz> <stand.gz>    Hütten aus dem Stand in die Pistendatei schreiben (Sekunden, keine Abfrage)
+       --behalten                     Hütten auch behalten, wenn in der Datei dort gerade eine Piste fehlt
+
+Quellen: Auszüge von OpenStreetMap Frankreich (Österreich, Schweiz, franz. und ital. Regionen), der Rest
+(Bayern, Slowenien, Schwarzwald … und Randkacheln) über Overpass. Restaurants in Ortschaften zählen nicht.
+Ergebnis: Schlüssel "huts" – Liste [Name, Länge, Breite, Art, Höhe|None, Webseite|None], höchstens ~250 m von Piste/Lift
   Art: r Restaurant/Hütte · c Café · b Bar/Après-Ski · s Imbiss · h Alpenhütte (bewirtschaftet)
 """
-import glob, gzip, json, math, os, sys, time, urllib.parse, urllib.request
+import bisect, datetime, gzip, json, math, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 SERVERS = ['https://overpass-api.de/api/interpreter',
            'https://overpass.private.coffee/api/interpreter',
            'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
-UA = 'MetaSnow-Datenbau (GitHub Action, woechentlich; https://github.com/lasselemmer2/skiradar)'
+UA = 'MetaSnow-Datenbau (GitHub Action; https://github.com/lasselemmer2/skiradar)'
+OSMFR = 'https://download.openstreetmap.fr'
+REGIONEN = ['austria', 'switzerland', 'france/rhone_alpes', 'france/provence_alpes_cote_d_azur', 'france/franche_comte',
+            'italy/valle_aosta', 'italy/piemonte', 'italy/lombardia', 'italy/trentino_alto_adige', 'italy/veneto',
+            'italy/friuli_venezia_giulia', 'italy/liguria', 'italy/emilia_romagna', 'italy/toscana']
+TAGE = 14         # so lange gilt eine Gegend als frisch
+ALARM = 35        # älter darf keine Gegend werden, sonst wird der Job rot
+STUECK = 48       # Kacheln je Overpass-Abfrage (höchstens); passt sich an: nicht geschafft → halb so viele, geschafft → wieder mehr
 Q = 0.05          # Abfragekacheln
 G = 0.0015        # Nähe-Raster (≈ 170 × 115 m), Nachbarn zählen mit
-ENDE = time.time() + 60 * float(os.environ.get('HUTS_OVERPASS_MIN') or 12)      # so lange darf Overpass insgesamt dauern
+START = time.time()
+ENDE_REG = START + 60 * float(os.environ.get('HUTS_REGION_MIN') or 25)
+OV_MIN = float(os.environ.get('HUTS_OVERPASS_MIN') or 12)
+HEUTE = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 KIND = {'restaurant': 'r', 'cafe': 'c', 'bar': 'b', 'pub': 'b', 'biergarten': 'b', 'fast_food': 's'}
 
 
 def log(*a):
     print('Hütten:', *a, flush=True)
+
+
+def alter(t):
+    return (datetime.date.fromisoformat(HEUTE) - datetime.date.fromisoformat(t)).days if t else 9999
+
+
+def cell(lo, la):
+    return math.floor(la / Q), math.floor(lo / Q)
+
+
+def lade(p):
+    return json.loads(gzip.open(p).read())
+
+
+def speichere(p, d):
+    with gzip.GzipFile(p + '.tmp', 'wb', 9, mtime=0) as f:      # ohne Uhrzeit: gleicher Inhalt = gleiche Datei
+        f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
+    os.replace(p + '.tmp', p)
 
 
 def ways(d):
@@ -44,9 +76,9 @@ def ways(d):
             yield pts
 
 
-def read_poly(path):
+def read_poly(text):
     rings, cur, hole = [], None, False
-    for ln in open(path):
+    for ln in text.splitlines():
         t = ln.strip()
         if not t:
             continue
@@ -144,34 +176,7 @@ def in_town(idx, lo, la):
     return False
 
 
-def overpass(q):
-    body = urllib.parse.urlencode({'data': q}).encode()
-    last = 'Zeit für Overpass aufgebraucht'
-    for rnd in range(2):
-        for s in SERVERS:
-            if time.time() > ENDE:                 # Server überlastet: lieber die alten Hütten dieser Gegend behalten als stundenlang warten
-                raise RuntimeError(last)
-            try:
-                t0 = time.time()
-                req = urllib.request.Request(s, data=body, headers={'User-Agent': UA})
-                with urllib.request.urlopen(req, timeout=min(400, max(20, ENDE - time.time()))) as r:
-                    res = json.loads(r.read())
-                log('  ', s.split('/')[2], round(time.time() - t0), 's')
-                if res.get('remark'):
-                    log('   Hinweis:', res['remark'][:200])
-                    if 'error' in res['remark'].lower():
-                        raise RuntimeError('unvollständig: ' + res['remark'][:120])
-                return res
-            except Exception as e:
-                last = e
-                log('Server', s, 'Fehler:', e)
-                time.sleep(15)
-        if time.time() + 60 < ENDE:
-            time.sleep(60)
-    raise RuntimeError(last)
-
-
-def fill_ele(out):
+def fill_ele(out, merk):
     """Fehlende Höhen aus dem Geländemodell (Terrarium, Zoom 12 ≈ 30 m) – Kachel für Kachel, damit der Speicher klein bleibt."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -182,6 +187,8 @@ def fill_ele(out):
     Z, groups = 12, {}
     n = 2 ** Z
     for h in out:
+        if h[4] is None:
+            h[4] = merk.get('%.5f,%.5f' % (h[1], h[2]))      # schon einmal berechnet
         if h[4] is not None:
             continue
         fx = (h[1] + 180) / 360 * n
@@ -203,12 +210,13 @@ def fill_ele(out):
         for h, fx, fy in L:
             px = min(w - 1, int((fx - x) * w)); py = min(w - 1, int((fy - y) * w)); i = (py * w + px) * bpp
             h[4] = int(round(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768))
+            merk['%.5f,%.5f' % (h[1], h[2])] = h[4]
             done += 1
     log('Höhen aus dem Geländemodell:', done, 'Hütten,', len(groups), 'Kacheln')
 
 
-def main(path, seq=None, poly=None, land=None):
-    d = json.loads(gzip.open(path).read())
+def netz(d):
+    """Nähe-Zellen und Abfragekacheln aller Alpinpisten und Lifte."""
     near, cells = set(), set()
     for pts in ways(d):
         for i, (lo, la) in enumerate(pts):
@@ -219,20 +227,118 @@ def main(path, seq=None, poly=None, land=None):
                 seg = [(plo + (lo - plo) * k / (n + 1), pla + (la - pla) * k / (n + 1)) for k in range(1, n + 2)]
             for a, b in seg:
                 near.add((math.floor(b / G), math.floor(a / G)))
-                cells.add((math.floor(b / Q), math.floor(a / Q)))
-    log(len(cells), 'Abfragekacheln,', len(near), 'Nähe-Zellen')
-    # Kacheln zeilenweise zu Rechtecken zusammenfassen
-    found, town = {}, {}
-    if seq:
-        for e in read_seq(seq):
-            found[('x', e['id'], e['lon'], e['lat'])] = e
-        log(len(found), 'Objekte aus den OSM-Auszügen')
-        polys = [read_poly(p) for p in sorted(glob.glob(os.path.join(poly, '*.poly')))] if os.path.isdir(poly) else [read_poly(poly)]
-        town = read_land(land, cells) if land else {}
-        cells = {c for c in cells if not any(in_poly((c[1] + .5) * Q, (c[0] + .5) * Q, r) for r in polys)}
-        log(len(cells), 'Pistenkacheln liegen außerhalb des Auszugs – Overpass')
-    rects = []
-    rows = {}
+                cells.add(cell(a, b))
+    return near, cells
+
+
+def eintrag(e):
+    """OSM-Element → [Name, Länge, Breite, Art, Höhe, Webseite] oder None."""
+    t = e.get('tags') or {}
+    name = (t.get('name') or '').strip()
+    kd = 'h' if t.get('tourism') == 'alpine_hut' else KIND.get(t.get('amenity'))
+    lo, la = (e['lon'], e['lat']) if 'lon' in e else ((e.get('center') or {}).get('lon'), (e.get('center') or {}).get('lat'))
+    if not name or not kd or lo is None or t.get('disused') == 'yes' or t.get('abandoned') == 'yes':
+        return None
+    try:
+        ele = int(round(float(t['ele'].replace(',', '.').split()[0])))
+    except Exception:
+        ele = None
+    return [name, round(lo, 5), round(la, 5), kd, ele, t.get('website') or t.get('contact:website') or None]
+
+
+# ---- Stand ----------------------------------------------------------------------------------------------------------
+# reg[Region] = {t: geladen am, k: ["r,c" Kacheln, für die gefiltert wurde], h: [Einträge]}   poly[Region] = Umriss
+# ov["r,c"]   = {t: geladen am, f: letzter Fehlschlag, n: Fehlschläge in Folge, h: [Einträge]}
+def neuer_stand():
+    return {'v': 1, 'seit': HEUTE, 'reg': {}, 'poly': {}, 'ov': {}, 'ele': {}}
+
+
+def aufteilen(st, cells):
+    """Kacheln → {Region: Kacheln} und die Menge, die (auch) über Overpass laufen muss (außerhalb oder am Rand der Auszüge).
+    Geprüft werden je Kachel 9 Punkte (Ecken, Kantenmitten, Mitte). Zeilenweise: Schnittpunkte des Umrisses je Zeile, dann nachschlagen."""
+    P = (.001, .5, .999)
+    zeilen = sorted({(r + i) * Q for r in {c[0] for c in cells} for i in P})
+    je, trifft = {r: set() for r in REGIONEN}, {c: set() for c in cells}
+    for r, t in st['poly'].items():
+        x = {y: [] for y in zeilen}
+        for _, ring in read_poly(t):                         # Löcher zählen durch die gerade/ungerade-Regel von selbst
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+                a, b = min(y1, y2), max(y1, y2)
+                for y in zeilen[bisect.bisect_right(zeilen, a):bisect.bisect_right(zeilen, b)]:
+                    x[y].append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        for v in x.values():
+            v.sort()
+        for c in cells:
+            for i in P:
+                v = x[(c[0] + i) * Q]
+                for j in P:
+                    if v and bisect.bisect_right(v, (c[1] + j) * Q) % 2:
+                        je[r].add(c); trifft[c].add((i, j))
+    return je, {c for c in cells if len(trifft[c]) < 9}
+
+
+def key(c):
+    return '%d,%d' % c
+
+
+# ---- Regionen -------------------------------------------------------------------------------------------------------
+def curl(url, ziel):
+    subprocess.run(['curl', '-sSLf', '--retry', '2', '--retry-delay', '20', '--connect-timeout', '20', '--speed-limit', '200000',
+                    '--speed-time', '60', '-A', UA, '-o', ziel, url], check=True, timeout=900)
+
+
+def lade_region(st, r, cells):
+    tmp = tempfile.mkdtemp(prefix='huetten-', dir=os.environ.get('RUNNER_TEMP') or None)
+    f = lambda n: os.path.join(tmp, n)
+    osm = lambda *a: subprocess.run(['osmium', *a], check=True, timeout=600, stdout=subprocess.DEVNULL)
+    try:
+        t0 = time.time()
+        curl(f'{OSMFR}/extracts/europe/{r}-latest.osm.pbf', f('x.osm.pbf'))
+        osm('tags-filter', f('x.osm.pbf'), 'nwr/amenity=restaurant,cafe,bar,pub,biergarten,fast_food', 'nwr/tourism=alpine_hut', '-o', f('a.osm.pbf'))
+        osm('tags-filter', f('x.osm.pbf'), 'a/landuse=residential,commercial,retail', '-o', f('b.osm.pbf'))
+        osm('export', f('a.osm.pbf'), '-f', 'geojsonseq', '--add-unique-id=type_id', '-o', f('a.seq'))
+        osm('export', f('b.osm.pbf'), '-f', 'geojsonseq', '--geometry-types=polygon', '-o', f('b.seq'))
+        town, out = read_land(f('b.seq'), cells), []
+        for e in read_seq(f('a.seq')):
+            if cell(e['lon'], e['lat']) not in cells:
+                continue
+            h = eintrag(e)
+            if h and (h[3] == 'h' or not in_town(town, h[1], h[2])):
+                out.append(h)
+        alt = st['reg'].get(r)
+        if alt and len(out) < .8 * len(alt['h']):
+            raise RuntimeError(f"nur {len(out)} statt {len(alt['h'])} Einträge – Auszug unvollständig?")
+        st['reg'][r] = {'t': HEUTE, 'k': sorted(map(key, cells)), 'h': out}
+        log(f'{r}: {len(out)} Einträge, {round(time.time() - t0)} s')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ---- Overpass -------------------------------------------------------------------------------------------------------
+class ZuSchwer(Exception):
+    """Server hat gearbeitet, aber die Abfrage nicht geschafft → beim nächsten Mal kleiner."""
+
+
+def frage(server, q, rest):
+    req = urllib.request.Request(server, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': UA})
+    try:
+        with urllib.request.urlopen(req, timeout=max(20, min(200, rest))) as r:
+            roh = r.read()
+    except urllib.error.HTTPError as e:
+        raise (ZuSchwer if e.code == 504 else RuntimeError)(f'HTTP {e.code}')
+    except (TimeoutError, OSError) as e:
+        raise (ZuSchwer if 'timed out' in str(e) else RuntimeError)(str(e))
+    try:
+        res = json.loads(roh)
+    except ValueError:
+        raise RuntimeError('keine JSON-Antwort')
+    if 'error' in (res.get('remark') or '').lower():
+        raise ZuSchwer(res['remark'][:100])
+    return res.get('elements', [])
+
+
+def abfrage(cells):
+    rows, bb = {}, []
     for r, c in cells:
         rows.setdefault(r, []).append(c)
     for r, cs in rows.items():
@@ -242,114 +348,178 @@ def main(path, seq=None, poly=None, land=None):
             if c is not None and c == p + 1:
                 p = c
                 continue
-            rects.append((r * Q, a * Q, (r + 1) * Q, (p + 1) * Q))
-            if c is not None:
-                a = p = c
-    rects.sort(key=lambda b: b[1])
-    log(len(rects), 'Rechtecke für Overpass')
-    def query(sub):
-        bb = [','.join('%.2f' % v for v in b) for b in sub]
-        return ('[out:json][timeout:300][maxsize:536870912];(' + ''.join(
-            'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);' % b for b in bb) + ')->.p;('
-            + ''.join('way["landuse"~"^(residential|commercial|retail)$"](%s);rel["landuse"~"^(residential|commercial|retail)$"](%s);' % (b, b) for b in bb)
-            + ')->.l;.l map_to_area->.o;nwr.p(area.o)->.in;((.p; - .in;);' + ''.join('nwr["tourism"="alpine_hut"](%s);' % b for b in bb) + ');out center tags;')
+            bb.append('%.2f,%.2f,%.2f,%.2f' % (r * Q, a * Q, (r + 1) * Q, (p + 1) * Q))
+            a = p = c
+    return ('[out:json][timeout:180][maxsize:536870912];(' + ''.join(
+        'nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"](%s);' % b for b in bb) + ')->.p;('
+        + ''.join('way["landuse"~"^(residential|commercial|retail)$"](%s);rel["landuse"~"^(residential|commercial|retail)$"](%s);' % (b, b) for b in bb)
+        + ')->.l;.l map_to_area->.o;nwr.p(area.o)->.in;((.p; - .in;);' + ''.join('nwr["tourism"="alpine_hut"](%s);' % b for b in bb) + ');out center tags;')
 
-    failed = []
 
-    def fetch(sub, depth=0):
+def naechstes_stueck(faellig, st, versuche):
+    """Älteste Gegend zuerst; bei Gleichstand die, deren letzter Fehlschlag am längsten her ist. Dazu ihre nächsten Nachbarn."""
+    o = lambda c: st['ov'].get(key(c)) or {}
+    rang = lambda c: (versuche.get(c, 0), o(c).get('t') or '', o(c).get('f') or '', o(c).get('n') or 0)
+    c0 = min(faellig, key=lambda c: rang(c) + (c[1], c[0]))
+    n = max(4, min(st.get('stueck') or STUECK, STUECK >> min(3, o(c0).get('n') or 0)))
+    gleich = [c for c in faellig if rang(c) == rang(c0)]
+    return sorted(gleich, key=lambda c: (c[0] - c0[0]) ** 2 + (c[1] - c0[1]) ** 2)[:n]
+
+
+def lade_overpass(st, cells, sichern, frage=frage, warte=time.sleep, uhr=time.time):
+    ende = uhr() + 60 * OV_MIN
+    faellig = {c for c in cells if alter((st['ov'].get(key(c)) or {}).get('t')) >= TAGE}
+    versuche, pause, stoer = {}, {s: 0 for s in SERVERS}, {s: 0 for s in SERVERS}
+    gesamt, i = len(faellig), 0
+    while faellig:
+        sub = naechstes_stueck(faellig, st, versuche)
+        if versuche.get(sub[0], 0) >= 3:
+            break
+        i += 1
+        # Server reihum, gestörte setzen aus (1, 2, 4 … min)
+        srv = min(SERVERS, key=lambda s: (max(pause[s], uhr()), (SERVERS.index(s) - i) % len(SERVERS)))
+        if max(pause[srv], uhr()) + 20 > ende:
+            log('Zeit für heute aufgebraucht')
+            break
+        if pause[srv] > uhr():
+            warte(pause[srv] - uhr())
+        t0, host = uhr(), srv.split('/')[2]
         try:
-            res = overpass(query(sub))
+            els = frage(srv, abfrage(sub), ende - uhr())
         except Exception as e:
-            if len(sub) > 8 and depth < 3:
-                log('  geteilt (', len(sub), 'Rechtecke ):', e)
-                h = len(sub) // 2
-                fetch(sub[:h], depth + 1); fetch(sub[h:], depth + 1)
-                return
-            log('  nicht ladbar:', len(sub), 'Rechtecke –', e)
-            failed.extend(sub)
-            return
-        els = res.get('elements', [])
-        log('  ', len(sub), 'Rechtecke:', len(els), 'Treffer')
+            schwer = isinstance(e, ZuSchwer)
+            stoer[srv] += 1
+            pause[srv] = uhr() + 60 * 2 ** min(3, stoer[srv] - 1)
+            log(f'{host}: {len(sub)} Kacheln nicht geladen ({e})')
+            if schwer:                              # nur dann liegt es (auch) an der Gegend: später und kleiner
+                st['stueck'] = max(4, len(sub) // 2)
+                for c in sub:
+                    versuche[c] = versuche.get(c, 0) + 1
+                    o = st['ov'].setdefault(key(c), {'t': '', 'h': []})
+                    o['f'] = HEUTE; o['n'] = o.get('n', 0) + 1
+                sichern()
+            continue
+        stoer[srv] = 0; pause[srv] = uhr() + 3
+        st['stueck'] = min(STUECK, max(st.get('stueck') or STUECK, len(sub) * 3 // 2))
+        je = {c: [] for c in sub}
         for e in els:
-            found[(e['type'], e['id'])] = e
-        time.sleep(5)
+            h = eintrag(e)
+            if h and cell(h[1], h[2]) in je:
+                je[cell(h[1], h[2])].append(h)
+        for c in sub:
+            st['ov'][key(c)] = {'t': HEUTE, 'h': je[c]}
+        faellig -= set(sub)
+        sichern()
+        log(f'{host}: {len(sub)} Kacheln, {sum(map(len, je.values()))} Einträge, {round(uhr() - t0)} s, noch {len(faellig)} offen')
+    return gesamt, len(faellig)
 
-    parts = max(1, (len(rects) + 59) // 60) if rects else 0
-    for k in range(parts):
-        fetch(rects[k * len(rects) // parts:(k + 1) * len(rects) // parts])
-    if failed and not seq:
-        raise SystemExit('Overpass nicht vollständig ladbar')
-    out, skip, seen, intown = [], 0, set(), 0
-    for e in found.values():
-        t = e.get('tags') or {}
-        name = (t.get('name') or '').strip()
-        if not name or t.get('disused') == 'yes' or t.get('abandoned') == 'yes':
-            skip += 1
-            continue
-        if t.get('tourism') == 'alpine_hut':
-            kd = 'h'
-        else:
-            kd = KIND.get(t.get('amenity'))
-        if not kd:
-            continue
-        lo, la = (e['lon'], e['lat']) if 'lon' in e else ((e.get('center') or {}).get('lon'), (e.get('center') or {}).get('lat'))
-        if lo is None:
-            continue
-        gy, gx = math.floor(la / G), math.floor(lo / G)
-        if not any((gy + i, gx + j) in near for i in (-1, 0, 1) for j in (-1, 0, 1)):
-            skip += 1
-            continue
-        if kd != 'h' and town and in_town(town, lo, la):
-            intown += 1
-            continue
-        ele = t.get('ele')
+
+# ---- Befehle --------------------------------------------------------------------------------------------------------
+def alle_kacheln(d, st):
+    """Kacheln mit Pisten/Liften, mit bisherigen Hütten und alle, die der Stand schon kennt (falls in der Datei gerade Pisten fehlen)."""
+    cells = netz(d)[1] | {cell(h[1], h[2]) for h in d.get('huts') or []}
+    for k in list(st['ov']) + [k for r in st['reg'].values() for k in r['k']]:
+        cells.add(tuple(map(int, k.split(','))))
+    return cells
+
+
+def holen(path, stand):
+    d = lade(path)
+    st = lade(stand) if os.path.exists(stand) else neuer_stand()
+    sichern = lambda: speichere(stand, st)
+    cells = alle_kacheln(d, st)
+    for r in REGIONEN:
+        if r not in st['poly']:
+            curl(f'{OSMFR}/polygons/europe/{r}.poly', stand + '.poly')
+            st['poly'][r] = open(stand + '.poly', encoding='utf-8').read()
+            os.remove(stand + '.poly')
+    je, ov = aufteilen(st, cells)
+    fehlt = lambda r: bool({key(c) for c in je[r]} - set((st['reg'].get(r) or {}).get('k') or []))
+    faellig = sorted((r for r in REGIONEN if je[r] and (alter((st['reg'].get(r) or {}).get('t')) >= TAGE or fehlt(r))),
+                     key=lambda r: ((st['reg'].get(r) or {}).get('t') or '', st.get('regf', {}).get(r) or ''))
+    log(f'{len(cells)} Kacheln, davon {len(ov)} über Overpass · fällige Regionen: {", ".join(faellig) or "keine"}')
+    for r in faellig:
+        if time.time() > ENDE_REG:
+            log('Zeit für Auszüge aufgebraucht, der Rest beim nächsten Lauf')
+            break
         try:
-            ele = int(round(float(ele.replace(',', '.').split()[0])))
-        except Exception:
-            ele = None
-        web = t.get('website') or t.get('contact:website') or None
-        dk = (name, round(lo, 3), round(la, 3))
-        if dk in seen:
-            continue
-        seen.add(dk)
-        out.append([name, round(lo, 5), round(la, 5), kd, ele, web])
-    if failed:
-        prev = d.get('huts') or []
-        pp = os.environ.get('HUTS_PREV')
-        if not prev and pp and os.path.exists(pp):
-            try:
-                prev = json.loads(gzip.open(pp).read()).get('huts') or []
-            except Exception:
-                prev = []
-        add = 0
-        for h in prev:
-            if any(b[0] <= h[2] < b[2] and b[1] <= h[1] < b[3] for b in failed):
-                dk = (h[0], round(h[1], 3), round(h[2], 3))
-                if dk not in seen:
-                    seen.add(dk); out.append(list(h)); add += 1
-        log(len(failed), 'Rechtecke ohne neue Daten –', add, 'Hütten vom letzten Stand übernommen')
-    if os.environ.get('HUTS_BEHALTEN'):         # nur Hütten-Job: fehlen in der Datei gerade Pisten, bleiben die Hütten dort trotzdem (der Pisten-Job räumt auf)
-        add = 0
-        for h in d.get('huts') or []:
-            gy, gx, dk = math.floor(h[2] / G), math.floor(h[1] / G), (h[0], round(h[1], 3), round(h[2], 3))
-            if dk not in seen and not any((gy + i, gx + j) in near for i in (-1, 0, 1) for j in (-1, 0, 1)):
-                seen.add(dk); out.append(list(h)); add += 1
-        log(add, 'Hütten ohne Piste in dieser Datei behalten')
-    fill_ele(out)
-    out.sort(key=lambda h: (h[2], h[1]))
-    log(len(out), 'Hütten/Restaurants an Pisten,', intown, 'im Ort,', skip, 'weiter weg/ohne Namen')
-    if len(out) < 500:
-        raise SystemExit('zu wenige Treffer – Datei bleibt unverändert')
+            lade_region(st, r, je[r])
+            st.get('regf', {}).pop(r, None)
+        except Exception as e:
+            st.setdefault('regf', {})[r] = HEUTE
+            print(f'::warning::Hütten: Auszug {r} nicht geladen ({str(e)[:150]}) – nächster Lauf versucht es wieder', flush=True)
+        sichern()
+    gesamt, offen = lade_overpass(st, ov, sichern)
+    sichern()
+    t = [(st['reg'].get(r) or {}).get('t') or '' for r in REGIONEN if je[r]] + [(st['ov'].get(key(c)) or {}).get('t') or '' for c in ov]
+    alt = max((alter(x) if x else alter(st['seit']) for x in t), default=0)
+    log(f'Overpass: {gesamt - offen} von {gesamt} fälligen Kacheln geladen · {sum(1 for x in t if alter(x) < TAGE)} von {len(t)} Gegenden frisch, '
+        f'{sum(1 for x in t if not x)} noch nie geladen (dort gelten die bisherigen Hütten)')
+    if alt > ALARM:
+        print(f'::error title=Hütten veraltet::Mindestens eine Gegend ist seit {alt} Tagen nicht mehr geladen worden', flush=True)
+        return 3
+    return 0
+
+
+def einsetzen(path, stand, behalten=False):
+    d, st = lade(path), lade(stand)
+    near, cells = netz(d)
+    alt = d.get('huts') or []
+    je, ov = aufteilen(st, cells | {cell(h[1], h[2]) for h in alt})
+    # bekannt = jede Quelle, die zu der Kachel gehört, hat sie schon geliefert
+    regk = {r: set(v['k']) for r, v in st['reg'].items()}
+    unbekannt = {c for c in ov if not (st['ov'].get(key(c)) or {}).get('t')}
+    for r, cs in je.items():
+        unbekannt |= {c for c in cs if key(c) not in regk.get(r, ())}
+    nah = lambda h: any((math.floor(h[2] / G) + i, math.floor(h[1] / G) + j) in near for i in (-1, 0, 1) for j in (-1, 0, 1))
+    seen, out = {}, []
+
+    def neu(h):                                # gleicher Name im Umkreis von ~150 m = dieselbe Hütte
+        x, y = math.floor(h[1] * 500), math.floor(h[2] * 500)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for a, b in seen.get((h[0], x + i, y + j), ()):
+                    if abs(a - h[1]) < .0015 and abs(b - h[2]) < .001:
+                        return False
+        seen.setdefault((h[0], x, y), []).append((h[1], h[2]))
+        return True
+    kand = [h for r in st['reg'].values() for h in r['h']] + [h for o in st['ov'].values() for h in o['h']]
+    fern = [h for h in kand if not nah(h)]
+    for h in kand:
+        if nah(h) and neu(h):
+            out.append(list(h))
+    frisch = len(out)
+    for h in alt:                              # Gegend noch nie geladen: bisherige Hütten behalten
+        if cell(h[1], h[2]) in unbekannt and (nah(h) or behalten) and neu(h):
+            out.append(list(h))
+    n1 = len(out)
+    if behalten:                               # in der Datei fehlt dort gerade eine Piste, die Hütte gibt es aber noch
+        war = {(h[0], round(h[1], 2), round(h[2], 2)) for h in alt}
+        for h in fern:
+            if (h[0], round(h[1], 2), round(h[2], 2)) in war and neu(h):
+                out.append(list(h))
+    log(f'{frisch} aus dem Stand + {n1 - frisch} bisherige aus noch nicht geladenen Gegenden + {len(out) - n1} ohne Piste in dieser Datei = {len(out)} (vorher {len(alt)})')
+    if len(out) < 500 or len(out) < .93 * len(alt):
+        raise SystemExit('Hütten: zu wenige – Datei bleibt unverändert')
+    fill_ele(out, st['ele'])
+    out.sort(key=lambda h: (h[2], h[1], h[0]))
+    speichere(stand, st)                       # berechnete Höhen merken
+    if out == alt:
+        log('nichts geändert')
+        return
     d['huts'] = out
     d['hutsSrc'] = '© OpenStreetMap-Mitwirkende (ODbL)'
     # Stand = neuester Datenstand (Pisten oder Hütten): die App lädt eine neue Datei nur, wenn ihr Stand neuer ist
-    d['date'] = max(d.get('date') or '', time.strftime('%Y-%m-%d', time.gmtime()))
-    tmp = path + '.tmp'
-    with gzip.open(tmp, 'wb', 9) as f:
-        f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
-    os.replace(tmp, path)
+    d['date'] = max(d.get('date') or '', HEUTE)
+    speichere(path, d)
     log('gespeichert,', round(os.path.getsize(path) / 1e6, 2), 'MB')
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    a = sys.argv[1:]
+    if a[:1] == ['holen']:
+        sys.exit(holen(a[1], a[2]))
+    elif a[:1] == ['einsetzen']:
+        einsetzen(a[1], a[2], '--behalten' in a)
+    else:
+        sys.exit(__doc__)

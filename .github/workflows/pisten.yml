@@ -48,7 +48,7 @@ jobs:
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz || echo 'Höhen konnten nicht berechnet werden – Pistendatei bleibt ohne'
           alt=$(gh release list --limit 50 --json tagName -q '.[].tagName' | grep '^pisten-' | sort -r | head -1 || true)
           [ -n "$alt" ] && gh release download "$alt" -p alpen-pisten.json.gz -O "$RUNNER_TEMP/vorher.json.gz" || true
-          # Hütten vom letzten Stand übernehmen, damit die neue Datei sofort veröffentlicht werden kann (frische Hütten kommen danach)
+          # Hütten vom letzten Stand übernehmen, damit die neue Datei sofort veröffentlicht werden kann
           python3 - <<'PY' || echo 'Alte Hütten nicht übernommen'
           import gzip, json, os
           p = 'daten/alpen-pisten.json.gz'; v = os.path.join(os.environ['RUNNER_TEMP'], 'vorher.json.gz')
@@ -60,6 +60,9 @@ jobs:
                   with gzip.open(p + '.tmp', 'wb', 9) as f: f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
                   os.replace(p + '.tmp', p); print('Hütten vom letzten Stand:', len(d['huts']))
           PY
+          # … und durch den gemerkten Hütten-Stand ersetzen (Job „Hütten aktualisieren“ füllt ihn, hier wird nichts abgefragt)
+          gh release download huetten -p huetten-stand.json.gz -D "$RUNNER_TEMP" \
+            && python3 tools/huetten_bauen.py einsetzen daten/alpen-pisten.json.gz "$RUNNER_TEMP/huetten-stand.json.gz" || echo 'Hütten bleiben vom letzten Stand'
       - name: Release nur zum Prüfen holen
         if: inputs.nur_pruefen != ''
         env:
@@ -94,17 +97,6 @@ jobs:
           # Hochladen schiefgegangen: noch einmal versuchen, dann erneut prüfen
           gh release upload "pisten-${{ steps.stand.outputs.neu }}" daten/alpen-pisten.json.gz --clobber
           python3 tools/pisten_pruefen.py --online --gleich daten/alpen-pisten.json.gz
-      # Erst nach dem Veröffentlichen: hängt Overpass, bleibt die neue Pistendatei (mit den Hütten vom letzten Stand) trotzdem online
-      - name: Hütten auffrischen (höchstens 35 min)
-        if: steps.stand.outputs.bauen == 'ja'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/veroeffentlicht.json.gz"
-          HUTS_PREV="$RUNNER_TEMP/vorher.json.gz" timeout 35m tools/huetten_osm.sh daten/alpen-pisten.json.gz
-          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/veroeffentlicht.json.gz"
-          gh release upload "pisten-${{ steps.stand.outputs.neu }}" daten/alpen-pisten.json.gz --clobber
       # Auch wenn es diese Woche nichts Neues gab: liegt online eine vollständige Datei?
       - name: Abschlussprüfung online
         if: inputs.nur_pruefen == ''
