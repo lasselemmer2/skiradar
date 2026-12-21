@@ -1,5 +1,7 @@
 # Baut jede Woche die Pistendatei der Alpen aus OpenSkiData neu und veröffentlicht sie als GitHub-Release.
 # Die App lädt sie von: https://github.com/<benutzer>/skiradar/releases/latest/download/alpen-pisten.json.gz
+# Vor dem Veröffentlichen prüft tools/pisten_pruefen.py die neue Datei (Mindest-km, bekannte Skigebiete, letzter Stand, OpenStreetMap).
+# Stimmt etwas nicht, schlägt der Job fehl (GitHub schickt eine Mail) und der letzte gute Stand bleibt online.
 # OpenSkiData erlaubt automatische Downloads höchstens 1× pro Tag – hier 1× pro Woche.
 name: Pistendaten aktualisieren
 on:
@@ -11,6 +13,10 @@ on:
         description: 'Neu bauen, auch wenn der Stand gleich ist'
         type: boolean
         default: false
+      nur_pruefen:
+        description: 'Nichts bauen oder veröffentlichen, nur diesen Release prüfen (z. B. pisten-2026-12-06)'
+        type: string
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -30,7 +36,7 @@ jobs:
           alt=$(gh release view --json tagName -q .tagName 2>/dev/null | sed 's/^pisten-//' || true)
           echo "neu=$neu alt=$alt"
           echo "neu=$neu" >> "$GITHUB_OUTPUT"
-          if [ "$neu" != "$alt" ] || [ "${{ inputs.erzwingen }}" = "true" ]; then echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "${{ inputs.nur_pruefen }}" ]; then echo 'nur prüfen'; elif [ "$neu" != "$alt" ] || [ "${{ inputs.erzwingen }}" = "true" ]; then echo "bauen=ja" >> "$GITHUB_OUTPUT"; fi
       - name: Pistendatei bauen
         if: steps.stand.outputs.bauen == 'ja'
         env:
@@ -54,6 +60,31 @@ jobs:
                   with gzip.open(p + '.tmp', 'wb', 9) as f: f.write(json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode())
                   os.replace(p + '.tmp', p); print('Hütten vom letzten Stand:', len(d['huts']))
           PY
+      - name: Release nur zum Prüfen holen
+        if: inputs.nur_pruefen != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.nur_pruefen }}
+        run: mkdir -p daten && gh release download "$TAG" -p alpen-pisten.json.gz -D daten
+      - name: Pisten aus OpenStreetMap holen (für die Gegenprobe)
+        if: steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != ''
+        continue-on-error: true
+        run: timeout 25m tools/osm_pisten.sh "$RUNNER_TEMP/osm-pisten.geojsonseq"
+      # Schlägt das fehl, wird nichts veröffentlicht
+      - name: Neue Datei prüfen
+        if: steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != ''
+        run: |
+          alt=(); [ -s "$RUNNER_TEMP/vorher.json.gz" ] && alt=(--alt "$RUNNER_TEMP/vorher.json.gz")
+          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz "${alt[@]}" --osm "$RUNNER_TEMP/osm-pisten.geojsonseq"
+      - name: OSM-Pisten aufheben (zum Nachsehen)
+        if: always() && (steps.stand.outputs.bauen == 'ja' || inputs.nur_pruefen != '')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-pisten
+          path: ${{ runner.temp }}/osm-pisten.geojsonseq
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Als Release veröffentlichen
         if: steps.stand.outputs.bauen == 'ja'
         env:
@@ -65,6 +96,15 @@ jobs:
             --notes "Pisten und Lifte der Alpen für SkiRadar. Quelle: OpenSkiData / OpenSkiMap.org, © OpenStreetMap-Mitwirkende, Skimap.org. Lizenz: Open Database License (ODbL) 1.0 – https://opendatacommons.org/licenses/odbl/1-0/"
           # alte Releases aufräumen (die letzten 4 bleiben)
           gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^pisten-' | sort -r | tail -n +5 | xargs -r -I{} gh release delete {} --yes --cleanup-tag
+      - name: Online-Datei prüfen (so, wie die App sie lädt)
+        if: steps.stand.outputs.bauen == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/pisten_pruefen.py --online --gleich daten/alpen-pisten.json.gz && exit 0
+          # Hochladen schiefgegangen: noch einmal versuchen, dann erneut prüfen
+          gh release upload "pisten-${{ steps.stand.outputs.neu }}" daten/alpen-pisten.json.gz --clobber
+          python3 tools/pisten_pruefen.py --online --gleich daten/alpen-pisten.json.gz
       # Erst nach dem Veröffentlichen: hängt Overpass, bleibt die neue Pistendatei (mit den Hütten vom letzten Stand) trotzdem online
       - name: Hütten auffrischen (höchstens 35 min)
         if: steps.stand.outputs.bauen == 'ja'
@@ -72,6 +112,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/veroeffentlicht.json.gz"
           HUTS_PREV="$RUNNER_TEMP/vorher.json.gz" timeout 35m tools/huetten_osm.sh daten/alpen-pisten.json.gz
-          python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());print('Hütten',len(d.get('huts',[])));assert len(d.get('huts',[]))>500 and len(d['blocks'])>300"
+          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/veroeffentlicht.json.gz"
           gh release upload "pisten-${{ steps.stand.outputs.neu }}" daten/alpen-pisten.json.gz --clobber
+      # Auch wenn es diese Woche nichts Neues gab: liegt online eine vollständige Datei?
+      - name: Abschlussprüfung online
+        if: inputs.nur_pruefen == ''
+        run: python3 tools/pisten_pruefen.py --online

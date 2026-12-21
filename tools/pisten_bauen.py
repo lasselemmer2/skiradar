@@ -179,7 +179,9 @@ def features(url):
         with open(tmp, 'rb') as f:
             for ln in f:
                 ln = ln.strip().rstrip(b',')
-                if not ln.startswith(b'{') or b'"Feature"' not in ln[:4000] or b'FeatureCollection' in ln[:200]:
+                # Nicht nach '"Feature"' am Zeilenanfang suchen: Seit 16.12.2026 stehen die Koordinaten vorn, bei langen Pisten (≥ ~100 Punkte)
+                # kam das Wort erst nach 4000 Zeichen – ein Viertel der Pisten und fast die halben Loipen fehlten dadurch.
+                if not ln.startswith(b'{') or b'FeatureCollection' in ln[:200]:
                     continue
                 try:
                     o = json.loads(ln)
@@ -201,12 +203,108 @@ def features(url):
         os.remove(tmp)
 
 
+def _m(a, b):
+    return math.hypot((a[0] - b[0]) * 111320 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 110540)
+
+
+def _inside(x, y, c):
+    r, j = False, len(c) - 1
+    for i in range(len(c)):
+        if (c[i][1] > y) != (c[j][1] > y) and x < (c[j][0] - c[i][0]) * (y - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]:
+            r = not r
+        j = i
+    return r
+
+
+def _resample(c, n):
+    d = [0]
+    for a, b in zip(c, c[1:]):
+        d.append(d[-1] + _m(a, b))
+    out, j = [], 0
+    for k in range(n + 1):
+        t = d[-1] * k / n
+        while j < len(d) - 2 and d[j + 1] < t:
+            j += 1
+        f = (t - d[j]) / ((d[j + 1] - d[j]) or 1)
+        out.append([c[j][i] + (c[j + 1][i] - c[j][i]) * f for i in (0, 1)])
+    return out
+
+
+def area_lines(polys, lines_dh):
+    """Pisten, die es in OSM nur als Fläche gibt (keine Abfahrtslinie darin): Mittellinie vom höchsten zum tiefsten Punkt."""
+    G, grid, out = 200, {}, []
+    for c in lines_dh:
+        for a, b in zip(c, c[1:]):
+            n = max(1, int(_m(a, b) / 15))
+            for k in range(n + 1):
+                x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+                grid.setdefault((int(x * G), int(y * G)), []).append((x, y))
+    for t, c in polys:
+        if len(c) < 5 or len(c[0]) < 3 or t.get('piste:difficulty') == 'freeride':
+            continue
+        xs, ys = [q[0] for q in c], [q[1] for q in c]
+        hit = sum(1 for i in range(int(min(xs) * G), int(max(xs) * G) + 1) for j in range(int(min(ys) * G), int(max(ys) * G) + 1)
+                  for x, y in grid.get((i, j), ()) if _inside(x, y, c))
+        if hit > 3:
+            continue
+        r = c[:-1] if c[0][:2] == c[-1][:2] else c
+        hi, lo = max(range(len(r)), key=lambda i: r[i][2]), min(range(len(r)), key=lambda i: r[i][2])
+        if r[hi][2] - r[lo][2] < 20:
+            continue
+        r = r[hi:] + r[:hi]
+        k = (lo - hi) % len(r)
+        side1, side2 = r[:k + 1], [r[0]] + r[:k - 1:-1]
+        n = max(4, min(60, int(max(sum(_m(a, b) for a, b in zip(s, s[1:])) for s in (side1, side2)) / 40)))
+        mid = [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(_resample(side1, n), _resample(side2, n))]
+        ln = sum(_m(a, b) for a, b in zip(mid, mid[1:]))
+        if ln < 120 or sum(_inside(x, y, c) for x, y in mid[1:-1]) < 0.9 * (len(mid) - 2):
+            continue                                   # breites Gelände oder verwinkelte Fläche: lieber keine erfundene Linie
+        out.append((t, mid))
+    return out
+
+
+def summe(d):
+    """Länge in km je Art (Lift, downhill, nordic …) und Anzahl der Wege einer fertigen Pistendatei."""
+    seen, km = set(), {}
+    for v in d['blocks'].values():
+        for w in json.loads(v) if isinstance(v, str) else v:
+            if w[0] in seen:
+                continue
+            seen.add(w[0])
+            x = y = 0; p = None; s = 0
+            for i in range(0, len(w[2]), 2):
+                x += w[2][i]; y += w[2][i + 1]
+                q = (x / 1e5, y / 1e5)
+                s += _m(p, q) if p else 0
+                p = q
+            k = w[1].get('piste:type') or 'lift'
+            km[k] = km.get(k, 0) + s / 1000
+    return {k: round(v) for k, v in km.items()}, len(seen)
+
+
+def pruefen(neu, alt, mind=0.95):
+    """Sperre: Pisten ändern sich kaum – schrumpft eine Art um mehr als 5 %, ist die Quelle/Auswertung kaputt → nicht veröffentlichen."""
+    lade = lambda p: json.loads(gzip.open(p).read())
+    a, na = summe(lade(alt)); b, nb = summe(lade(neu))
+    log('vorher', na, 'Wege', a); log('jetzt ', nb, 'Wege', b)
+    weg = [f'{k}: {a[k]} → {b.get(k, 0)} km' for k in a if a[k] > 300 and b.get(k, 0) < mind * a[k]]
+    if weg:
+        raise SystemExit('Pistendaten: GESPERRT, zu viel verschwunden – ' + ', '.join(weg))
+    log('Vergleich mit dem letzten Stand in Ordnung')
+
+
 def build(dst, date):
     ways, used, fake = [], set(), [9 * 10 ** 12]
+    polys, lines_dh = [], []
     for kind in ('lifts', 'runs'):
         n = 0
         for f in features(f'{BASE}/geojson/{kind}.geojson'):
             g = f.get('geometry') or {}
+            if kind == 'runs' and g.get('type') in ('Polygon', 'MultiPolygon'):
+                t = run_tags(f.get('properties') or {})
+                if t and t['piste:type'] == 'downhill':
+                    polys += [(t, r[0]) for r in ([g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']) if r and in_cov(r[0])]
+                continue
             parts = [g['coordinates']] if g.get('type') == 'LineString' else g['coordinates'] if g.get('type') == 'MultiLineString' else []
             if not parts or not any(in_cov(cs) for cs in parts):
                 continue
@@ -214,6 +312,8 @@ def build(dst, date):
             if not t:
                 continue
             wid = osm_id(f['properties'])
+            if t.get('piste:type') == 'downhill':
+                lines_dh += parts
             for i, cs in enumerate(parts):
                 if len(cs) < 2:
                     continue
@@ -226,6 +326,10 @@ def build(dst, date):
         log(kind, n, 'in den Alpen')
         if n == 0:
             raise RuntimeError(f'OpenSkiData: keine {kind} in den Alpen erkannt – Format geändert?')
+    al = area_lines(polys, lines_dh)
+    for t, cs in al:
+        ways.append((fake[0], t, [(round(c[0] * 1e5), round(c[1] * 1e5)) for c in cs])); fake[0] += 1
+    log(len(polys), 'Pistenflächen, davon', len(al), 'ohne eigene Linie → Mittellinie ergänzt')
     blocks = {}
     for wid, t, cs in ways:
         keys = set()
@@ -273,6 +377,8 @@ def from_release(cached):
     d = json.loads(gzip.decompress(data))
     if len(d.get('blocks') or {}) < 300:
         raise RuntimeError('Release-Datei ungültig')
+    if os.path.exists(cached) and len(data) < 0.9 * os.path.getsize(cached):
+        raise RuntimeError('Release-Datei auffällig klein (%.1f statt %.1f MB)' % (len(data) / 1e6, os.path.getsize(cached) / 1e6))
     open(tmp, 'wb').write(data)
     os.replace(tmp, cached)
     log('Release-Datei übernommen: Stand', d.get('date'), '·', len(d.get('huts') or []), 'Hütten')
@@ -315,5 +421,7 @@ def main(cache_dir, target_dir):
         log('in die App gepackt')
 
 
-if __name__ == '__main__':
+if __name__ == '__main__' and sys.argv[1] == '--pruefen':
+    pruefen(sys.argv[2], sys.argv[3])
+elif __name__ == '__main__':
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else '')

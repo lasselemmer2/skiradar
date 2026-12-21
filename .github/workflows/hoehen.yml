@@ -18,5 +18,7 @@ jobs:
           tag=$(gh release list --limit 20 --json tagName,isLatest -q '.[] | select(.isLatest) | .tagName')
           echo "Release: $tag"
           mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten --clobber
+          cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/vorher.json.gz"
           python3 tools/hoehen_bauen.py daten/alpen-pisten.json.gz
+          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/vorher.json.gz" --nur-vergleich
           gh release upload "$tag" daten/alpen-pisten.json.gz --clobber

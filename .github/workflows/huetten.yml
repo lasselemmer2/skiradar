@@ -22,11 +22,12 @@ jobs:
           tag=$(gh release list --limit 50 --json tagName,isLatest -q '.[] | select(.tagName|startswith("pisten-")) | .tagName' | sort -r | head -1)
           echo "tag=$tag" >> "$GITHUB_ENV"
           mkdir -p daten && gh release download "$tag" -p alpen-pisten.json.gz -D daten
+          cp daten/alpen-pisten.json.gz "$RUNNER_TEMP/vorher.json.gz"
       - name: Hütten ergänzen
         run: tools/huetten_osm.sh daten/alpen-pisten.json.gz
       - name: Datei ersetzen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -c "import gzip,json;d=json.loads(gzip.open('daten/alpen-pisten.json.gz').read());print('Hütten',len(d['huts']));assert len(d['huts'])>500 and len(d['blocks'])>300"
+          python3 tools/pisten_pruefen.py daten/alpen-pisten.json.gz --alt "$RUNNER_TEMP/vorher.json.gz" --nur-vergleich
           gh release upload "$tag" daten/alpen-pisten.json.gz --clobber
