@@ -1,0 +1,70 @@
+# Scharfes Winterbild (10 m) der Alpen aus wolkenarmen Copernicus-Sentinel-2-Tagen Ende Januar bis März.
+# Nur von Hand starten (einmal im Jahr reicht). Ergebnis im Zweig „winterbild-daten“: z6–z13 als WebP + index.json.
+# „teil“ = nur die ersten n Blöcke je Gruppe zum Ausprobieren, ohne Veröffentlichen.
+name: Winterbild bauen
+on:
+  workflow_dispatch:
+    inputs:
+      teil: { description: 'Probelauf: Blöcke je Gruppe (leer = alles + veröffentlichen)', default: '' }
+permissions:
+  contents: write
+concurrency: { group: winterbild, cancel-in-progress: false }
+jobs:
+  rechnen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: { g: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow scipy && sudo apt-get update -qq && sudo apt-get install -yqq gdal-bin >/dev/null && gdalinfo --version && gdalinfo --formats | grep -i jp2
+      - name: Blöcke rechnen
+        run: |
+          awk -v g=${{ matrix.g }} 'NR%20==g' tools/winterbild_bloecke.txt > liste.txt
+          if [ -n "${{ inputs.teil }}" ]; then head -n "${{ inputs.teil }}" liste.txt > l2 && mv l2 liste.txt; fi
+          mkdir -p ausgabe
+          xargs -P 3 -L 1 sh -c 'timeout 1500 python3 -u tools/winterbild_bauen.py $0 $1 ausgabe || echo "::warning::Block $0/$1 fehlt"' < liste.txt | tee ausgabe/log-${{ matrix.g }}.txt
+          tar cf teil.tar -C ausgabe .
+      - uses: actions/upload-artifact@v4
+        with: { name: 'wb-${{ matrix.g }}', path: teil.tar, compression-level: 0, retention-days: 3 }
+  ablegen:
+    needs: rechnen
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow scipy
+      - uses: actions/download-artifact@v4
+        with: { path: teile }
+      - name: Zusammenlegen und prüfen
+        run: |
+          mkdir -p ausgabe && for t in teile/*/teil.tar; do tar xf "$t" -C ausgabe; done
+          mkdir -p log && cat ausgabe/log-*.txt > log/log.txt && rm ausgabe/log-*.txt
+          python3 tools/winterbild_bauen.py uebersicht ausgabe
+          du -sh ausgabe; IST=$(find ausgabe/10 -name '*.webp' | wc -l); SOLL=$(wc -l < tools/winterbild_bloecke.txt); echo "$IST von $SOLL Blöcken"
+          cp -r ausgabe/8 log/z8
+          if [ -z "${{ inputs.teil }}" ] && [ $((IST*100)) -lt $((SOLL*97)) ]; then echo "::error::zu viele Blöcke fehlen – alter Stand bleibt"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: winterbild-log, path: log, retention-days: 14 }
+      - name: Veröffentlichen
+        if: inputs.teil == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ausgabe
+          git init -q -b winterbild-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config http.postBuffer 524288000
+          echo "Winterbild: enthält veränderte Copernicus-Sentinel-Daten 2024–2026. Gebaut mit tools/winterbild_bauen.py." > LIESMICH.txt
+          git add . && git commit -qm "Winterbild $(date -u +%F)"
+          for i in 1 2 3; do git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" winterbild-daten && exit 0; sleep 10; done; exit 1
