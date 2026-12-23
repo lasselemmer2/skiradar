@@ -26,13 +26,13 @@ def search(bb):
     return sorted(out)
 def warp(src, te, n, res, tmp, gd):
     d = os.path.join(tmp, "w%d.tif" % abs(hash((src, n))))
-    e = dict(os.environ, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.jp2", GDAL_HTTP_MULTIRANGE="YES")
-    run([gd + "gdalwarp", "-q", "-overwrite", "-t_srs", "EPSG:3857", "-te", *map(str, te), "-ts", str(n), str(n), "-r", res, "-ot", "Float32", "-wm", "300", "/vsicurl/" + src, d], env=e)
+    e = dict(os.environ, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2", GDAL_HTTP_TIMEOUT="60", GDAL_HTTP_CONNECTTIMEOUT="15", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.jp2", GDAL_HTTP_MULTIRANGE="YES")
+    run([gd + "gdalwarp", "-q", "-overwrite", "-t_srs", "EPSG:3857", "-te", *map(str, te), "-ts", str(n), str(n), "-r", res, "-ot", "Float32", "-wm", "300", "/vsicurl/" + src, d], env=e, timeout=240)
     a = np.asarray(Image.open(d)).astype("f4"); os.remove(d); return a
 def band(l1, k, te, n, tmp, gd):
     for v in (0, 1):
         try: return warp(f"{l1 % v}/{k}.jp2", te, n, "cubicspline", tmp, gd)
-        except subprocess.CalledProcessError: pass
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired): pass
 def tone(s):
     """Reflexion → Bild: feste Belichtung, Schatten anheben, Blaustich im Schatten dämpfen"""
     s = np.clip((s - np.array([.02, .033, .056], "f4")) / np.array([1.03, 1.0, .97], "f4") / 1.2, 0, None); l = (s @ np.array([.3, .59, .11], "f4"))[..., None]
@@ -43,10 +43,10 @@ def block(x, y, out, gd=""):
     w, no = ll(x, y, 10); e, s = ll(x + 1, y + 1, 10); cand = search([w, s, e, no]); img = np.zeros((n, n, 3), "f4"); wt = np.zeros((n, n), "f4"); used = []; cnt = {}; first = None
     with tempfile.TemporaryDirectory() as tmp:
         for sc, grid, i, base, off in cand:
-            if wt.min() > .98 or len(used) >= 9: break
+            if (wt < .9).mean() < .004 or len(used) >= 9: break      # winzige Restlücken füllt der Notnagel unten
             if cnt.get(grid, 0) >= 3: continue
             try: scl = warp(base + "/SCL.tif", te, 1024, "near", tmp, gd)
-            except subprocess.CalledProcessError: continue
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired): continue
             q = np.isin(scl, (8, 9, 10)); lb, _ = label(q); sz = np.bincount(lb.ravel()); cloud = q & (sz[lb] > 150)   # kleine „Wolken“ sind fast immer Schnee/Fels
             bad = binary_dilation(cloud, iterations=6) | (scl == 0)
             ok = gaussian_filter((~binary_dilation(bad, iterations=5)).astype("f4"), 5); ok[bad] = 0
