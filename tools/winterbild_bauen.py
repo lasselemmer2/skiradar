@@ -15,14 +15,14 @@ def run(a, **k): return subprocess.run(a, check=True, capture_output=True, **k)
 def ll(x, y, z):
     n = 2 ** z; return x / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
 def search(bb):
-    """Szenen Jan. 20–März 25 der letzten Winter, wolkenarm; je Kachelgebiet nach Wolken + fehlender Fläche sortiert"""
+    """Szenen Jan. 20–März 25 der letzten Winter, wolkenarm; je Kachelgebiet nach Wolken + fehlender Fläche − Schneefläche sortiert (lieber verschneit als ganz wolkenlos)"""
     out = []
     for y in (2026, 2025, 2024):
         q = {"collections": ["sentinel-2-l2a"], "bbox": bb, "datetime": f"{y}-01-20T00:00:00Z/{y}-03-25T00:00:00Z", "query": {"eo:cloud_cover": {"lt": 25}}, "limit": 100}
         r = run(["curl", "-sf", "-m", "60", "--retry", "4", "--retry-all-errors", "-H", "Content-Type: application/json", "-d", json.dumps(q), "https://earth-search.aws.element84.com/v1/search"]).stdout
         for f in json.loads(r)["features"]:
             p = f["properties"]
-            out.append((p["eo:cloud_cover"] + .5 * p.get("s2:nodata_pixel_percentage", 0) + (0 if y == 2026 else 1.5) + max(0, p.get("view:sun_elevation", 30) < 27) * 4, p.get("grid:code") or f["id"].split("_")[1], f["id"], f["assets"]["red"]["href"].rsplit("/", 1)[0], p.get("earthsearch:boa_offset_applied")))
+            out.append((p["eo:cloud_cover"] + .5 * p.get("s2:nodata_pixel_percentage", 0) + (0 if y == 2026 else 1.5) + max(0, p.get("view:sun_elevation", 30) < 27) * 15 - .3 * p.get("s2:snow_ice_percentage", 0), p.get("grid:code") or f["id"].split("_")[1], f["id"], f["assets"]["red"]["href"].rsplit("/", 1)[0], p.get("earthsearch:boa_offset_applied")))
     return sorted(out)
 def warp(src, te, n, res, tmp, gd):
     d = os.path.join(tmp, "w%d.tif" % abs(hash((src, n))))
@@ -36,8 +36,12 @@ def band(l1, k, te, n, tmp, gd):
 def tone(s):
     """Reflexion → Bild: feste Belichtung, Schatten anheben, Blaustich im Schatten dämpfen"""
     s = np.clip((s - np.array([.02, .033, .056], "f4")) / np.array([1.03, 1.0, .97], "f4") / 1.2, 0, None); l = (s @ np.array([.3, .59, .11], "f4"))[..., None]
-    t = np.clip(l, 1e-3, 1.3) ** .62 * .93; b = np.clip(s / np.maximum(l, 1e-3) * t, 0, 1); g = b.mean(-1, keepdims=True)
+    t = np.clip(l, 1e-3, 1.3) ** .54 * .95; b = np.clip(s / np.maximum(l, 1e-3) * t, 0, 1); g = b.mean(-1, keepdims=True)
     return np.clip(g + (b - g) * .55, 0, 1)
+def soft(cloud, none, n):
+    bad = binary_dilation(cloud, iterations=6) | none
+    ok = gaussian_filter((~binary_dilation(bad, iterations=22)).astype("f4"), 8); ok[binary_dilation(bad, iterations=3)] = 0   # weicher Übergang ~1 km, Bildrand ganz weg
+    return np.asarray(Image.fromarray(ok).resize((n, n), Image.BILINEAR)).copy()
 def block(x, y, out, gd=""):
     n = 4096; m = 2 * R / 2 ** 10; te = [x * m - R, R - (y + 1) * m, (x + 1) * m - R, R - y * m]
     w, no = ll(x, y, 10); e, s = ll(x + 1, y + 1, 10); cand = search([w, s, e, no]); img = np.zeros((n, n, 3), "f4"); wt = np.zeros((n, n), "f4"); used = []; cnt = {}; first = None
@@ -48,17 +52,17 @@ def block(x, y, out, gd=""):
             try: scl = warp(base + "/SCL.tif", te, 1024, "near", tmp, gd)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired): continue
             q = np.isin(scl, (8, 9, 10)); lb, _ = label(q); sz = np.bincount(lb.ravel()); cloud = q & (sz[lb] > 150)   # kleine „Wolken“ sind fast immer Schnee/Fels
-            bad = binary_dilation(cloud, iterations=6) | (scl == 0)
-            ok = gaussian_filter((~binary_dilation(bad, iterations=5)).astype("f4"), 5); ok[bad] = 0
-            ok = np.asarray(Image.fromarray(ok).resize((n, n), Image.BILINEAR)); need = np.clip(1 - wt, 0, 1) * ok
-            if need.mean() < .003: continue
+            none = scl == 0; need = soft(cloud, none, n) * np.clip(1 - wt, 0, 1)
+            if need.mean() < .004: continue
             m_ = re.match(r"S2._(\d+)([A-Z])([A-Z]+)_(\d{4})(\d\d)(\d\d)_(\d+)", i)
             l1 = "https://sentinel-s2-l1c.s3.amazonaws.com/tiles/%s/%s/%s/%s/%d/%d/%%d" % (*m_.group(1, 2, 3, 4), int(m_.group(5)), int(m_.group(6)))
             with cf.ThreadPoolExecutor(3) as ex: b = list(ex.map(lambda k: band(l1, k, te, n, tmp, gd), ("B04", "B03", "B02")))
             if any(v is None for v in b): continue
-            a = np.stack(b, -1); need[(a < 1).any(-1)] = 0; a = (a - 1000) / 1e4      # 0 = keine Daten, sonst 1000 Versatz (ab Verarbeitung 04.00)
+            a = np.stack(b, -1); nod = (a < 1).any(-1).reshape(1024, 4, 1024, 4).any((1, 3)); a = (a - 1000) / 1e4      # 0 = keine Daten, sonst 1000 Versatz (ab Verarbeitung 04.00)
+            if (nod & ~none).any(): none = none | nod; need = soft(cloud, none, n) * np.clip(1 - wt, 0, 1)      # am Streifenrand enden die Farbkanäle versetzt → bunter Rand
             if first is None: first = [np.zeros((n, n, 3), "f4"), np.zeros((n, n), "f4")]
-            hole = (first[1] == 0) & (a > -.1).all(-1); first[0][hole] = a[hole]; first[1][hole] = 1      # Notnagel für Löcher: beste Szene ohne Wolkenmaske
+            edge = np.asarray(Image.fromarray(binary_dilation(none, iterations=4)).resize((n, n), Image.NEAREST))
+            hole = (first[1] == 0) & (a > -.1).all(-1) & ~edge; first[0][hole] = a[hole]; first[1][hole] = 1      # Notnagel für Löcher: beste Szene ohne Wolkenmaske
             img += a * need[..., None]; wt += need; used.append(i); cnt[grid] = cnt.get(grid, 0) + 1
     if wt.max() == 0: return used, 0
     gap = np.clip(1 - wt / .5, 0, 1) * first[1]; img += first[0] * gap[..., None]; wt += gap
