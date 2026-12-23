@@ -1,0 +1,1 @@
+Winterbild: enthält veränderte Copernicus-Sentinel-Daten 2024–2026. Gebaut mit tools/winterbild_bauen.py.
