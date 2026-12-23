@@ -14,6 +14,8 @@ R = 20037508.342789244
 def run(a, **k): return subprocess.run(a, check=True, capture_output=True, **k)
 def ll(x, y, z):
     n = 2 ** z; return x / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
+DUNST = ("_20260304_",)   # diesige Tage: wolkenlos gemeldet, aber braun und flau
+
 def search(bb):
     """Szenen Jan. 20–März 25 der letzten Winter, wolkenarm; je Kachelgebiet nach Wolken + fehlender Fläche − Schneefläche sortiert (lieber verschneit als ganz wolkenlos)"""
     out = []
@@ -22,6 +24,7 @@ def search(bb):
         r = run(["curl", "-sf", "-m", "60", "--retry", "4", "--retry-all-errors", "-H", "Content-Type: application/json", "-d", json.dumps(q), "https://earth-search.aws.element84.com/v1/search"]).stdout
         for f in json.loads(r)["features"]:
             p = f["properties"]
+            if any(d in f["id"] for d in DUNST): continue
             out.append((p["eo:cloud_cover"] + .5 * p.get("s2:nodata_pixel_percentage", 0) + (0 if y == 2026 else 1.5) + max(0, 36 - p.get("view:sun_elevation", 30)) * 1.5 - .3 * p.get("s2:snow_ice_percentage", 0), p.get("grid:code") or f["id"].split("_")[1], f["id"], f["assets"]["red"]["href"].rsplit("/", 1)[0], p.get("earthsearch:boa_offset_applied")))
     return sorted(out)
 def warp(src, te, n, res, tmp, gd):
@@ -80,6 +83,11 @@ def block(x, y, out, gd=""):
 def overview(out):
     """z9–z6 aus den z10-Kacheln + index.json (welche z10-Blöcke es gibt)"""
     b = [f"{x}/{f[:-5]}" for x in os.listdir(f"{out}/10") for f in os.listdir(f"{out}/10/{x}")]
+    # Rand in der Übersicht weich ausblenden (sonst Treppe aus Kacheln vor dem Satellitenbild): 0 am Rand, voll nach gut einem halben Block
+    q = [tuple(map(int, i.split("/"))) for i in b]; X0 = min(i[0] for i in q) // 2 * 2 - 2; Y0 = min(i[1] for i in q) // 2 * 2 - 2; C = 32
+    M = np.zeros(((max(i[1] for i in q) - Y0 + 4) * C, (max(i[0] for i in q) - X0 + 4) * C), "f4")
+    for x, y in q: M[(y - Y0) * C:(y - Y0 + 1) * C, (x - X0) * C:(x - X0 + 1) * C] = 1
+    M = np.clip(gaussian_filter(M, C * .3) * 2 - 1.05, 0, .9) / .9
     for z in (9, 8, 7, 6):
         P = {}
         for x in os.listdir(f"{out}/{z + 1}"):
@@ -87,7 +95,11 @@ def overview(out):
         for (x, y), l in P.items():
             t = Image.new("RGBA", (1024, 1024))
             for u, v in l: t.paste(Image.open(f"{out}/{z + 1}/{u}/{v}.webp").convert("RGBA"), ((u % 2) * 512, (v % 2) * 512))
-            os.makedirs(f"{out}/{z}/{x}", exist_ok=True); t.resize((512, 512), Image.LANCZOS).save(f"{out}/{z}/{x}/{y}.webp", quality=72, method=6)
+            t = t.resize((512, 512), Image.LANCZOS)
+            if z == 9:                               # die gröberen Stufen erben die Maske
+                i, j = (x * 2 - X0) * C, (y * 2 - Y0) * C; a = np.asarray(t).copy(); m = Image.fromarray(M[j:j + 2 * C, i:i + 2 * C]).resize((512, 512), Image.BILINEAR)
+                a[..., 3] = (a[..., 3] * np.asarray(m)).astype("u1"); t = Image.fromarray(a, "RGBA")
+            os.makedirs(f"{out}/{z}/{x}", exist_ok=True); t.save(f"{out}/{z}/{x}/{y}.webp", quality=72, method=6)
     json.dump({"b": sorted(b)}, open(f"{out}/index.json", "w")); print(len(b), "Blöcke")
 if __name__ == "__main__":
     gd = sys.argv[sys.argv.index("--gdal") + 1].rstrip("/") + "/" if "--gdal" in sys.argv else ""
