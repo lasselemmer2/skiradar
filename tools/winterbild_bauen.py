@@ -18,11 +18,11 @@ def search(bb):
     """Szenen Jan. 20–März 25 der letzten Winter, wolkenarm; je Kachelgebiet nach Wolken + fehlender Fläche − Schneefläche sortiert (lieber verschneit als ganz wolkenlos)"""
     out = []
     for y in (2026, 2025, 2024):
-        q = {"collections": ["sentinel-2-l2a"], "bbox": bb, "datetime": f"{y}-01-20T00:00:00Z/{y}-03-25T00:00:00Z", "query": {"eo:cloud_cover": {"lt": 25}}, "limit": 100}
+        q = {"collections": ["sentinel-2-l2a"], "bbox": bb, "datetime": f"{y}-01-20T00:00:00Z/{y}-03-25T00:00:00Z", "query": {"eo:cloud_cover": {"lt": 45}}, "limit": 100}
         r = run(["curl", "-sf", "-m", "60", "--retry", "4", "--retry-all-errors", "-H", "Content-Type: application/json", "-d", json.dumps(q), "https://earth-search.aws.element84.com/v1/search"]).stdout
         for f in json.loads(r)["features"]:
             p = f["properties"]
-            out.append((p["eo:cloud_cover"] + .5 * p.get("s2:nodata_pixel_percentage", 0) + (0 if y == 2026 else 1.5) + max(0, p.get("view:sun_elevation", 30) < 27) * 15 - .3 * p.get("s2:snow_ice_percentage", 0), p.get("grid:code") or f["id"].split("_")[1], f["id"], f["assets"]["red"]["href"].rsplit("/", 1)[0], p.get("earthsearch:boa_offset_applied")))
+            out.append((p["eo:cloud_cover"] + .5 * p.get("s2:nodata_pixel_percentage", 0) + (0 if y == 2026 else 1.5) + max(0, 36 - p.get("view:sun_elevation", 30)) * 1.5 - .3 * p.get("s2:snow_ice_percentage", 0), p.get("grid:code") or f["id"].split("_")[1], f["id"], f["assets"]["red"]["href"].rsplit("/", 1)[0], p.get("earthsearch:boa_offset_applied")))
     return sorted(out)
 def warp(src, te, n, res, tmp, gd):
     d = os.path.join(tmp, "w%d.tif" % abs(hash((src, n))))
@@ -47,8 +47,8 @@ def block(x, y, out, gd=""):
     w, no = ll(x, y, 10); e, s = ll(x + 1, y + 1, 10); cand = search([w, s, e, no]); img = np.zeros((n, n, 3), "f4"); wt = np.zeros((n, n), "f4"); used = []; cnt = {}; first = None
     with tempfile.TemporaryDirectory() as tmp:
         for sc, grid, i, base, off in cand:
-            if (wt < .9).mean() < .004 or len(used) >= 9: break      # winzige Restlücken füllt der Notnagel unten
-            if cnt.get(grid, 0) >= 3: continue
+            if (wt < .9).mean() < .004 or len(used) >= 14: break      # winzige Restlücken füllt der Notnagel unten
+            if cnt.get(grid, 0) >= 7: continue
             try: scl = warp(base + "/SCL.tif", te, 1024, "near", tmp, gd)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired): continue
             q = np.isin(scl, (8, 9, 10)); lb, _ = label(q); sz = np.bincount(lb.ravel()); cloud = q & (sz[lb] > 150)   # kleine „Wolken“ sind fast immer Schnee/Fels
@@ -66,7 +66,7 @@ def block(x, y, out, gd=""):
             img += a * need[..., None]; wt += need; used.append(i); cnt[grid] = cnt.get(grid, 0) + 1
     if wt.max() == 0: return used, 0
     gap = np.clip(1 - wt / .5, 0, 1) * first[1]; img += first[0] * gap[..., None]; wt += gap
-    im = tone(img / np.maximum(wt, 1e-3)[..., None]); al = (np.clip((wt - .3) / .4, 0, 1) * 255).astype("u1")
+    im = tone(img / np.maximum(wt, 1e-3)[..., None]); al = (np.clip(wt / .05, 0, 1) * 255).astype("u1")
     A = Image.fromarray(np.dstack([(im * 255 + .5).astype("u1"), al]), "RGBA"); size = 0
     for z in (13, 12, 11, 10):                       # 512-px-Kacheln: z13 = volle Auflösung
         k = 2 ** (z - 10); B = A if z == 13 else A.resize((512 * k, 512 * k), Image.LANCZOS)
