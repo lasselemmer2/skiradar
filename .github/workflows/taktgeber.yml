@@ -39,6 +39,7 @@ jobs:
           radar.yml 3 3
           niederschlag.yml 150 150
           stationen.yml 40 90
+          schneeprofile.yml 150 600
           schneefeld.yml 75 120
           lawinen-training.yml 75 120
           schnee-test.yml 150 240
