@@ -1,6 +1,6 @@
 # Rückblick-Test Schneequalität
 
-Stand 2026-12-24 · 138688 Modellwerte, davon 112336 mit Lagebericht
+Stand 2026-12-25 · 138688 Modellwerte, davon 112336 mit Lagebericht
 
 | Vergleich | Fälle | Bericht ja | Trefferquote | Fehlalarme | Modell ja wenn Bericht ja | … wenn Bericht nein | HSS |
 |---|---|---|---|---|---|---|---|
