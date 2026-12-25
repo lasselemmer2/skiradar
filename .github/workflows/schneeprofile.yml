@@ -1,0 +1,37 @@
+# Holt alle 2 h die echten, gegrabenen Schneeprofile der Saison (Lawinenwarndienste, avalanche.report, CC BY 4.0) und legt sie
+# als eine kleine Datei im Zweig „schneeprofil-daten“ ab. Die App lädt:
+# https://raw.githubusercontent.com/lasselemmer2/skiradar/schneeprofil-daten/profile.json
+# Nur neue oder geänderte Profile werden abgerufen; ist die Quelle weg, bleibt der letzte gute Stand.
+name: Schneeprofile aktualisieren
+on:
+  schedule:
+    - cron: '23 5-21/2 * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: schneeprofile
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Profile holen
+        run: |
+          mkdir -p alt ausgabe
+          curl -sfL -o alt/profile.json "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/schneeprofil-daten/profile.json" || rm -f alt/profile.json
+          python3 tools/schneeprofile_bauen.py ausgabe alt/profile.json
+      - name: Als Datei-Zweig ablegen (ein einziger Commit, wird überschrieben)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s ausgabe/profile.json ] || { echo "nichts Neues abzulegen"; exit 0; }
+          mkdir -p /tmp/sp && cp ausgabe/profile.json /tmp/sp/
+          cd /tmp/sp
+          git init -q -b schneeprofil-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Schneeprofile $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" schneeprofil-daten
