@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, date
 
 API = 'https://avalanche.report/profiles-app/api/profiles'
-UA = {'User-Agent': 'MetaSnow/1.0 (+https://github.com/lasselemmer2/skiradar)'}
+UA = {'User-Agent': 'schneeprofil-abruf/1.0'}   # bewusst neutral, ohne Namen oder Repo
 REG = 'AT-02,AT-03,AT-04,AT-05,AT-06,AT-07,AT-08,DE-BY,IT-32-BZ,IT-32-TN,IT-21,IT-23,IT-25,IT-34,IT-36,CH,SI,FR'
 VERSION = 1
 KORN = {'PP', 'DF', 'RG', 'FC', 'DH', 'SH', 'MF', 'IF', 'MM', 'FCxr', 'MFcr', 'PPgp', 'RGwp', 'RGxf', 'FCso', 'FCsf', 'DHcp', 'DHch', 'DHla', 'MFcl', 'MFpc', 'MFsl', 'PPrm', 'IFil', 'IFrc', 'IFbi', 'IFsc', 'DFdc', 'DFbk'}
