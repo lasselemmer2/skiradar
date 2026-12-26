@@ -158,23 +158,40 @@ def schmelz_tabelle(p, now_ms):
     return (-(mt_h - mt_f[:, None, None])).astype(np.float32)
 
 # ---------- SNOWGRID (Hintergrund) ----------
+SG_MERK = ['https://raw.githubusercontent.com/lasselemmer2/skiradar/schnee-daten/snowgrid.npz', _API.format(f='snowgrid.npz', b='schnee-daten')]
+
 def snowgrid():
-    """→ (Suchbaum über die Zellmitten, Schneehöhe cm je Zelle, Rand-Rechteck, Alter in Tagen) oder None – dann wie früher nur Stationen."""
-    import netCDF4
-    for alt in range(1, 5):                                # Analyse von gestern, sonst bis zu 4 Tage alt
-        tag = time.strftime('%Y-%m-%dT00:00', time.gmtime(time.time() - alt * 86400))
+    """→ (Suchbaum über die Zellmitten, Schneehöhe cm je Zelle, Alter in Tagen) oder None – dann wie früher nur Stationen.
+    Die Analyse kommt einmal am Tag neu, der Job läuft stündlich: letzter guter Stand liegt als snowgrid.npz beim Ergebnis,
+    abgefragt wird nur, wenn es einen neueren Tag geben kann. Hängt die Schnittstelle, gilt der gemerkte Stand (bis 4 Tage)."""
+    tag = lambda alt: time.strftime('%Y-%m-%d', time.gmtime(time.time() - alt * 86400))
+    alter = lambda t: round((time.time() - time.mktime(time.strptime(t, '%Y-%m-%d'))) / 86400 - .5)
+    merk = None
+    try:
+        d = np.load(io.BytesIO(get(SG_MERK, tries=1))); merk = (str(d['tag']), d['lon'], d['lat'], d['v'])
+        print('SNOWGRID gemerkt:', merk[0], flush=True)
+    except Exception as e:  # noqa: BLE001
+        print('SNOWGRID: kein gemerkter Stand', repr(e)[:120], flush=True)
+    for alt in (1, 2):
+        t = tag(alt)
+        if merk and merk[0] >= t: break
         try:
-            raw = get(f'{SG_URL}?parameters=snow_depth&start={tag}&end={tag}&bbox={SG_BBOX}&output_format=netcdf', tries=2)
+            import netCDF4
+            u = f'{SG_URL}?parameters=snow_depth&start={t}T00:00&end={t}T00:00&bbox={SG_BBOX}&output_format=netcdf'
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'schneefeld-abruf/1.0'}), timeout=75) as r: raw = r.read()
             with netCDF4.Dataset('sg', memory=raw) as d:
                 la, lo = np.ma.filled(d['lat'][:].astype(np.float64), np.nan), np.ma.filled(d['lon'][:].astype(np.float64), np.nan)
                 v = np.ma.filled(d['snow_depth'][:].astype(np.float64), np.nan).reshape(-1, *la.shape)[-1] * 100
             ok = np.isfinite(v) & np.isfinite(la) & np.isfinite(lo) & (v >= 0) & (v < 1500)
             if ok.sum() < 50000: raise ValueError(f'nur {ok.sum()} Zellen')
-            print(f'SNOWGRID vom {tag[:10]}: {ok.sum()} Zellen, {len(raw) // 1024} kB, Mittel {v[ok].mean():.0f} cm', flush=True)
-            return cKDTree(KM(lo[ok], la[ok])), v[ok], alt
+            merk = (t, lo[ok].astype(np.float32), la[ok].astype(np.float32), np.round(v[ok]).astype(np.uint16)); break
         except Exception as e:  # noqa: BLE001
-            print('SNOWGRID fehlt', tag[:10], repr(e)[:200], flush=True)
-    return None
+            print('SNOWGRID fehlt', t, repr(e)[:200], flush=True)
+    if not merk: return None
+    os.makedirs(OUT, exist_ok=True); np.savez_compressed(os.path.join(OUT, 'snowgrid.npz'), tag=merk[0], lon=merk[1], lat=merk[2], v=merk[3])
+    if merk[0] < tag(4): print('SNOWGRID zu alt:', merk[0], flush=True); return None
+    v = merk[3].astype(np.float64); print(f'SNOWGRID vom {merk[0]}: {len(v)} Zellen, Mittel {v.mean():.0f} cm', flush=True)
+    return cKDTree(KM(merk[1].astype(np.float64), merk[2].astype(np.float64))), v, alter(merk[0])
 
 def sg_wert(sg, P):
     """Analyse an Punkten (km-Koordinaten): weich aus den 4 nächsten Zellen; dazu Gewicht 0–1 (läuft zum Rand hin über ~12 km aus)."""
