@@ -37,6 +37,7 @@ WX_URL = ['https://raw.githubusercontent.com/lasselemmer2/skiradar/wetter-daten/
           'https://github.com/lasselemmer2/skiradar/releases/download/wetter/wetter-berg.json.gz',
           _API.format(f='wetter-berg.json.gz', b='wetter-daten')]
 SG_URL = 'https://dataset.api.hub.geosphere.at/v1/grid/historical/snowgrid_cl-v2-1d-1km'
+SG_BBOX = '46.161329,9.39391,49.177527,17.38218'          # ganzes Gebiet der Analyse (S, W, N, O)
 SG_D = 8.0                                             # SNOWGRID zählt wie eine Station in 8 km Entfernung
 SG_G = float(os.environ.get('SG_G', .05))              # cm je m Höhenunterschied innerhalb der 1-km-Zelle
 DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
@@ -163,7 +164,7 @@ def snowgrid():
     for alt in range(1, 5):                                # Analyse von gestern, sonst bis zu 4 Tage alt
         tag = time.strftime('%Y-%m-%dT00:00', time.gmtime(time.time() - alt * 86400))
         try:
-            raw = get(f'{SG_URL}?parameters=snow_depth&start={tag}&end={tag}&output_format=netcdf', tries=2)
+            raw = get(f'{SG_URL}?parameters=snow_depth&start={tag}&end={tag}&bbox={SG_BBOX}&output_format=netcdf', tries=2)
             with netCDF4.Dataset('sg', memory=raw) as d:
                 la, lo = np.ma.filled(d['lat'][:].astype(np.float64), np.nan), np.ma.filled(d['lon'][:].astype(np.float64), np.nan)
                 v = np.ma.filled(d['snow_depth'][:].astype(np.float64), np.nan).reshape(-1, *la.shape)[-1] * 100
