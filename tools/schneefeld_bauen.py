@@ -11,7 +11,8 @@ Gleiche Rechnung wie früher in der App, nur einmal zentral für die ganzen Alpe
     erst an den Stationen geeicht (Abweichung der Nachbarn ähnlicher Höhe, gedämpft), dann mit den Stationen gemischt –
     zählt wie eine Station in 8 km Entfernung. Neben einer Station ähnlicher Höhe gilt also weiter deren Messwert,
     wo nur Tal-Stationen in der Nähe sind (Ostösterreich), die Analyse. Vorher wurde dort vom Tal hochgerechnet:
-    an 116 unabhängigen Bergstationen (26.12.2026) im Mittel 32 cm zu wenig, jetzt ~5–9 cm (Streuung 59 → 46 cm).
+    an 138 unabhängigen Bergstationen über 1.500 m (26.12.2026) im Mittel 28 cm zu wenig, jetzt ~10 cm (Streuung 57 → 43 cm),
+    in Steiermark/Ober-/Niederösterreich 53 → 16 cm zu wenig.
  2c. Ausreißer (Station weicht > Faktor 2,5–3 von dem ab, was die Nachbarn erwarten lassen – verweht, defekt) zählen nur zu 10 %.
  3. Hang & Sonne: Schmelze der letzten 5 Tage auf genau diesem Hang minus Schmelze im flachen Messfeld
     (Temperatur, Niederschlag, Sonnenscheindauer des nächsten Wetterpunkts, Sonnenstand stündlich).
@@ -39,7 +40,7 @@ WX_URL = ['https://raw.githubusercontent.com/lasselemmer2/skiradar/wetter-daten/
 SG_URL = 'https://dataset.api.hub.geosphere.at/v1/grid/historical/snowgrid_cl-v2-1d-1km'
 SG_BBOX = '46.161329,9.39391,49.177527,17.38218'          # ganzes Gebiet der Analyse (S, W, N, O)
 SG_D = 8.0                                             # SNOWGRID zählt wie eine Station in 8 km Entfernung
-SG_G = float(os.environ.get('SG_G', .05))              # cm je m Höhenunterschied innerhalb der 1-km-Zelle
+SG_G = float(os.environ.get('SG_G', .1))              # cm je m Höhenunterschied innerhalb der 1-km-Zelle
 DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 LON0, LON1, LAT0, LAT1 = 4.5, 17.5, 43.5, 48.5        # Alpenraum (W, O, S, N)
 NX, NY = 360, 540                                      # Zellen je Grad (≈ 213 m × 206 m)
@@ -201,6 +202,10 @@ def sg_wert(sg, P):
     x = np.where(sw > 0, (w * v[np.where(ok, ix, 0)]).sum(1) / np.where(sw > 0, sw, 1), 0)
     return x, sw > 0
 
+# Über 2.500 m nimmt das Gewicht ab, ab 3.000 m zählen nur Stationen: auf Gletschern enthält die Analyse alten Firn
+# (26.12.2026: Sonnblick 338 statt 102 cm, Kitzsteinhorn 290 statt 195 cm).
+sg_hoehe = lambda Z: np.clip((3000 - Z) / 500, 0, 1)
+
 def rand_gewicht(sg):
     # Raster 5 km: Anteil gültiger Zellen im Umkreis ~12 km → 0 am Rand, 1 innen
     P = sg[0].data; g = 5.0; o = P.min(0) - 30; n = np.ceil((P.max(0) + 30 - o) / g).astype(int) + 1
@@ -230,7 +235,7 @@ def sg_abweichung(B, r, btree, P, Z, k=40):
 C = math.cos(math.radians(46.5))
 KM = lambda lon, lat: np.c_[np.asarray(lon) * 111.3 * C, np.asarray(lat) * 111.3]
 
-def pruefen(S, g, q, KS, sv, sok, z=None):
+def pruefen(S, g, q, KS, sv, sok):
     """Selbstprüfung im Protokoll: jede Station im SNOWGRID-Gebiet aus den übrigen schätzen, ohne und mit Hintergrund."""
     I = np.where(sok & (q == 1))[0]; r = S[:, 3] - sv; E = []
     for i in I:
@@ -238,7 +243,7 @@ def pruefen(S, g, q, KS, sv, sok, z=None):
         dkm = np.hypot(*(KS - KS[i]).T); n = np.argsort(np.where(m, dkm, 1e9))[:14]; dz = S[i, 2] - S[n, 2]
         w = q[n] / (dkm[n] ** 2 + .25) / (1 + np.abs(dz) / 200); b = (w * np.maximum(0, S[n, 3] + g[n] * np.clip(dz, -1500, 1500))).sum() / w.sum()
         n2 = I[I != i]; w2 = 1 / (dkm[n2] ** 2 + 4) / (1 + ((S[i, 2] - S[n2, 2]) / 150) ** 2); w2[dkm[n2] > 100] = 0
-        x = max(0, sv[i] + (w2 * r[n2]).sum() / (w2.sum() + 1 / 225)); w0 = 1 / SG_D ** 2
+        x = max(0, sv[i] + (w2 * r[n2]).sum() / (w2.sum() + 1 / 225)); w0 = sg_hoehe(S[i, 2]) / SG_D ** 2
         E.append((S[i, 2], b - S[i, 3], (b * w.sum() + x * w0) / (w.sum() + w0) - S[i, 3], sv[i] - S[i, 3]))
     E = np.array(E); f = lambda e: f'{e.mean():5.1f}/{np.abs(e).mean():4.1f}' if len(e) else '–'
     for a, b in ((0, 1100), (1100, 1500), (1500, 9000)):
@@ -279,10 +284,10 @@ def main():
     if sg:
         sgr = rand_gewicht(sg); zij = lambda lon, lat: (np.clip(((LAT1 - lat) * NY).astype(int), 0, H - 1), np.clip(((lon - LON0) * NX).astype(int), 0, W - 1))
         sv, sok = sg_wert(sg, KS); zz = zs[zij(S[:, 0], S[:, 1])]
-        sv = np.maximum(0, sv + SG_G * (S[:, 2] - zz)); m = sok & (q == 1)
+        sv = np.maximum(0, sv + SG_G * (S[:, 2] - zz)); m = sok & (q == 1) & (S[:, 2] < 2800)
         B, r = S[m], (S[:, 3] - sv)[m]; btree = cKDTree(KS[m])
         print(f'Stationen im SNOWGRID-Gebiet {m.sum()}, Abweichung vor Eichung {r.mean():.0f} cm', flush=True)
-        pruefen(S, g, q, KS, sv, sok, z=None)
+        pruefen(S, g, q, KS, sv, sok & (S[:, 2] < 2800))
     # Wetterpunkte + Schmelztabellen
     WP = wetter(); print('Wetterpunkte', len(WP), flush=True)
     TB = np.stack([schmelz_tabelle(p, now_ms) for p in WP]) if WP else None
@@ -300,7 +305,7 @@ def main():
             if xok.any():
                 Px, Zx = P[xok], Z[xok]
                 x = np.maximum(0, x[xok] + SG_G * (Zx - zs[jj].ravel()[xok]))
-                x = np.maximum(0, x + sg_abweichung(B, r, btree, Px, Zx)); w0 = sgr(Px) / SG_D ** 2
+                x = np.maximum(0, x + sg_abweichung(B, r, btree, Px, Zx)); w0 = sgr(Px) * sg_hoehe(Zx) / SG_D ** 2
                 base[xok] = (base[xok] * sw[xok] + x * w0) / (sw[xok] + w0)
         d = base.copy()
         if WP:
