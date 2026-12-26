@@ -3,7 +3,10 @@
 
 Quellen (alle frei, ohne Schlüssel; jede Quelle für sich abgesichert – fällt eine aus, bleiben die anderen):
   SLF IMIS + Vergleichsstationen (Schweiz)        CC BY 4.0   https://measurement-api.slf.ch
-  Lawinenwarndienste Tirol, Südtirol, Trentino    CC BY 4.0   https://avalanche.report
+  Lawinenwarndienst Tirol                         CC BY 4.0   https://avalanche.report
+  Lawinenwarndienst Südtirol                      CC0         https://geoservices.buergernetz.bz.it (seit Dez. 2026 nicht mehr in der Tiroler Datei)
+  Meteotrentino                                   CC BY 4.0   https://dati.meteotrentino.it
+  ARPA Lombardia                                  CC0         https://www.dati.lombardia.it (eigene Liste „s2“, siehe unten)
   GeoSphere Austria TAWES (Österreich)            CC BY 4.0   https://data.hub.geosphere.at
   Météo-France Stationen (franz. Alpen, täglich)  Licence Ouverte 2.0  https://meteo.data.gouv.fr
   Deutscher Wetterdienst (bayerische Alpen)       CC BY 4.0   https://opendata.dwd.de
@@ -13,12 +16,15 @@ Quellen (alle frei, ohne Schlüssel; jede Quelle für sich abgesichert – fäll
 
 Aufruf: python3 tools/stationen_bauen.py <ausgabeordner>
 Ergebnis: <ausgabeordner>/stationen.json
-  {"ts": Unixzeit, "q": {quelle: anzahl}, "s": [[lon, lat, höhe_m, name, schneehöhe_cm, änderung_24h_cm|null, neuschnee_24h_cm|null, messzeit_unix, quelle], …]}
+  {"ts": Unixzeit, "q": {quelle: anzahl}, "s": [[lon, lat, höhe_m, name, schneehöhe_cm, änderung_24h_cm|null, neuschnee_24h_cm|null, messzeit_unix, quelle], …],
+   "s2": [ … ]}   gleiche Zeilen aus Quellen, die App-Versionen bis 1.0.18 noch nicht beim Namen kennen
+Nicht verwendet (keine Lizenzangabe gefunden, 26.12.2026): lawinen.at/smet/* (Salzburg, Steiermark, Vorarlberg, Bayern …), ÖBB, Slowenien.
 """
-import csv, gzip, io, json, os, re, sys, threading, time, urllib.parse, urllib.request
+import csv, gzip, html, io, json, os, re, sys, threading, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-UA = {'User-Agent': 'MetaSnow/1.0 (+https://github.com/lasselemmer2/skiradar)'}
+UA = {'User-Agent': 'schneehoehen-abruf/1.0'}
 BBOX = (4.3, 42.8, 17.8, 49.8)          # lon_min, lat_min, lon_max, lat_max
 MAX_ALT_H = 36                           # ältere Messungen werden weggelassen (Stunden)
 BUDGET_S = int(os.environ.get('STATIONEN_BUDGET_S', 12 * 60))   # Zeitbudget je Lauf: hängt eine Quelle, fehlt nur sie (Job-Limit 25 min)
@@ -109,6 +115,68 @@ def euregio():
         if hs is None or not p.get('date'):
             continue
         out.append([c[0], c[1], c[2] if len(c) > 2 else None, p.get('name') or '', hs, rnd(num(p.get('HSD24'))), None, iso(p['date']), 'euregio'])
+    return out
+
+
+# ------------------------------------------- Südtirol (offene Daten, CC0)
+def suedtirol():
+    out = []
+    j = getj('https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/geojson/stations.geojson')
+    for f in j['features']:
+        p, c = f['properties'], f['geometry']['coordinates']
+        hs, d24 = num(p.get('HS')), num(p.get('HSD_24'))          # Meter, -777 = keine Daten
+        if hs is None or hs < 0 or not p.get('date'):
+            continue
+        d24 = None if d24 is None or abs(d24) > 3 else d24 * 100
+        name = (p.get('name') or '').split(' - ')[0]
+        out.append([c[0], c[1], c[2] if len(c) > 2 else num(p.get('altitude')), name, hs * 100, rnd(d24), None, iso(p['date']), 'euregio'])
+    return out
+
+
+# ------------------------------------------- Trentino (Meteotrentino, CC BY 4.0)
+def trentino():
+    base = 'https://dati.meteotrentino.it/service.asmx/'
+    st = []
+    for a in re.findall(r'<anagrafica>(.*?)</anagrafica>', get(base + 'listaStazioni').decode('utf-8', 'replace'), re.S):
+        d = {k: html.unescape(v) for k, v in re.findall(r'<(\w+)>([^<]*)</', a)}
+        if not d.get('fine') and (num(d.get('quota')) or 0) >= 700:
+            st.append(d)
+
+    def eine(d):
+        try:
+            x = get(base + 'getLastDataOfMeteoStation?codice=' + d['codice'], timeout=30, tries=2).decode('utf-8', 'replace')
+        except Exception:  # noqa: BLE001 – eine fehlende Station stört die anderen nicht
+            return None
+        m = re.search(r'<snow_depth_list>(.*?)</snow_depth_list>', x, re.S)
+        v = [(iso(re.sub(r'([+-]\d\d)$', r'\1:00', t)), float(h)) for t, h in re.findall(r'<date>([^<]+)</date>\s*<value>([-\d.]+)</value>', m.group(1))] if m else []
+        v = sorted(x for x in v if 0 <= x[1] < 1500)
+        if not v:
+            return None
+        t, hs = v[-1]
+        old = [x for x in v if t - 30 * 3600 <= x[0] <= t - 23 * 3600]
+        return [num(d['longitudine']), num(d['latitudine']), num(d['quota']), d['nome'], hs, rnd(hs - old[-1][1]) if old else None, None, t, 'euregio']
+    with ThreadPoolExecutor(6) as ex:
+        return [r for r in ex.map(eine, st) if r]
+
+
+# ------------------------------------------- Lombardei (ARPA Lombardia, CC0)
+def lombardia():
+    base = 'https://www.dati.lombardia.it/resource/'
+    st = {x['idsensore']: x for x in getj(base + 'nf78-nj6b.json?' + urllib.parse.urlencode({'$where': "tipologia='Altezza Neve' AND storico='N'", '$limit': 1000}))}
+    ab = datetime.fromtimestamp(time.time() - 2 * 86400, timezone.utc).strftime('%Y-%m-%dT%H:00:00')
+    q = {'$select': 'idsensore,data,valore', '$where': "data > '%s' AND stato='VA' AND idsensore in(%s)" % (ab, ','.join("'%s'" % k for k in st)), '$order': 'data', '$limit': 50000}
+    by = {}
+    for r in getj(base + '647i-nhxk.json?' + urllib.parse.urlencode(q)):
+        v = num(r['valore'])
+        if v is not None and 0 <= v < 1500:
+            by.setdefault(r['idsensore'], []).append((iso(r['data'][:19] + '+01:00'), v))      # Zeiten in Ortszeit ohne Sommerzeit
+    out = []
+    for k, v in by.items():
+        s, t = st[k], v[-1][0]
+        med = lambda a: sorted(a)[len(a) // 2]
+        hs = med([x[1] for x in v if x[0] > t - 3 * 3600])                                      # Ultraschall rauscht: Mittelwert (Median) von 3 h
+        old = [x[1] for x in v if t - 27 * 3600 <= x[0] <= t - 24 * 3600]
+        out.append([num(s['lng']), num(s['lat']), num(s['quota']), s['nomestazione'], hs, rnd(hs - med(old)) if old else None, None, t, 'lombardia'])
     return out
 
 
@@ -281,7 +349,7 @@ def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     now = int(time.time())
     _ENDE[0] = time.time() + BUDGET_S
-    quellen = (('slf', slf), ('euregio', euregio), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd), ('snowgrid', snowgrid))
+    quellen = (('slf', slf), ('euregio', euregio), ('suedtirol', suedtirol), ('trentino', trentino), ('lombardia', lombardia), ('geosphere', geosphere), ('meteofrance', meteofrance), ('dwd', dwd), ('snowgrid', snowgrid))
     erg = {}
 
     def lauf(name, fn):
@@ -296,7 +364,8 @@ def main(outdir):
         t.start()
     for t in th:
         t.join(max(0, _ENDE[0] + 30 - time.time()))
-    alle, q = [], {}
+    alle, zwei, q = [], [], {}
+    orte = set()
     for name, _ in quellen:
         rows = erg.get(name)
         if rows is None or isinstance(rows, Exception):
@@ -309,7 +378,9 @@ def main(outdir):
             r[0], r[1] = round(r[0], 4), round(r[1], 4)
             r[2] = None if r[2] is None else int(round(r[2]))
             r[4] = round(r[4])
-        alle += rows
+        rows = [r for r in rows if (r[0], r[1], r[2]) not in orte]          # dieselbe Station aus zwei Quellen nur einmal
+        orte.update((r[0], r[1], r[2]) for r in rows)
+        (zwei if name == 'lombardia' else alle).extend(rows)
         q[name] = len(rows)
         print(name, len(rows), 'Stationen', flush=True)
     alt = os.path.join(outdir, 'stationen.json')
@@ -317,8 +388,8 @@ def main(outdir):
         print('Keine Station erreichbar – alte Datei bleibt.')
         return 1
     with open(alt, 'w', encoding='utf-8') as f:
-        json.dump({'ts': now, 'q': q, 's': alle}, f, ensure_ascii=False, separators=(',', ':'))
-    print('gesamt', len(alle), 'Stationen →', alt, os.path.getsize(alt), 'Bytes')
+        json.dump({'ts': now, 'q': q, 's': alle, 's2': zwei}, f, ensure_ascii=False, separators=(',', ':'))
+    print('gesamt', len(alle) + len(zwei), 'Stationen →', alt, os.path.getsize(alt), 'Bytes')
     return 0
 
 
