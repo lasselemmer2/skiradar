@@ -22,8 +22,14 @@ from skimage.measure import find_contours, approximate_polygon
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'schnee'
 CACHE = os.environ.get('GELAENDE_CACHE', 'gelaende-cache')
-STX_URL = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/stationen-daten/stationen.json'
-WX_URL = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/wetter-daten/wetter-berg.json.gz'
+# Je Datei mehrere unabhängige Wege: fällt raw.githubusercontent.com kurz aus (z. B. 503 „Backend.max_conn reached“
+# am 26.12.2026), kommt dieselbe Datei über das Release bzw. die Contents-API (anderes Backend).
+_API = 'https://api.github.com/repos/lasselemmer2/skiradar/contents/{f}?ref={b}'
+STX_URL = ['https://raw.githubusercontent.com/lasselemmer2/skiradar/stationen-daten/stationen.json',
+           _API.format(f='stationen.json', b='stationen-daten')]
+WX_URL = ['https://raw.githubusercontent.com/lasselemmer2/skiradar/wetter-daten/wetter-berg.json.gz',
+          'https://github.com/lasselemmer2/skiradar/releases/download/wetter/wetter-berg.json.gz',
+          _API.format(f='wetter-berg.json.gz', b='wetter-daten')]
 DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 LON0, LON1, LAT0, LAT1 = 4.5, 17.5, 43.5, 48.5        # Alpenraum (W, O, S, N)
 NX, NY = 360, 540                                      # Zellen je Grad (≈ 213 m × 206 m)
@@ -33,13 +39,21 @@ ZD = 10                                                # Geländemodell-Zoom (�
 ISO = [10, 25, 50, 75, 100, 150, 200, 300]             # Schnee-Höhenlinien in cm
 
 def get(url, tries=4):
+    """Lädt eine Datei; url darf eine Liste gleichwertiger Quellen sein (je Runde alle der Reihe nach)."""
+    urls = [url] if isinstance(url, str) else list(url)
     for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'MetaSnow-Schneefeld'}), timeout=60) as r:
-                return r.read()
-        except Exception as e:
-            if k == tries - 1: raise
-            time.sleep(2 + 3 * k)
+        for i, u in enumerate(urls):
+            hdr = {'User-Agent': 'MetaSnow-Schneefeld'}
+            if u.startswith('https://api.github.com/'):
+                hdr['Accept'] = 'application/vnd.github.raw'
+                if os.environ.get('GH_TOKEN'): hdr['Authorization'] = 'Bearer ' + os.environ['GH_TOKEN']
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers=hdr), timeout=60) as r:
+                    return r.read()
+            except Exception as e:
+                if k == tries - 1 and i == len(urls) - 1: raise
+                if len(urls) > 1: print(f'Abruf fehlgeschlagen ({e}) – {u}', flush=True)
+        time.sleep(3 + 6 * k)                              # 3, 9, 15 s zwischen den Runden
 
 # ---------- Gelände (einmal berechnet, im Job-Cache) ----------
 def gelaende():
