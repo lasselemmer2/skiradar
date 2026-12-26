@@ -16,7 +16,8 @@ Quellen (alle frei, ohne Schlüssel; jede Quelle für sich abgesichert – fäll
 
 Aufruf: python3 tools/stationen_bauen.py <ausgabeordner>
 Ergebnis: <ausgabeordner>/stationen.json
-  {"ts": Unixzeit, "q": {quelle: anzahl}, "s": [[lon, lat, höhe_m, name, schneehöhe_cm, änderung_24h_cm|null, neuschnee_24h_cm|null, messzeit_unix, quelle], …],
+  {"ts": Unixzeit, "q": {quelle: anzahl}, "s": [[lon, lat, höhe_m, name, schneehöhe_cm, änderung_24h_cm|null, neuschnee_24h_cm|null, messzeit_unix, quelle, abruf], …],
+   abruf = Name der Funktion hier; antwortet eine Quelle nicht, gelten ihre Werte aus der letzten Datei weiter (bis zur Altersgrenze)
    "s2": [ … ]}   gleiche Zeilen aus Quellen, die App-Versionen bis 1.0.18 noch nicht beim Namen kennen
 Nicht verwendet (keine Lizenzangabe gefunden, 26.12.2026): lawinen.at/smet/* (Salzburg, Steiermark, Vorarlberg, Bayern …), ÖBB, Slowenien.
 """
@@ -308,6 +309,7 @@ def dwd():
     return out
 
 
+LETZTE = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/stationen-daten/stationen.json'
 PISTEN = 'https://github.com/lasselemmer2/skiradar/releases/latest/download/alpen-pisten.json.gz'
 SG = 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km'
 SG_BOX = (9.39, 46.16, 17.38, 49.17)
@@ -365,13 +367,18 @@ def main(outdir):
     for t in th:
         t.join(max(0, _ENDE[0] + 30 - time.time()))
     alle, zwei, q = [], [], {}
+    try:
+        d = json.loads(get(LETZTE, timeout=30, tries=2) if _ENDE[0] - time.time() > 40 else urllib.request.urlopen(LETZTE, timeout=30).read())
+        vorher = d['s'] + d.get('s2', [])
+    except Exception as e:  # noqa: BLE001
+        vorher = []; print('letzte Datei nicht lesbar', repr(e)[:120], flush=True)
     orte = set()
     for name, _ in quellen:
         rows = erg.get(name)
-        if rows is None or isinstance(rows, Exception):
-            q[name] = 0
-            print(name, 'FEHLER', repr(rows if rows is not None else TimeoutError('Zeitbudget überschritten'))[:300], flush=True)
-            continue
+        if not rows or isinstance(rows, Exception):
+            print(name, 'FEHLER', repr(rows if rows is not None else 'keine Antwort im Zeitbudget')[:300], flush=True)
+            rows = [r[:9] for r in vorher if len(r) > 9 and r[9] == name]
+            print(name, 'aus der letzten Datei:', len(rows), flush=True)
         rows = [r for r in rows if r[4] is not None and 0 <= r[4] < 1500 and now - r[7] < MAX_ALT_H * 3600 * (2.5 if name == 'snowgrid' else 2 if name == 'meteofrance' else 1)
                 and inbox(r[0], r[1])]
         for r in rows:
@@ -380,6 +387,8 @@ def main(outdir):
             r[4] = round(r[4])
         rows = [r for r in rows if (r[0], r[1], r[2]) not in orte]          # dieselbe Station aus zwei Quellen nur einmal
         orte.update((r[0], r[1], r[2]) for r in rows)
+        for r in rows:
+            r.append(name)
         (zwei if name == 'lombardia' else alle).extend(rows)
         q[name] = len(rows)
         print(name, len(rows), 'Stationen', flush=True)
