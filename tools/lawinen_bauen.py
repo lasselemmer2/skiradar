@@ -9,7 +9,7 @@ Quellen (alle frei, EAWS / avalanche.report):
 Ergebnis lawinen.json:
   grid  – Raster 0,025° über die Alpen (Lauflängen je Zeile) → Index in ids (welche Mikroregion an jedem Punkt)
   res   – Skiort-Name → Region (genauer Punkt aus tools/skiorte.json)
-  days  – je Tag (heute, morgen): Berichte b[] und Region → Bericht
+  days  – je Tag (heute, morgen, dazu gestern und vorgestern fürs Rückblicken): Berichte b[] und Region → Bericht
 Bericht: {lv:[[Stufe, unten, oben, Zeit, Unterteilung]], pr:[[Problem, Hangrichtungen, unten, oben, Zeit, Stufe]],
           td: Tendenz, t0/t1: gültig, pub, nx: nächstes Update, by: Dienst, url}
 Aufruf: lawinen_bauen.py <Zielordner>
@@ -268,7 +268,7 @@ def main(outdir):
             res[name] = iid[r]
     log(len(res), 'von 132 Skiorten einer Region zugeordnet')
     days = {}
-    for k in range(2):
+    for k in (0, 1, -1, -2):       # aktuelle Tage zuerst: bei überlappender Gültigkeit gewinnt der neuere Bericht
         day = (now.date() + dt.timedelta(days=k)).isoformat()
         try:
             got = day_data(day, set(ids))
@@ -278,7 +278,7 @@ def main(outdir):
         if got:
             bl, reg = got
             days[day] = {'b': bl, 'r': {str(iid[r]): i for r, i in reg.items()}}
-    if not days:
+    if not any(d >= today for d in days):      # nur alte Tage da → wie „nichts da“ behandeln
         # Server ganz weg: alte Daten im Zweig stehen lassen (kein Fehler, kein Push) – der nächste Lauf holt es nach
         print('::warning::keine Lawinenberichte erreichbar – alte Daten bleiben', flush=True)
         return
