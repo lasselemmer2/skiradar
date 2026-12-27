@@ -14,7 +14,7 @@ Bericht: {lv:[[Stufe, unten, oben, Zeit, Unterteilung]], pr:[[Problem, Hangricht
           td: Tendenz, t0/t1: gültig, pub, nx: nächstes Update, by: Dienst, url}
 Aufruf: lawinen_bauen.py <Zielordner>
 """
-import datetime as dt, gzip, json, math, os, sys, time, urllib.request
+import datetime as dt, gzip, http.client, json, math, os, sys, time, urllib.parse
 from zoneinfo import ZoneInfo
 
 BASE = 'https://static.avalanche.report'
@@ -31,26 +31,37 @@ def log(*a):
     print('Lawinen:', *a, flush=True)
 
 
-TIMEOUT = 30       # Sekunden je Abruf; der Server lässt Verbindungen manchmal hängen (120 s × 3 Versuche brachten den Job an sein Zeitlimit; Trainings-/Test-Skripte setzen kürzer)
+TIMEOUT = 30       # Sekunden je Abruf (Trainings-/Test-Skripte setzen kürzer)
+START, ZEIT = time.monotonic(), 9 * 60      # nach 9 min nichts mehr abrufen, sondern mit dem Vorhandenen fertig werden (Job-Limit 20 min)
+_verb = {}
 
 
-def get(url, tries=3):
-    last = None
+def get(url, tries=4):
+    """Abruf über EINE offene Verbindung je Server: static.avalanche.report lässt neue Verbindungen von GitHub oft hängen oder lehnt sie ab."""
+    last, u = None, urllib.parse.urlsplit(url)
     for k in range(tries):
+        if time.monotonic() - START > ZEIT:
+            raise RuntimeError(f'{url}: Zeit um ({last})')
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                b = r.read()
-                if r.headers.get('Content-Encoding') == 'gzip' or b[:2] == b'\x1f\x8b':
-                    b = gzip.decompress(b)
-                return b
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
+            c = _verb.get(u.netloc)
+            if c is None:
+                c = _verb[u.netloc] = http.client.HTTPSConnection(u.netloc, timeout=TIMEOUT)
+            c.request('GET', u.path + ('?' + u.query if u.query else ''), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
+            r = c.getresponse()
+            b = r.read()
+            if r.status == 404:
                 return None
-            last = e
+            if r.status != 200:
+                raise RuntimeError(f'HTTP {r.status}')
+            if r.headers.get('Content-Encoding') == 'gzip' or b[:2] == b'\x1f\x8b':
+                b = gzip.decompress(b)
+            return b
         except Exception as e:
             last = e
-        time.sleep(3 * (k + 1))
+            c = _verb.pop(u.netloc, None)
+            if c:
+                c.close()
+        time.sleep(k + 1)
     raise RuntimeError(f'{url}: {last}')
 
 
@@ -243,6 +254,19 @@ def alte_tage(iid):
         return {}
 
 
+def luecken(neu, alt):
+    """Regionen, für die gerade nur die Höchststufe zu bekommen war (Warndienst nicht ladbar): vollen Bericht desselben Tages aus der letzten Datei behalten."""
+    n, pos = 0, {}
+    for r, i in neu['r'].items():
+        j = alt['r'].get(r)
+        if 'hl' in neu['b'][i] and j is not None and 'hl' not in alt['b'][j]:
+            if j not in pos:
+                pos[j] = len(neu['b']); neu['b'].append(alt['b'][j])
+            neu['r'][r] = pos[j]; n += 1
+    if n:
+        log(n, 'Regionen aus der letzten Datei ergänzt')
+
+
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     now = dt.datetime.now(ZoneInfo('Europe/Berlin'))
@@ -282,11 +306,9 @@ def main(outdir):
                 iid[r] = len(ids); ids.append(r)
             res[name] = iid[r]
     log(len(res), 'von 132 Skiorten einer Region zugeordnet')
-    days = {}
+    days, alt = {}, alte_tage(iid)
     for k in (0, 1, -1, -2):       # aktuelle Tage zuerst: bei überlappender Gültigkeit gewinnt der neuere Bericht
         day = (now.date() + dt.timedelta(days=k)).isoformat()
-        if k == -1:
-            alt = alte_tage(iid)
         if k < 0 and day in alt:
             days[day] = alt[day]
             continue
@@ -298,6 +320,10 @@ def main(outdir):
         if got:
             bl, reg = got
             days[day] = {'b': bl, 'r': {str(iid[r]): i for r, i in reg.items()}}
+            if day in alt:
+                luecken(days[day], alt[day])
+        elif day in alt:
+            days[day] = alt[day]
     if not any(d >= today for d in days):      # nur alte Tage da → wie „nichts da“ behandeln
         # Server ganz weg: alte Daten im Zweig stehen lassen (kein Fehler, kein Push) – der nächste Lauf holt es nach
         print('::warning::keine Lawinenberichte erreichbar – alte Daten bleiben', flush=True)
