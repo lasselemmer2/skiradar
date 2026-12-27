@@ -31,7 +31,7 @@ def log(*a):
     print('Lawinen:', *a, flush=True)
 
 
-TIMEOUT = 120      # Sekunden je Abruf (Trainings-/Test-Skripte setzen kürzer)
+TIMEOUT = 30       # Sekunden je Abruf; der Server lässt Verbindungen manchmal hängen (120 s × 3 Versuche brachten den Job an sein Zeitlimit; Trainings-/Test-Skripte setzen kürzer)
 
 
 def get(url, tries=3):
@@ -228,6 +228,21 @@ def day_data(day, want):
     return bl, reg
 
 
+LETZTE = 'https://raw.githubusercontent.com/lasselemmer2/skiradar/lawinen-daten/lawinen.json'
+
+
+def alte_tage(iid):
+    """Tage aus der zuletzt veröffentlichten Datei (gestern/vorgestern ändern sich nicht mehr → nicht neu abrufen)."""
+    try:
+        o = json.loads(get(LETZTE) or b'{}')
+        n = o.get('ids') or []
+        return {d: {'b': v['b'], 'r': {str(iid[n[int(r)]]): i for r, i in v['r'].items() if n[int(r)] in iid}}
+                for d, v in (o.get('days') or {}).items() if v.get('r')}
+    except Exception as e:
+        log('letzte Datei nicht lesbar:', e)
+        return {}
+
+
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     now = dt.datetime.now(ZoneInfo('Europe/Berlin'))
@@ -270,6 +285,11 @@ def main(outdir):
     days = {}
     for k in (0, 1, -1, -2):       # aktuelle Tage zuerst: bei überlappender Gültigkeit gewinnt der neuere Bericht
         day = (now.date() + dt.timedelta(days=k)).isoformat()
+        if k == -1:
+            alt = alte_tage(iid)
+        if k < 0 and day in alt:
+            days[day] = alt[day]
+            continue
         try:
             got = day_data(day, set(ids))
         except Exception as e:
